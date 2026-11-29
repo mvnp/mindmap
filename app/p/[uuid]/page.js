@@ -11,7 +11,8 @@ export const dynamic = 'force-dynamic';
 // privado: só o dono · convidados: dono + quem aceitou convite (edita) · público: qualquer usuário cadastrado visualiza
 export default async function ProjectPage({ params }) {
   const { uuid } = await params;
-  const user = userFromToken((await cookies()).get(COOKIE)?.value);
+  const jar = await cookies();
+  const user = userFromToken(jar.get(COOKIE)?.value);
   if (!user) redirect(`/login?next=${encodeURIComponent(`/p/${uuid}`)}`);
 
   const proj = getProjectByUuid(uuid);
@@ -32,5 +33,5 @@ export default async function ProjectPage({ params }) {
   const current = { id: proj.id, uuid: proj.uuid, name: proj.name, papel, visibilidade: proj.visibilidade };
   // visualizador (somente leitura) recebe os dados direto do servidor; dono/editor carregam pela API
   const initialData = papel === 'viewer' ? getProject(proj.id) : null;
-  return <MindMap user={user} current={current} initialData={initialData} />;
+  return <MindMap user={user} current={current} initialData={initialData} initialToolsOpen={jar.get('mm_tools')?.value === '1'} />;
 }

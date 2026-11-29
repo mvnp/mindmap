@@ -1,6 +1,7 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import AiAssistant from './AiAssistant';
+import DbTransfer from './DbTransfer';
 
 const PAGE = 100;
 const SECRET = 'senha_hash';                 // editar = informar a nova senha (gravada com hash)
@@ -112,6 +113,7 @@ export default function DbViewer({ onClose }) {
     <div className="dbv" role="dialog" aria-label="Banco de dados">
       <header className="dbv-h">
         <strong>Banco de dados</strong>
+        <DbTransfer onError={setErr} />
         {cur && data && <span className="dbv-sub">{cur} · {data.total} linha(s)</span>}
         <span className="dbv-note">Clique em uma célula para editar · Enter salva · Esc cancela · hashes ocultos</span>
         <button className="dbv-close" onClick={onClose}>Fechar ✕</button>
