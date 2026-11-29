@@ -63,6 +63,7 @@ A senha nunca fica no código nem no repositório. Em produção, defina `APP_UR
 ## Como usar
 
 - **Projetos:** painel à esquerda. `＋` cria, duplo clique renomeia, `×` exclui. Cada projeto tem o seu mapa.
+- **Ferramentas:** o botão **☰** ao lado de "mindmap" abre e fecha uma segunda barra à esquerda (fechada por padrão; o navegador lembra o estado no cookie `mm_tools`). As ferramentas são cadastradas em `components/ToolsBar.jsx`; a primeira é o **Banco de dados** (só o master).
 - **Tudo parte do nó central:** todo bloco descende dele; o nó central não pode ser excluído.
 - **Salva a cada ação:** criar, editar, mover e excluir blocos são gravados na hora. Recarregar a página não perde nada.
 - **Exportar / Importar:** botões na barra superior. A importação só é aceita em projeto zerado (apenas o nó central). Para levar mapas a outro PC: exporte o JSON e importe num projeto novo.
@@ -105,6 +106,16 @@ O papel é **por projeto**, não por conta: a mesma pessoa pode ser **dona** de 
 - **Promover/rebaixar:** o dono muda o papel em **Compartilhar → Pessoas** (seletor Leitor/Editor). Membros que já eram editores continuam editores.
 - **Caixa de notificações (🔔 no painel):** convites pendentes para o e-mail da conta aparecem no sino da barra lateral, com **Aceitar** e **Recusar**, sem depender do e-mail (a caixa abre sozinha uma vez por sessão se houver convite). API: `GET /api/notificacoes` e `POST /api/notificacoes/:id` com `{ "acao": "aceitar" | "recusar" }`. O link do e-mail (`/convite?token=…`) continua funcionando.
 - A coluna global `users.readonly`, da versão anterior, foi **removida** (migração automática).
+
+## Exportar e importar o banco (master)
+
+No topo de **Banco de dados**:
+
+- **⬇ Exportar** baixa o banco inteiro num arquivo `.db` (cópia consistente, sem sessões nem links de uso único). **O arquivo é sensível:** contém e-mails, telefones, hashes das senhas, chaves de API criptografadas e, sem `AI_ENC_SECRET`, o segredo que as descriptografa.
+- **⬆ Importar** **substitui todos os dados** pelos de um arquivo `.db` (máx. 100 MB), após confirmação. O arquivo precisa ser um banco do mindmap íntegro, com ao menos um master verificado. Antes, o banco atual é salvo ao lado dele como `mindmap.db.backup-AAAA-MM-DD-HHMMSS.db` (essas cópias não são apagadas sozinhas). A troca é uma transação: se algo falhar, nada muda. O esquema em uso é mantido e todas as sessões são encerradas.
+- Os **arquivos anexados aos blocos** (pasta `uploads`) não fazem parte do banco: copie a pasta à parte.
+- No Nginx, `client_max_body_size` precisa comportar o arquivo importado.
+- API: `GET /api/admin/database` (exportar) e `POST /api/admin/database` com os bytes do arquivo (importar).
 
 ## Assistente de IA do banco de dados (master)
 

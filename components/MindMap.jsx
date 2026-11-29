@@ -5,6 +5,7 @@ import ShareModal from './ShareModal';
 import Notifications from './Notifications';
 import { ContentEditor, ContentViewer } from './ContentModal';
 import AiAssistant from './AiAssistant';
+import ToolsBar from './ToolsBar';
 import { makeExecutor, describeMap } from './ai/executor';
 import { renderShot } from './ai/screenshot';
 import { PALETTE, COLORS, GX, GAP, uid, kidsOf, descendants, topOf, visibleSet, effColor, layoutAll, edgeGeom, edgeHitsRect, placeChild, resolveOverlaps, branchBottom as cBranchBottom } from '@/lib/mm-core';
@@ -42,9 +43,16 @@ const HELP = [
   { t: 'Redimensionar', i: [['Alças esq./dir.', 'arraste no bloco selecionado; o texto quebra linha'], ['Vários selecionados', 'redimensiona todos para a mesma largura'], ['Duplo clique na alça', 'volta à largura automática']] },
 ];
 
-export default function MindMap({ user, current, initialData }) {
+export default function MindMap({ user, current, initialData, initialToolsOpen = false }) {
   const readOnly = current.papel === 'viewer';   // viewer: público ou membro leitor; sem editar
   const isOwner = current.papel === 'owner';
+  // barra de ferramentas (esquerda): o estado vai em cookie para o servidor já renderizar certo no reload
+  const [toolsOpen, setToolsOpen] = useState(initialToolsOpen);
+  const toggleTools = () => {
+    const v = !toolsOpen;
+    document.cookie = `mm_tools=${v ? 1 : 0}; Path=/; Max-Age=31536000; SameSite=Lax`;
+    setToolsOpen(v);
+  };
   const [projects, setProjects] = useState([]);
   const [pid, setPid] = useState(null);
   const [nodes, setNodes] = useState([]);
@@ -276,7 +284,7 @@ export default function MindMap({ user, current, initialData }) {
   useEffect(() => {
     const el = stage.current; if (!el) return;
     const onWheel = e => {
-      if (e.target.closest?.('.side, .rpanel, .ai-dock, .modal-bg')) return;   // rolagem dos painéis não dá zoom no mapa
+      if (e.target.closest?.('.tools, .side, .rpanel, .ai-dock, .modal-bg')) return;   // rolagem dos painéis não dá zoom no mapa
       e.preventDefault();
       const v = viewRef.current, r = el.getBoundingClientRect();
       const s = Math.min(3, Math.max(0.15, v.s * Math.exp(-e.deltaY * 0.0015)));
@@ -837,7 +845,7 @@ export default function MindMap({ user, current, initialData }) {
   const [aiFx, setAiFx] = useState({});                                                  // efeitos temporários por bloco: new | hl | del
   const chatOpenRef = useRef(false);
   const onChatExpanded = useCallback(v => { chatOpenRef.current = v; }, []);
-  const aiLive = useRef({}); aiLive.current = { applySel, curName, tool, panel, sel, msel };
+  const aiLive = useRef({}); aiLive.current = { applySel, curName, tool, panel, toolsOpen, sel, msel };
   const aiBridge = useRef(null);
   if (!aiBridge.current) {
     const box = () => { const r = stage.current.getBoundingClientRect(); return { w: r.width, h: r.height }; };
@@ -846,7 +854,7 @@ export default function MindMap({ user, current, initialData }) {
       stageEl: () => stage.current,
       stageBox: box,
       // área da tela que não está coberta por painéis (menu lateral, funcionalidades, chat)
-      free: () => { const b = box(); return { l: 270, t: 84, r: b.w - 30 - (aiLive.current.panel ? 350 : 0) - (chatOpenRef.current ? 400 : 0), b: b.h - 70 }; },
+      free: () => { const b = box(); return { l: 270 + (aiLive.current.toolsOpen ? 76 : 0), t: 84, r: b.w - 30 - (aiLive.current.panel ? 350 : 0) - (chatOpenRef.current ? 400 : 0), b: b.h - 70 }; },
       applyNodes: next => { nodesRef.current = next; setNodes(next); bump(v => v + 1); },
       sync,
       applyView: v => { viewRef.current = v; setView(v); },
@@ -887,10 +895,16 @@ export default function MindMap({ user, current, initialData }) {
   return (
     <div className={`app${full ? ' full' : ''}${guides ? ' g' : ''}`} onContextMenu={onContextMenu}>
 
-      <main className={`stage${tool === 'select' ? ' tool-select' : ''}${tool === 'zoom' ? ' tool-zoom' : ''}${panel ? ' panel-open' : ''}${anim ? ' anim' : ''}`} ref={stage} onPointerDown={onStageDown} onPointerMove={onGuideMove} onPointerLeave={onGuideLeave}
+      <main className={`stage${tool === 'select' ? ' tool-select' : ''}${tool === 'zoom' ? ' tool-zoom' : ''}${panel ? ' panel-open' : ''}${toolsOpen ? ' tools-open' : ''}${anim ? ' anim' : ''}`} ref={stage} onPointerDown={onStageDown} onPointerMove={onGuideMove} onPointerLeave={onGuideLeave}
         style={{ backgroundPosition: `${view.x}px ${view.y}px`, backgroundSize: `${24 * view.s}px ${24 * view.s}px` }}>
+        <ToolsBar open={toolsOpen} user={user} actions={{ openDb: () => setDbOpen(true) }} />
         <aside className="side ui">
-          <div className="logo">mind<b>map</b></div>
+          <div className="logo">
+            <button type="button" className="burger" title={toolsOpen ? 'Fechar ferramentas' : 'Abrir ferramentas'} aria-label="Ferramentas" aria-expanded={toolsOpen} aria-controls="tools-bar" onClick={toggleTools}>
+              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden><path d="M3 4.5h12M3 9h12M3 13.5h12" /></svg>
+            </button>
+            <span>mind<b>map</b></span>
+          </div>
           <div className="userbox">
             <div className="u-name">{user.nome} {user.sobrenome}{user.master && <em>master</em>}</div>
             <div className="u-mail" title={user.email}>{user.email}</div>
