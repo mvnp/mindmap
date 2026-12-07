@@ -15,7 +15,8 @@ export const GET = withAuth(async (_req, { params }, user) => {
   return Response.json(getContent(pid, decodeURIComponent(nid)) || { node_id: nid, titulo: '', corpo: '', arquivos: [] });
 });
 
-// salvar: multipart/form-data com titulo, corpo, remover (JSON com ids) e arquivos (vários)
+// salvar: multipart/form-data com titulo, descricao, palavras_chave, corpo, remover (JSON com ids) e arquivos (vários).
+// Campo não enviado fica como está.
 export const PUT = withAuth(async (req, { params }, user) => {
   const { id, nid } = await params; const pid = Number(id);
   if (!canEditProject(user.id, pid)) return notFound();
@@ -31,7 +32,11 @@ export const PUT = withAuth(async (req, { params }, user) => {
       if (f.size > LIMITS.arquivo) throw new HttpError(400, `“${f.name}” passa de ${LIMITS.arquivo / 1024 / 1024} MB`);
       files.push({ name: f.name, buf: Buffer.from(await f.arrayBuffer()) });
     }
-    return Response.json(saveContent(pid, decodeURIComponent(nid), user.id, { titulo: fd.get('titulo'), corpo: fd.get('corpo'), files, remover: Array.isArray(remover) ? remover : [] }));
+    const campo = k => (fd.has(k) ? String(fd.get(k)) : undefined);
+    return Response.json(saveContent(pid, decodeURIComponent(nid), user.id, {
+      titulo: campo('titulo'), descricao: campo('descricao'), palavrasChave: campo('palavras_chave'), corpo: campo('corpo'),
+      files, remover: Array.isArray(remover) ? remover : [],
+    }));
   } catch (e) { return fail(e); }
 });
 

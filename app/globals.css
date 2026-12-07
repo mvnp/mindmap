@@ -467,8 +467,12 @@ button { font: inherit; cursor: pointer; border: 0; background: none; color: inh
 .ct-body { flex: 1; overflow: auto; padding: 16px 20px; display: flex; flex-direction: column; gap: 16px; }
 .ct-l { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; color: #555; }
 .ct-l small, .ct-body h4 small { font-weight: 400; color: #999; }
-.ct-l > input { font: inherit; font-weight: 400; font-size: 15px; color: #222; border: 1px solid #ddd; border-radius: 8px; padding: 9px 11px; outline: none; }
-.ct-l > input:focus, .ct-rich:focus { border-color: #7c4dff; }
+.ct-l > input, .ct-l > textarea { font: inherit; font-weight: 400; font-size: 15px; color: #222; border: 1px solid #ddd; border-radius: 8px; padding: 9px 11px; outline: none; }
+.ct-l > input:focus, .ct-l > textarea:focus, .ct-rich:focus { border-color: #7c4dff; }
+.modal.ct-modal .ct-l > textarea { height: 64px; min-height: 64px; flex: none; resize: vertical; font: 400 14px/1.5 system-ui, "Segoe UI", Roboto, sans-serif; border-radius: 8px; padding: 9px 11px; }
+.ct-desc { margin: 0; font-size: 14.5px; line-height: 1.6; color: #444; white-space: pre-wrap; }
+.ct-kw { display: flex; flex-wrap: wrap; gap: 6px; }
+.ct-kw span { background: #f1ecff; color: #4b3a8c; border-radius: 999px; padding: 3px 11px; font-size: 12.5px; }
 .ct-tools { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
 .ct-tools button { min-width: 30px; height: 30px; padding: 0 8px; border-radius: 7px; background: #f3f3f3; font-size: 13px; font-weight: 500; color: #333; }
 .ct-tools button:hover:not(:disabled) { background: #e6e6e6; }
@@ -477,7 +481,7 @@ button { font: inherit; cursor: pointer; border: 0; background: none; color: inh
 .ct-tools button:disabled { opacity: .5; cursor: wait; }
 .ct-sp { flex: 1; }
 .ct-ask { width: min(280px, 40%); font: inherit; font-weight: 400; font-size: 13px; border: 1px solid #ddd; border-radius: 7px; padding: 5px 9px; outline: none; }
-.ct-rich { min-height: 220px; max-height: 46vh; overflow: auto; border: 1px solid #ddd; border-radius: 10px; padding: 12px 14px; font-size: 14.5px; line-height: 1.6; font-weight: 400; color: #222; outline: none; }
+.ct-rich { flex: none; min-height: 220px; max-height: 46vh; overflow: auto; border: 1px solid #ddd; border-radius: 10px; padding: 12px 14px; font-size: 14.5px; line-height: 1.6; font-weight: 400; color: #222; outline: none; }
 .ct-rich:empty::before { content: attr(data-ph); color: #aaa; pointer-events: none; }
 .ct-rich h3, .ct-text h3 { margin: 12px 0 4px; font-size: 16px; }
 .ct-rich p, .ct-text p { margin: 0 0 8px; }
