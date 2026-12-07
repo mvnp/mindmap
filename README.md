@@ -92,8 +92,11 @@ O botão **✦ IA** (canto inferior direito) abre um chat com a Claude, que **v�
 - **Setup (⚙):** sua chave da API da Anthropic, o modelo (Haiku 5.5, Sonnet 5.5, Opus 5.5 ou Fable 5.2), o nível de raciocínio e o **prompt** (instruções permanentes). A chave é guardada **criptografada (AES-256-GCM) no servidor**, é de uso pessoal e **nunca volta ao navegador** (só os 4 últimos caracteres).
 - **Controles:** ⏸ Pausar / ▶ Continuar (congela o trabalho no ponto exato), ■ Parar (cancela a resposta em andamento; o que já foi feito fica) e ▶ Retomar (continua de onde parou). Velocidade do cursor: Lento · Normal · Rápido · Instantâneo. O chat pode ser minimizado sem interromper o trabalho.
 - **Contexto:** a cada mensagem a IA recebe o estado completo do mapa (blocos, ids, hierarquia, posições, cores, seleção, área visível e zoom) e, se o 👁 estiver ligado, um **print da tela**. Também dá para **colar ou anexar imagens** (📎). Ela mesma pode chamar `ver_tela` para conferir o resultado.
-- **Desfazer:** tudo que a IA faz em um pedido é **um único passo** de Ctrl+Z.
+- **Desfazer:** tudo que a IA faz no mapa em um pedido é **um único passo** de Ctrl+Z. O conteúdo dos blocos tem o seu próprio botão (abaixo).
 - **Ferramentas da IA:** `criar_bloco`, `editar_bloco`, `mover_bloco`, `ligar_bloco` (liga/desliga linhas), `excluir_bloco`, `organizar`, `enquadrar`, `selecionar`, `ver_tela`, `ler_mapa`. Definidas em `lib/ai-tools.js` e executadas no navegador por `components/ai/executor.js`.
+- **Conteúdo dos blocos pelo chat:** peça, por exemplo, "escreva o conteúdo do bloco selecionado em texto formatado", "gere título, descrição e palavras-chave", "apague o texto deste bloco" ou "coloque o PDF anexado no bloco Saúde Mental". Ferramentas (`components/ai/content.js`): `ler_conteudo`, `ler_arquivo` (só textos e imagens), `salvar_conteudo` (rich ou texto bruto; substituir, acrescentar no fim ou no começo), `excluir_conteudo`, `adicionar_arquivo` (anexo do chat ou arquivo de texto criado pela IA) e `remover_arquivo`.
+- **Anexos do chat:** textos, imagens, PDFs e áudios (até 25 MB). PDFs, áudios e textos acima de 200 KB não são lidos pela IA; servem para ser colocados em blocos. Os anexos ficam disponíveis até recarregar a página ou limpar a conversa.
+- **↶ Desfazer conteúdo:** restaura o que a IA alterou ou excluiu no conteúdo durante o último pedido (inclusive arquivos removidos, que voltam com novo id). A cópia fica na memória do navegador: vale até o próximo pedido ou até recarregar a página.
 - **Custo:** cada pedido gasta tokens da **sua** conta Anthropic (cache automático do histórico). Há limite de 120 chamadas por 10 minutos por usuário.
 - **Consumo registrado:** a tabela `ai_usage` guarda **um registro por prompt** (as várias chamadas à API de um mesmo prompt são somadas e `updated_at` avança a cada chamada). Colunas: `id`, `run_id`, `user_id`, `project_id`, `prompt` (até 2000 caracteres), `model`, `effort`, `input_tokens` (**total** de entrada = novos + cache escrito + cache lido), `output_tokens`, `cache_write_tokens`, `cache_read_tokens`, `calls` (chamadas à API), `tool_calls` (ações no mapa), `status` (`em_andamento`, `concluido`, `parado`, `erro`, `limite`), `error`, `cost_usd` (**estimativa**; preços em `lib/ai.js`), `created_at`, `updated_at`. Tokens de chamadas interrompidas ou com erro de conexão também entram. Cada usuário vê o próprio consumo (24 h, 30 dias e últimos prompts) no ⚙ Setup do chat; o master vê tudo em **Banco de dados**.
 - **Servidor:** defina `AI_ENC_SECRET` (qualquer texto longo e aleatório) no `.env` para a chave de criptografia ficar **fora do banco**. Sem ele, um segredo aleatório é gerado e guardado na tabela `app_secrets` (funciona, mas protege menos). Atrás do nginx, o streaming usa o cabeçalho `X-Accel-Buffering: no`; se houver outro proxy, desative o buffer para `/api/ai/chat`.
@@ -129,9 +132,9 @@ Dentro de **Banco de dados** (só o master) há um chat de IA igual ao dos mapas
 
 ## Conteúdo de cada bloco
 
-Selecione um bloco e clique em **📝** na barra dele para abrir o modal de **conteúdo**: título, texto formatado (negrito, itálico, sublinhado, subtítulo, listas) e arquivos (**textos de qualquer extensão, imagens, PDFs e áudios**, vários de uma vez, até 25 MB cada e 20 por bloco). O botão **✦ IA** lê o que você escreveu (mais o caminho do bloco no mapa) e **propõe** um texto, acrescentado ao final do rascunho; **↶ Desfazer IA** volta ao anterior. Ao **Salvar**, abre um segundo modal que mostra tudo organizado: título, conteúdo e arquivos (galeria de imagens, player de áudio, PDFs, prévia de textos). Blocos com conteúdo ganham um selo 📝 que abre essa visualização. Quem só visualiza o projeto (público) vê o conteúdo, mas não edita.
+Selecione um bloco e clique em **📝** na barra dele para abrir o modal de **conteúdo**: título, descrição, palavras-chave, texto formatado (negrito, itálico, sublinhado, subtítulo, listas) e arquivos (**textos de qualquer extensão, imagens, PDFs e áudios**, vários de uma vez, até 25 MB cada e 20 por bloco). O botão **✦ IA** lê o que você escreveu (mais o caminho do bloco no mapa) e **propõe** um texto, acrescentado ao final do rascunho; **↶ Desfazer IA** volta ao anterior. Ao **Salvar**, abre um segundo modal que mostra tudo organizado: título, conteúdo e arquivos (galeria de imagens, player de áudio, PDFs, prévia de textos). Blocos com conteúdo ganham um selo 📝 que abre essa visualização. Quem só visualiza o projeto (público) vê o conteúdo, mas não edita.
 
-- **Onde ficam os arquivos:** em disco, dentro do volume de dados: `<pasta do banco>/uploads/<projeto>/<conteúdo>/<nome aleatório>.<ext>` (`/data/uploads` no Docker; mude com `MINDMAP_UPLOADS`). O caminho relativo é gravado em `conteudo_arquivos.caminho`; o texto e o título ficam em `conteudos` (um por bloco). Os arquivos só são servidos pela rota autenticada, com `nosniff` e `sandbox`; o texto formatado é higienizado (DOMPurify) ao salvar e ao exibir.
+- **Onde ficam os arquivos:** em disco, dentro do volume de dados: `<pasta do banco>/uploads/<projeto>/<conteúdo>/<nome aleatório>.<ext>` (`/data/uploads` no Docker; mude com `MINDMAP_UPLOADS`). O caminho relativo é gravado em `conteudo_arquivos.caminho`; título, descrição, palavras-chave e texto ficam em `conteudos` (um por bloco). Os arquivos só são servidos pela rota autenticada, com `nosniff` e `sandbox`; o texto formatado é higienizado (DOMPurify) ao salvar e ao exibir.
 - **Backup:** copie também `/data/uploads` junto com `mindmap.db`. Excluir o projeto apaga os arquivos dele.
 - **Nginx:** para enviar arquivos grandes, aumente `client_max_body_size` (ex.: `client_max_body_size 120m;`). O app aceita até 100 MB por envio.
 
@@ -148,7 +151,7 @@ Selecione um bloco e clique em **📝** na barra dele para abrir o modal de **co
 | `PUT /api/projects/:id/nodes` | substituir o mapa inteiro (snapshot) |
 | `DELETE /api/projects/:id/nodes/:nid` | excluir nó e seu ramo |
 | `POST /api/projects/:id/import` | importar mapa (só em projeto zerado) |
-| `GET /api/projects/:id/conteudo` · `GET/PUT/DELETE …/conteudo/:bloco` · `GET …/conteudo/:bloco/arquivo/:id` | conteúdo do bloco (PUT é multipart: `titulo`, `corpo`, `remover`, `arquivos`) e download dos arquivos |
+| `GET /api/projects/:id/conteudo` · `GET/PUT/DELETE …/conteudo/:bloco` · `GET …/conteudo/:bloco/arquivo/:id` | conteúdo do bloco (PUT é multipart: `titulo`, `descricao`, `palavras_chave`, `corpo`, `remover`, `arquivos`; campo não enviado é mantido) e download dos arquivos |
 | `POST /api/ai/conteudo` | (IA) propõe o texto do conteúdo de um bloco |
 | `GET/PUT/DELETE /api/ai/settings` | (IA) preferências e chave da API do usuário (a chave nunca é devolvida) |
 | `POST /api/ai/test` | (IA) testa a chave e o modelo salvos |
@@ -160,7 +163,7 @@ Selecione um bloco e clique em **📝** na barra dele para abrir o modal de **co
 ```
 app/            páginas e rotas de API (Next.js)
 components/     MindMap.jsx — editor (canvas, pan/zoom, seleção, menu) · AiAssistant.jsx — chat e setup da IA
-components/ai/  agent.js (streaming e laço de ferramentas) · executor.js (ferramentas + cursor) · screenshot.js (print)
+components/ai/  agent.js (streaming e laço de ferramentas) · executor.js (ferramentas + cursor) · content.js (conteúdo dos blocos) · screenshot.js (print)
 lib/ai.js       IA: chave criptografada, preferências, cliente Anthropic · lib/ai-tools.js — ferramentas e prompt de sistema
 lib/mm-core.js  funções puras do mapa (layout, linhas, posicionamento)
 lib/db.js       SQLite: esquema, CRUD e validação

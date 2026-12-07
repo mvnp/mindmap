@@ -99,6 +99,9 @@ export default function MindMap({ user, current, initialData, initialToolsOpen =
   // conteúdo por bloco (título, texto, arquivos): resumo para os selos + modais de edição/visualização
   const [contents, setContents] = useState({});          // node_id → { titulo, arquivos }
   const [ctDlg, setCtDlg] = useState(null);              // { kind: 'edit' | 'view', nid }
+  const [ctVersion, setCtVersion] = useState(0);         // muda quando a IA altera um conteúdo (recarrega a visualização aberta)
+  const contentsRef = useRef(contents); contentsRef.current = contents;
+  const ctDlgRef = useRef(ctDlg); ctDlgRef.current = ctDlg;
   const loadContents = useCallback(async id => {
     try { const l = await getJson(`/api/projects/${id}/conteudo`); setContents(Object.fromEntries(l.map(c => [c.node_id, c]))); } catch {}
   }, []);
@@ -869,6 +872,12 @@ export default function MindMap({ user, current, initialData, initialToolsOpen =
       selection: () => (aiLive.current.msel.length ? aiLive.current.msel : (aiLive.current.sel ? [aiLive.current.sel] : [])),
       projectName: () => aiLive.current.curName,
       toolName: () => ({ pan: 'mover a tela', select: 'selecionar', zoom: 'zoom' })[aiLive.current.tool] || 'mover a tela',
+      // conteúdo dos blocos (ferramentas da IA)
+      projectId: () => current.id,
+      contents: () => contentsRef.current,
+      saved: async () => { sync(); await queue.current; },   // um bloco recém-criado precisa existir no servidor
+      contentsChanged: async () => { await loadContents(current.id); setCtVersion(v => v + 1); },
+      editingContent: nid => ctDlgRef.current?.kind === 'edit' && ctDlgRef.current.nid === nid,
       screenshot: full => renderShot({ nodes: nodesRef.current, sizes: sizesRef.current, view: viewRef.current, box: box(), selected: new Set(aiBridge.current.selection()), full }),
     };
     aiBridge.current.executor = makeExecutor(aiBridge.current);
@@ -880,9 +889,11 @@ export default function MindMap({ user, current, initialData, initialToolsOpen =
     screenshot: full => aiBridge.current.screenshot(full),
     exec: (name, input, rt) => aiBridge.current.executor.exec(name, input, rt),
     reset: () => aiBridge.current.executor.reset(),
-    // tudo o que a IA faz num pedido vira UM passo de desfazer
+    undoContent: () => aiBridge.current.executor.undoContent(),
+    // tudo o que a IA faz no mapa num pedido vira UM passo de desfazer
     begin: () => {
       undo.current.push(nodesRef.current); if (undo.current.length > 100) undo.current.shift(); redo.current = [];
+      aiBridge.current.executor.beginContent();
       const fr = aiBridge.current.free();   // o cursor entra a partir do centro da área livre
       setAiCursor(c => (c.vis ? c : { ...c, x: (fr.l + fr.r) / 2, y: (fr.t + fr.b) / 2 }));
     },
@@ -1122,7 +1133,7 @@ export default function MindMap({ user, current, initialData, initialToolsOpen =
         return ctDlg.kind === 'edit'
           ? <ContentEditor project={project} node={node} onClose={() => setCtDlg(null)}
               onSaved={d => { loadContents(current.id); setCtDlg(d ? { kind: 'view', nid: nd.id } : null); }} />
-          : <ContentViewer project={project} node={node} canEdit={!readOnly} onEdit={() => setCtDlg({ kind: 'edit', nid: nd.id })} onClose={() => setCtDlg(null)} />;
+          : <ContentViewer key={`${nd.id}:${ctVersion}`} project={project} node={node} canEdit={!readOnly} onEdit={() => setCtDlg({ kind: 'edit', nid: nd.id })} onClose={() => setCtDlg(null)} />;
       })()}
 
       {projDlg?.kind === 'edit' && (

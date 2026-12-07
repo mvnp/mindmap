@@ -4,6 +4,18 @@ import { runAgent, repairHistory, StopError } from './ai/agent';
 import { fileToImage } from './ai/screenshot';
 
 const MAX_DOCS = 5, MAX_DOC_BYTES = 200 * 1024, MAX_DOCS_TOTAL = 400 * 1024;
+const MAX_BLOCK_FILE = 25 * 1024 * 1024, MAX_IMAGES = 3;
+const MEDIA = /\.(pdf|mp3|wav|ogg|oga|m4a|aac|flac|opus|weba|png|jpe?g|gif|webp|avif|bmp)$/i;   // binários que um bloco aceita
+const kb = n => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${(n / 1024).toFixed(1)} KB`);
+// o nome identifica o anexo para a IA, então não pode repetir (toda imagem colada chega como "image.png")
+function uniqueName(name, taken) {
+  const clean = String(name || 'arquivo').replace(/["<>\r\n]/g, '_');
+  const dot = clean.lastIndexOf('.'), base = dot > 0 ? clean.slice(0, dot) : clean, ext = dot > 0 ? clean.slice(dot) : '';
+  let n = clean;
+  for (let i = 2; taken.has(n); i++) n = `${base} (${i})${ext}`;
+  taken.add(n);
+  return n;
+}
 const SPEEDS = [
   { id: 'slow', nome: 'Lento', m: 1.5 },
   { id: 'normal', nome: 'Normal', m: 0.55 },
@@ -118,7 +130,7 @@ Chamadas: ${u.calls} · ações: ${u.tool_calls} · cache lido: ${fmt(u.cache_re
 export default function AiAssistant({ api, storageKey, panelOpen, onExpandedChange, scope = 'map' }) {
   const isDb = scope === 'db';                       // chat do banco de dados (master): mesmas regras, ferramentas e tela diferentes
   const K = isDb ? 'mm:ai:db:' : 'mm:ai:';
-  const [undoable, setUndoable] = useState(false);   // a missão atual alterou o banco e ainda pode ser desfeita
+  const [undoable, setUndoable] = useState(false);   // o pedido atual alterou o banco (ou o conteúdo de blocos) e ainda pode ser desfeito
   const [open, setOpen] = useState(false);
   const [wide, setWide] = useState(() => { try { return localStorage.getItem('mm:ai:wide') === '1'; } catch { return false; } });
   const toggleWide = () => setWide(w => { const v = !w; try { localStorage.setItem('mm:ai:wide', v ? '1' : '0'); } catch {} return v; });
@@ -127,7 +139,9 @@ export default function AiAssistant({ api, storageKey, panelOpen, onExpandedChan
   const [log, setLog] = useState([]);
   const [input, setInput] = useState('');
   const [atts, setAtts] = useState([]);
-  const [docs, setDocs] = useState([]);      // arquivos de texto anexados: { name, text, size }
+  const [docs, setDocs] = useState([]);      // arquivos de texto anexados: { name, text, size, file }
+  const [bins, setBins] = useState([]);      // anexos que a IA não lê, só coloca em blocos: { name, size, file }
+  const attached = useRef(new Map());        // nome → File já enviado nesta conversa (para adicionar_arquivo)
   const [attMsg, setAttMsg] = useState('');
   const [autoShot, setAutoShot] = useState(true);
   const [speed, setSpeed] = useState('normal');
@@ -195,8 +209,13 @@ export default function AiAssistant({ api, storageKey, panelOpen, onExpandedChan
     // conteúdo da mensagem: print da tela + anexos + estado do mapa + o pedido
     const blocks = []; let shotUrl = null;
     if (autoShot && !isDb) { try { const s = api.current.screenshot(false); blocks.push(imgBlock(s)); shotUrl = s.url; } catch (e) { console.error(e); } }
-    for (const a of atts) blocks.push(imgBlock(a));
-    for (const d of docs) blocks.push({ type: 'text', text: `<arquivo nome="${d.name.replace(/["<>\r\n]/g, '_')}">\n${d.text}\n</arquivo>` });
+    for (const a of resume ? [] : atts) blocks.push({ type: 'text', text: `Imagem anexada: "${a.name}"` }, imgBlock(a));
+    for (const d of resume ? [] : docs) blocks.push({ type: 'text', text: `<arquivo nome="${d.name}">\n${d.text}\n</arquivo>` });
+    const pending = resume ? [] : [...atts, ...docs, ...bins];
+    if (!isDb && pending.length) {
+      for (const a of pending) attached.current.set(a.name, a.file);
+      blocks.push({ type: 'text', text: `<anexos_do_chat>\n${pending.map(a => `- "${a.name}" (${kb(a.file.size)})`).join('\n')}\n</anexos_do_chat>` });
+    }
     blocks.push({ type: 'text', text: isDb ? `<estado_da_tela>\n${api.current.context()}\n</estado_da_tela>` : `<estado_do_mapa>\n${api.current.context()}\n</estado_do_mapa>` });
     blocks.push({ type: 'text', text: resume
       ? `Continue de onde parou. O trabalho foi interrompido antes de terminar. Ações já executadas desde o meu pedido: ${acts.current.length ? acts.current.join(' | ') : 'nenhuma'}. ${isDb ? 'Confira o estado atual do banco (consultar).' : 'O estado atual do mapa está acima;'} Complete o que faltava do pedido original, sem refazer o que já existe.`
@@ -208,13 +227,13 @@ export default function AiAssistant({ api, storageKey, panelOpen, onExpandedChan
     else messages.current.push({ role: 'user', content: blocks });
 
     if (resume) push({ k: 'note', t: '▶ Retomando…' });
-    else { acts.current = []; setUndoable(false); runRef.current = { id: crypto.randomUUID(), prompt: t }; push({ k: 'user', t, imgs: [shotUrl && { url: shotUrl, label: 'tela' }, ...atts.map(a => ({ url: a.url, label: 'anexo' }))].filter(Boolean), files: docs.map(d => d.name) }); setInput(''); setAtts([]); setDocs([]); setAttMsg(''); api.current.begin(); }
+    else { acts.current = []; setUndoable(false); runRef.current = { id: crypto.randomUUID(), prompt: t }; push({ k: 'user', t, imgs: [shotUrl && { url: shotUrl, label: 'tela' }, ...atts.map(a => ({ url: a.url, label: 'anexo' }))].filter(Boolean), files: [...docs, ...bins].map(d => d.name) }); setInput(''); setAtts([]); setDocs([]); setBins([]); setAttMsg(''); api.current.begin(); }
 
     stoppedRef.current = false; pausedRef.current = false;
     const ac = new AbortController(); abortRef.current = ac;
     setStatus('running'); setInterrupted(false); setThinking(false);
 
-    const rt = { run: runRef.current.id, gate, speed: () => SPEEDS.find(s => s.id === speedRef.current).m };
+    const rt = { run: runRef.current.id, gate, attachments: attached.current, speed: () => SPEEDS.find(s => s.id === speedRef.current).m };
     const res = await runAgent({
       scope: isDb ? 'db' : undefined,
       messages: messages.current, signal: ac.signal, gate, run: { id: runRef.current.id, project: storageKey.replace(/^mm:ai:/, ''), prompt: runRef.current.prompt },
@@ -233,6 +252,21 @@ export default function AiAssistant({ api, storageKey, panelOpen, onExpandedChan
     else if (res.status === 'max_steps') { setInterrupted(true); push({ k: 'note', t: 'Cheguei ao limite de passos deste pedido. Use ▶ Retomar para continuar.' }); }
   };
 
+  const undoContent = async () => {
+    if (status !== 'idle') return;
+    setStatus('running');
+    try {
+      const { restored, errors } = await api.current.undoContent();
+      if (errors.length) push({ k: 'err', t: `Não consegui desfazer tudo: ${errors.join('; ')}` });
+      else setUndoable(false);
+      if (restored) {
+        push({ k: 'note', t: `↶ Conteúdo restaurado em ${restored} bloco(s).` });
+        messages.current.push({ role: 'user', content: [{ type: 'text', text: '(O usuário desfez as alterações de conteúdo do pedido anterior: título, descrição, palavras-chave, texto e arquivos voltaram ao que eram.)' }] });
+      }
+    } catch { push({ k: 'err', t: 'Falha ao desfazer o conteúdo' }); }
+    setStatus('idle');
+  };
+
   const undoMission = async () => {
     if (status !== 'idle' || !runRef.current.id) return;
     try {
@@ -247,27 +281,39 @@ export default function AiAssistant({ api, storageKey, panelOpen, onExpandedChan
 
   const clearChat = () => {
     if (status !== 'idle') return;
-    messages.current = []; acts.current = []; setLog([]); setInterrupted(false); api.current?.reset();
+    messages.current = []; acts.current = []; attached.current.clear(); setLog([]); setInterrupted(false); setUndoable(false); api.current?.reset();
     try { localStorage.removeItem(storageKey); } catch {}
   };
 
-  // imagens vão como imagem; QUALQUER outro arquivo é aceito se for texto (qualquer extensão): lido como UTF-8, binários são recusados
+  // imagens vão como imagem; textos (qualquer extensão) vão como texto. No mapa, o arquivo original fica guardado para a IA
+  // poder colocá-lo em um bloco, e PDFs, áudios e textos grandes demais para ler entram só para isso.
   const addFiles = async files => {
-    const msgs = []; let room = MAX_DOCS - docs.length, total = docs.reduce((n, d) => n + d.size, 0);
+    const msgs = []; let room = MAX_DOCS - docs.length, total = docs.reduce((n, d) => n + d.size, 0), images = atts.length;
+    const taken = new Set([...attached.current.keys(), ...[...atts, ...docs, ...bins].map(a => a.name)]);
+    const keep = f => { const b = { name: uniqueName(f.name, taken), size: f.size, file: f }; setBins(x => [...x, b]); };
     for (const f of files) {
-      if (f.type.startsWith('image/')) {
-        try { const img = await fileToImage(f); setAtts(a => (a.length >= 3 ? a : [...a, img])); } catch {}
-        continue;
+      if (!isDb && f.size > MAX_BLOCK_FILE) { msgs.push(`“${f.name}” passa de 25 MB.`); continue; }
+      if (f.type.startsWith('image/') && images < MAX_IMAGES) {
+        let img = null;
+        try { img = await fileToImage(f); } catch {}
+        if (img) { images++; const a = { ...img, name: uniqueName(f.name, taken), file: f }; setAtts(x => [...x, a]); continue; }
       }
-      if (room <= 0) { msgs.push(`Máximo de ${MAX_DOCS} arquivos de texto por mensagem.`); break; }
-      if (f.size > MAX_DOC_BYTES) { msgs.push(`“${f.name}” passa de ${MAX_DOC_BYTES / 1024} KB.`); continue; }
-      if (total + f.size > MAX_DOCS_TOTAL) { msgs.push(`“${f.name}”: o total dos arquivos passaria de ${MAX_DOCS_TOTAL / 1024} KB.`); continue; }
+      if (!isDb && MEDIA.test(f.name)) { if (f.size) keep(f); else msgs.push(`“${f.name}” está vazio.`); continue; }
+      if (isDb && f.type.startsWith('image/')) continue;
+      const tooBig = f.size > MAX_DOC_BYTES || total + f.size > MAX_DOCS_TOTAL || room <= 0;
+      if (isDb && room <= 0) { msgs.push(`Máximo de ${MAX_DOCS} arquivos de texto por mensagem.`); break; }
+      if (isDb && f.size > MAX_DOC_BYTES) { msgs.push(`“${f.name}” passa de ${MAX_DOC_BYTES / 1024} KB.`); continue; }
+      if (isDb && tooBig) { msgs.push(`“${f.name}”: o total dos arquivos passaria de ${MAX_DOCS_TOTAL / 1024} KB.`); continue; }
       let text;
-      try { text = await f.text(); } catch { msgs.push(`Não consegui ler “${f.name}”.`); continue; }
-      if (text.includes('\u0000') || (text.match(/\uFFFD/g) || []).length > Math.max(3, text.length * 0.01)) { msgs.push(`“${f.name}” não parece um arquivo de texto.`); continue; }
+      try { text = await f.slice(0, tooBig ? 8192 : f.size).text(); } catch { msgs.push(`Não consegui ler “${f.name}”.`); continue; }
+      if (text.includes('\u0000') || (!tooBig && (text.match(/�/g) || []).length > Math.max(3, text.length * 0.01))) {
+        msgs.push(isDb ? `“${f.name}” não parece um arquivo de texto.` : `“${f.name}”: tipo não aceito (textos, imagens, PDFs ou áudios).`); continue;
+      }
       if (!text.trim()) { msgs.push(`“${f.name}” está vazio.`); continue; }
+      if (tooBig) { keep(f); msgs.push(`“${f.name}” é grande demais para a IA ler, mas pode ser colocado em um bloco.`); continue; }
       room--; total += f.size;
-      setDocs(d => [...d, { name: f.name, text, size: f.size }]);
+      const d = { name: uniqueName(f.name, taken), text, size: f.size, file: f };
+      setDocs(x => [...x, d]);
     }
     setAttMsg(msgs.join(' '));
   };
@@ -284,7 +330,9 @@ export default function AiAssistant({ api, storageKey, panelOpen, onExpandedChan
       {status === 'running' && <button className="ai-b" title="Pausa o trabalho exatamente onde está" onClick={pause}>⏸ Pausar</button>}
       {status === 'paused' && <button className="ai-b go" title="Continua do ponto em que pausou" onClick={unpause}>▶ Continuar</button>}
       {running && <button className="ai-b stop" title="Para tudo e cancela a resposta em andamento (o que já foi feito fica)" onClick={stop}>■ Parar</button>}
-      {!running && undoable && <button className="ai-b" title="Reverte tudo o que a IA alterou no banco neste pedido" onClick={undoMission}>↶ Desfazer missão</button>}
+      {!running && undoable && (isDb
+        ? <button className="ai-b" title="Reverte tudo o que a IA alterou no banco neste pedido" onClick={undoMission}>↶ Desfazer missão</button>
+        : <button className="ai-b" title="Restaura título, descrição, palavras-chave, texto e arquivos que a IA alterou neste pedido (os blocos do mapa se desfazem com Ctrl+Z)" onClick={undoContent}>↶ Desfazer conteúdo</button>)}
       {!running && interrupted && <button className="ai-b go" title="Continua o trabalho de onde parou" onClick={() => send('', true)}>▶ Retomar</button>}
     </>
   );
@@ -319,9 +367,9 @@ export default function AiAssistant({ api, storageKey, panelOpen, onExpandedChan
               <div className="ai-empty">
                 {isDb
                   ? <p><b>Passe a missão e eu executo no banco, na sua frente.</b> Eu conheço todas as tabelas e colunas, abro a tabela e destaco as linhas. Cada missão pode ser desfeita.</p>
-                  : <p><b>Peça e eu monto o mapa na sua frente.</b> Eu vejo o mapa, a seleção e (se ativado) o print da tela.</p>}
+                  : <p><b>Peça e eu monto o mapa na sua frente.</b> Eu vejo o mapa, a seleção e (se ativado) o print da tela, e também escrevo o conteúdo dos blocos e cuido dos arquivos.</p>}
                 {!settings?.temChave && settings && <button className="ai-cta" onClick={() => setSetup(true)}>⚙ Cadastrar chave da API</button>}
-                {(isDb ? ['Crie 5 usuários não master', 'Quantos projetos cada usuário tem?', 'Mostre os convites pendentes'] : ['Monte um mapa mental sobre planejamento de marketing para uma clínica', 'Expanda o bloco selecionado em 5 subtópicos', 'Organize o mapa e enquadre tudo na tela']).map(s => (
+                {(isDb ? ['Crie 5 usuários não master', 'Quantos projetos cada usuário tem?', 'Mostre os convites pendentes'] : ['Monte um mapa mental sobre planejamento de marketing para uma clínica', 'Expanda o bloco selecionado em 5 subtópicos', 'Escreva o conteúdo do bloco selecionado, com título, descrição e palavras-chave', 'Organize o mapa e enquadre tudo na tela']).map(s => (
                   <button key={s} className="ai-chip" onClick={() => setInput(s)}>{s}</button>
                 ))}
               </div>
@@ -345,10 +393,11 @@ export default function AiAssistant({ api, storageKey, panelOpen, onExpandedChan
                 {SPEEDS.map(s => <option key={s.id} value={s.id}>{s.nome}</option>)}
               </select>
               {!isDb && <button className={`ai-ic${autoShot ? ' on' : ''}`} title={autoShot ? 'A IA recebe um print da tela a cada mensagem (clique para desligar)' : 'Enviar print da tela com cada mensagem (desligado)'} onClick={() => setAutoShot(v => !v)}>👁</button>}
-              <button className="ai-ic" title="Anexar imagem ou arquivo de texto (qualquer extensão) — também dá para colar ou soltar aqui" disabled={running} onClick={() => fileIn.current?.click()}>📎</button>
+              <button className="ai-ic" title={isDb ? 'Anexar imagem ou arquivo de texto (qualquer extensão) — também dá para colar ou soltar aqui' : 'Anexar textos, imagens, PDFs ou áudios — também dá para colar ou soltar aqui'} disabled={running} onClick={() => fileIn.current?.click()}>📎</button>
               <input ref={fileIn} type="file" multiple hidden onChange={e => { addFiles([...e.target.files]); e.target.value = ''; }} />
             </div>
             {docs.length > 0 && <div className="ai-docs">{docs.map((d, i) => <span key={i} title={`${d.name} · ${(d.size / 1024).toFixed(1)} KB`}>📄 <em>{d.name}</em><small>{(d.size / 1024).toFixed(1)} KB</small><button title="Remover" onClick={() => setDocs(x => x.filter((_, j) => j !== i))}>×</button></span>)}</div>}
+            {bins.length > 0 && <div className="ai-docs">{bins.map((d, i) => <span key={d.name} title={`${d.name} · ${kb(d.size)}`}>📎 <em>{d.name}</em><small>{kb(d.size)}</small><button title="Remover" onClick={() => setBins(x => x.filter((_, j) => j !== i))}>×</button></span>)}</div>}
             {attMsg && <div className="ai-attmsg">{attMsg}</div>}
             {atts.length > 0 && <div className="ai-atts">{atts.map((a, i) => <span key={i}><img src={a.url} alt="" /><button title="Remover" onClick={() => setAtts(x => x.filter((_, j) => j !== i))}>×</button></span>)}</div>}
             <div className="ai-inrow">
