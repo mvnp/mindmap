@@ -1,5 +1,5 @@
 'use client';
-// Conteúdo de um bloco: modal de edição (título, texto formatado, arquivos, botão de IA) e modal de visualização organizada.
+// Conteúdo de um bloco: modal de edição (título, descrição, palavras-chave, texto formatado, arquivos, botão de IA) e modal de visualização organizada.
 import { useEffect, useRef, useState } from 'react';
 import { clean, isEmptyHtml, fmtSize, TIPO_ICON } from '@/lib/rich';
 
@@ -21,6 +21,8 @@ const TOOLS = [
 export function ContentEditor({ project, node, onClose, onSaved }) {
   const [loading, setLoading] = useState(true);
   const [titulo, setTitulo] = useState('');
+  const [descricao, setDescricao] = useState('');
+  const [palavras, setPalavras] = useState('');          // separadas por vírgula
   const [existing, setExisting] = useState([]);          // arquivos já salvos
   const [drop, setDrop] = useState(new Set());           // ids marcados para remover
   const [added, setAdded] = useState([]);                // File[] novos
@@ -40,7 +42,7 @@ export function ContentEditor({ project, node, onClose, onSaved }) {
       try {
         const r = await fetch(base(project, node.id)); if (!r.ok) throw new Error();
         const c = await r.json(); if (off) return;
-        setTitulo(c.titulo || ''); setExisting(c.arquivos || []); setHasContent(!!c.id);
+        setTitulo(c.titulo || ''); setDescricao(c.descricao || ''); setPalavras(c.palavras_chave || ''); setExisting(c.arquivos || []); setHasContent(!!c.id);
         if (ed.current) ed.current.innerHTML = clean(c.corpo || '');
       } catch { if (!off) setMsg({ t: 'Não foi possível carregar o conteúdo.', ok: false }); }
       if (!off) { setLoading(false); setTimeout(() => titleIn.current?.focus(), 0); }
@@ -89,11 +91,11 @@ export function ContentEditor({ project, node, onClose, onSaved }) {
   const save = async () => {
     if (busy) return;
     const html = clean(ed.current?.innerHTML || '');
-    if (!titulo.trim() && isEmptyHtml(html) && !added.length && existing.length === drop.size) return setMsg({ t: 'Preencha o título, o texto ou anexe um arquivo.', ok: false });
+    if (!titulo.trim() && !descricao.trim() && !palavras.trim() && isEmptyHtml(html) && !added.length && existing.length === drop.size) return setMsg({ t: 'Preencha algum campo ou anexe um arquivo.', ok: false });
     setBusy(true); setMsg(null);
     try {
       const fd = new FormData();
-      fd.append('titulo', titulo); fd.append('corpo', isEmptyHtml(html) ? '' : html); fd.append('remover', JSON.stringify([...drop]));
+      fd.append('titulo', titulo); fd.append('descricao', descricao); fd.append('palavras_chave', palavras); fd.append('corpo', isEmptyHtml(html) ? '' : html); fd.append('remover', JSON.stringify([...drop]));
       added.forEach(f => fd.append('arquivos', f, f.name));
       const r = await fetch(base(project, node.id), { method: 'PUT', body: fd });
       const d = await r.json().catch(() => ({}));
@@ -121,6 +123,12 @@ export function ContentEditor({ project, node, onClose, onSaved }) {
         <div className="ct-body">
           <label className="ct-l">Título
             <input ref={titleIn} value={titulo} maxLength={200} disabled={loading} placeholder="Título do conteúdo" onChange={e => setTitulo(e.target.value)} />
+          </label>
+          <label className="ct-l">Descrição
+            <textarea value={descricao} rows={2} maxLength={2000} disabled={loading} placeholder="Resumo curto do conteúdo (opcional)" onChange={e => setDescricao(e.target.value)} />
+          </label>
+          <label className="ct-l">Palavras-chave
+            <input value={palavras} maxLength={500} disabled={loading} placeholder="Separadas por vírgula (opcional)" onChange={e => setPalavras(e.target.value)} />
           </label>
 
           <div className="ct-l">Conteúdo
@@ -189,7 +197,8 @@ export function ContentViewer({ project, node, canEdit, onEdit, onClose }) {
   }, [project, node.id]);
 
   const by = t => (c?.arquivos || []).filter(f => f.tipo === t);
-  const empty = c && !c.titulo && isEmptyHtml(c.corpo) && !c.arquivos?.length;
+  const keywords = String(c?.palavras_chave || '').split(',').map(k => k.trim()).filter(Boolean);
+  const empty = c && !c.titulo && !c.descricao && !keywords.length && isEmptyHtml(c.corpo) && !c.arquivos?.length;
   return (
     <div className="modal-bg ui" onPointerDown={e => e.target === e.currentTarget && onClose()}>
       <div ref={box} className="modal ct-modal ct-view" role="dialog" aria-modal="true" aria-label="Conteúdo do bloco" onKeyDown={e => stopKeys(e, onClose)} tabIndex={-1}>
@@ -204,6 +213,8 @@ export function ContentViewer({ project, node, canEdit, onEdit, onClose }) {
           {c === undefined && <p className="ct-hint">Carregando…</p>}
           {c === null && <p className="ct-hint">Não foi possível carregar o conteúdo.</p>}
           {empty && <p className="ct-hint">Este bloco ainda não tem conteúdo.{canEdit && ' Clique em “Editar” para adicionar.'}</p>}
+          {c?.descricao && <section><h4>Descrição</h4><p className="ct-desc">{c.descricao}</p></section>}
+          {keywords.length > 0 && <section><h4>Palavras-chave</h4><div className="ct-kw">{keywords.map((k, i) => <span key={i}>{k}</span>)}</div></section>}
           {c && !isEmptyHtml(c.corpo) && <section><h4>Conteúdo</h4><div className="ct-text" dangerouslySetInnerHTML={{ __html: clean(c.corpo) }} /></section>}
 
           {by('imagem').length > 0 && <section><h4>Imagens <small>{by('imagem').length}</small></h4>

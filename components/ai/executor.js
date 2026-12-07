@@ -2,6 +2,7 @@
 // `h` é a ponte com o MindMap (refs do estado, setters, câmera, cursor). `rt` = { gate, speed } de cada passo:
 //  gate() espera enquanto pausado (e lança StopError se o usuário parou) · speed() = multiplicador de tempo (0 = sem animação).
 import { GX, kidsOf, descendants, topOf, visibleSet, effColor, layoutAll, edgeGeom, placeChild, uid } from '@/lib/mm-core';
+import { makeContentTools } from './content';
 
 export class StopError extends Error { constructor() { super('parado'); this.stop = true; } }
 
@@ -23,6 +24,7 @@ export function describeMap(h) {
   L.push(`Área visível do mapa (coordenadas do mundo): x de ${Math.round((fr.l - v.x) / v.s)} a ${Math.round((fr.r - v.x) / v.s)}, y de ${Math.round((fr.t - v.y) / v.s)} a ${Math.round((fr.b - v.y) / v.s)} (tela ${Math.round(box.w)}×${Math.round(box.h)}px)`);
   L.push(sel.length ? `Selecionados: ${sel.map(id => { const n = ns.find(m => m.id === id); return n ? `[${id}] "${short(n.text, 40)}"` : id; }).join(', ')}` : 'Selecionados: nenhum');
   const tops = ns.filter(n => !n.parent);
+  const contents = h.contents();
   L.push(`Topos (blocos sem pai): ${tops.map(n => `[${n.id}]`).join(' ')}`);
   L.push('Blocos — formato: [id] "texto" · posição x,y · tamanho l×a · atributos. Cada nível de recuo é um filho.');
   let count = 0; const LIMIT = 600;
@@ -34,6 +36,8 @@ export function describeMap(h) {
     if (n.bg) a.push(`fundo ${n.bg}`); if (n.fg) a.push(`texto ${n.fg}`); if (n.lc) a.push(`linha ${n.lc}`);
     if (n.bold) a.push('negrito'); if (n.size) a.push(`fonte ${n.size}`); if (n.w) a.push(`largura fixa ${n.w}`);
     if (n.collapsed && kidsOf(ns, n.id).length) a.push(`recolhido (${descendants(ns, n.id).size - 1} ocultos)`);
+    const ct = contents[n.id];
+    if (ct) a.push(`tem conteúdo${ct.titulo ? ` (título "${short(ct.titulo, 60)}")` : ''}${ct.arquivos ? ` com ${ct.arquivos} arquivo(s)` : ''}`);
     L.push(`${'  '.repeat(d)}[${n.id}] "${short(n.text)}" · ${n.x == null ? '?,?' : `${Math.round(n.x)},${Math.round(n.y)}`}${z ? ` · ${Math.round(z.w)}×${Math.round(z.h)}` : ''} · ${a.join(', ')}`);
     for (const c of kidsOf(ns, n.id)) walk(c, d + 1);
   };
@@ -330,11 +334,20 @@ export function makeExecutor(h) {
 
   const lerMapa = async () => ok(describeMap(h), '📄 Leu o mapa');
 
-  const table = { criar_bloco: criar, editar_bloco: editar, mover_bloco: mover, ligar_bloco: ligar, excluir_bloco: excluir, organizar, enquadrar, selecionar, ver_tela: verTela, ler_mapa: lerMapa };
+  const content = makeContentTools({
+    h, need, notFound, ok, err,
+    point: async n => { const c = center(n); await moveCursor(c.x, c.y, 320); await click(); },
+    gate: () => rt.gate(),
+    attachments: () => rt.attachments,
+  });
+
+  const table = { ...content.tools, criar_bloco: criar, editar_bloco: editar, mover_bloco: mover, ligar_bloco: ligar, excluir_bloco: excluir, organizar, enquadrar, selecionar, ver_tela: verTela, ler_mapa: lerMapa };
 
   return {
-    reset: () => refs.clear(),
-    // devolve { text, label?, image?, isError? }
+    reset: () => { refs.clear(); content.begin(); },
+    beginContent: content.begin,   // novo pedido: o "Desfazer conteúdo" passa a valer a partir daqui
+    undoContent: content.undo,
+    // devolve { text, label?, image?, isError?, undoable? }
     async exec(name, input, runtime) {
       rt = runtime;
       const fn = table[name];
