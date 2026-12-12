@@ -7,5 +7,5 @@ export const maxDuration = 300;
 // proposta da IA para um campo dos modais (botão ✦)
 export const POST = route(async ({ req, user, body }) => {
   aiRateLimit(user.id);
-  return suggest(user.id, await body(), req.signal);
-}, { master: true });
+  return suggest(user, await body(), req.signal);
+}, { professor: true });

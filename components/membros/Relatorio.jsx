@@ -1,5 +1,5 @@
 'use client';
-// Relatório do curso (master): quanto cada aluno assistiu de cada aula.
+// Relatório do curso (quem ensina): quanto cada aluno assistiu de cada aula.
 import { useEffect, useState } from 'react';
 import { MINIMO, diaBR, hoje } from '@/lib/membros-core';
 import { call } from '../api';
@@ -14,7 +14,7 @@ export default function Relatorio({ curso, onClose }) {
     <Modal title={`Alunos de “${curso.titulo}”`} onClose={onClose} wide className="mb-modal">
       <div className="mb-form mb-rel">
         {!d && <p className={erro ? 'warn' : 'ct-hint'}>{erro || 'Carregando…'}</p>}
-        {d && !d.alunos.length && <p className="mb-vazio">Nenhum aluno matriculado. Libere este curso para alguém em Usuários, no menu da conta do Mindmap.</p>}
+        {d && !d.alunos.length && <p className="mb-vazio">Nenhum aluno matriculado. Libere este curso para alguém em Alunos, no menu do topo.</p>}
         {d?.alunos.length > 0 && <p className="ct-hint">Em dia = assistiu pelo menos {MINIMO * 100}% do vídeo (ou marcou como concluída, quando a aula não tem vídeo). Clique no aluno para ver aula por aula.</p>}
         {d?.alunos.map(u => {
           const ok = u.aulas.filter(a => a.ok).length, on = aberto === u.id;

@@ -28,9 +28,11 @@ function preparar(o, links) {
 const base64 = f => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = () => rej(new Error('não consegui ler o arquivo')); r.readAsDataURL(f); });
 
 export default function Assistente() {
-  const { user, editando, formulario } = useMembros(), router = useRouter();
+  const { user, area, editar, formulario } = useMembros(), router = useRouter();
   const [ocupado, setOcupado] = useState(false), [pergunta, setPergunta] = useState(null);   // { nomes, responder, texto? }
   const medidos = useRef(new Map()), run = useRef(null);
+  // a área em que o pedido começou: o master pode abrir outra enquanto a IA trabalha
+  const fixa = useRef(null); if (!ocupado && area?.gere) fixa.current = area;
 
   // quatro vídeos por vez. Guarda o que já leu nesta visita
   const medir = async (links, rt) => {
@@ -43,7 +45,7 @@ export default function Assistente() {
     for (const k of ['itens', 'alteracoes']) if (limpo[k]) limpo[k] = preparar(limpo[k], links);
     if (links.size) await medir(links, rt);
     await rt.gate();
-    const r = await call('/api/membros/ia', 'POST', { name, input: limpo, run: rt.run, medidas: Object.fromEntries([...links].map(l => [l, medidos.current.get(l)?.duracao || 0])) });
+    const r = await call('/api/membros/ia', 'POST', { name, input: limpo, run: rt.run, area: fixa.current.id, medidas: Object.fromEntries([...links].map(l => [l, medidos.current.get(l)?.duracao || 0])) });
     const f = formulario.current;   // o item alterado está aberto num modal: os campos acompanham, para Salvar não trazer o texto velho de volta
     for (const x of r.feitos || []) if (f && f.nivel === x.nivel && f.id === x.id) f.aplicar(x.dados, true);
     if (r.mudou) router.refresh();
@@ -132,10 +134,10 @@ export default function Assistente() {
   };
   const responder = v => { pergunta?.responder(v); setPergunta(null); };
 
-  if (!editando && !ocupado) return null;   // trocou para Visualizar no meio do trabalho: continua até terminar
+  if ((!editar && !ocupado) || !fixa.current) return null;   // trocou para Visualizar no meio do trabalho: continua até terminar
   return (
     <>
-      <AiAssistant api={api} scope="membros" storageKey={`mm:ai:mb:${user.id}`} onBusy={setOcupado} />
+      <AiAssistant key={fixa.current.id} api={api} scope="membros" storageKey={`mm:ai:mb:${user.id}${fixa.current.minha ? '' : `:${fixa.current.id}`}`} onBusy={setOcupado} />
       {pergunta && <NaMoldura><div className="mb-acima"><Confirm title={pergunta.nomes.length === 1 ? 'A IA vai excluir 1 item' : `A IA vai excluir ${pergunta.nomes.length} itens`} onConfirm={async () => responder(true)} onClose={() => responder(false)}
         text={`${pergunta.nomes.slice(0, 12).join(', ')}${pergunta.nomes.length > 12 ? ` e mais ${pergunta.nomes.length - 12}` : ''}. ${pergunta.texto || 'Sai também tudo o que há dentro, com os arquivos, os comentários e o progresso dos alunos. Não dá para desfazer.'}`} /></div></NaMoldura>}
     </>

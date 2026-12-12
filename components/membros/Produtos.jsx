@@ -58,7 +58,7 @@ export function Oferta({ p, previa }) {
 export default function Produtos({ produtos, acoes }) {
   return (
     <main className="mb-edicao">
-      <div className="mb-ed-topo"><div><h1>Produtos</h1><p>O que está à venda aparece para o aluno na página do curso que ele ainda não tem. Depois da compra, libere o acesso em Usuários: ao escolher o produto, os cursos e o prazo entram sozinhos.</p></div>
+      <div className="mb-ed-topo"><div><h1>Produtos</h1><p>O que está à venda aparece para o aluno na página do curso que ele ainda não tem. Depois da compra, libere o acesso em Alunos: ao escolher o produto, os cursos e o prazo entram sozinhos.</p></div>
         <button type="button" className="mb-btn cor" onClick={() => acoes.novo('produto')}><Icone n="mais" t={16} /> Novo produto</button></div>
       {!produtos.length && <p className="mb-vazio">Nenhum produto ainda. Crie um aqui ou use “Criar produto” ao lado de um curso, que já traz os textos e as capas dele.</p>}
       <div className="mb-prods">
