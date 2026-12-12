@@ -2,6 +2,7 @@ import { withAuth, fail, exigeFerramenta } from '@/lib/auth';
 import { clientFor, friendlyError, aiRateLimit, recordUsage } from '@/lib/ai';
 import { TOOLS, systemPrompt } from '@/lib/ai-tools';
 import { DB_TOOLS, dbSystemPrompt } from '@/lib/ai-db';
+import { ehProfessor } from '@/lib/membros-areas';
 import { MEMBROS_TOOLS, membrosPrompt } from '@/lib/membros-ia';
 import { ROADMAP_TOOLS, roadmapPrompt } from '@/lib/roadmap-ai';
 import { projectClient } from '@/lib/roadmap';
@@ -20,8 +21,9 @@ export const POST = withAuth(async (req, _ctx, user) => {
     if (raw.length > MAX_BODY) return Response.json({ error: 'A conversa ficou grande demais. Limpe-a e tente de novo.' }, { status: 413 });
     const { messages, run, scope } = JSON.parse(raw);
     const dbScope = scope === 'db';   // chat do banco de dados: só o master
-    const mbScope = scope === 'membros';   // gestão da área de membros: também só o master
-    if ((dbScope || mbScope) && !user.master) return Response.json({ error: 'acesso restrito ao master' }, { status: 403 });
+    const mbScope = scope === 'membros';   // gestão da área de membros: o professor, na área dele, ou o master
+    if (dbScope && !user.master) return Response.json({ error: 'acesso restrito ao master' }, { status: 403 });
+    if (mbScope && !ehProfessor(user)) return Response.json({ error: 'acesso restrito a professores' }, { status: 403 });
     if (!dbScope && !mbScope) exigeFerramenta(user, scope === 'roadmap' ? 'roadmap' : 'mindmap');
     if (!Array.isArray(messages) || !messages.length || messages.length > MAX_MESSAGES
       || !messages.every(m => m && (m.role === 'user' || m.role === 'assistant') && (typeof m.content === 'string' || Array.isArray(m.content)))) {

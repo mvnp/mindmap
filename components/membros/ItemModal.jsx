@@ -23,7 +23,7 @@ const EXEMPLO = {
   categoria: ['Ex.: Primeiros passos', 'O que há nesta linha de módulos'], modulo: ['Ex.: A primeira consulta', 'Aparece no banner, embaixo do título'], aula: ['Ex.: Como abrir a conversa', 'O que se aprende nesta aula'],
 };
 
-// p: { nivel, id?, pai?, formato?, onSalvo, onClose }
+// p: { nivel, id?, pai?, area? (do projeto novo), formato?, onSalvo, onClose }
 export default function ItemModal(p) {
   const { nivel, id } = p, [r, setR] = useState(id ? {} : { x: VAZIO }), nome = NIVEIS[nivel].nome;
   useEffect(() => { if (id) call(`/api/membros/itens/${nivel}/${id}`).then(x => setR({ x }), e => setR({ erro: e.message })); }, [nivel, id]);
@@ -31,7 +31,7 @@ export default function ItemModal(p) {
   return <Formulario x={r.x} {...p} />;
 }
 
-function Formulario({ x, nivel, id, pai, formato, onSalvo, onClose }) {
+function Formulario({ x, nivel, id, pai, area, formato, onSalvo, onClose }) {
   const [f, setF] = useState(() => ({ ...VAZIO, ...Object.fromEntries(Object.keys(VAZIO).filter(k => k in x).map(k => [k, x[k]])), hashtags: tagsTexto(x.hashtags) }));
   const [capas, setCapas] = useState({});   // undefined = como está · null = tirar · File = nova
   const [novos, setNovos] = useState([]), [fora, setFora] = useState(new Set()), [rev, setRev] = useState(0), [duracao, setDuracao] = useState(x.duracao ? relogio(x.duracao) : '');
@@ -84,7 +84,7 @@ function Formulario({ x, nivel, id, pai, formato, onSalvo, onClose }) {
     setBusy(true);
     try {
       const fd = new FormData(), html = clean(f.conteudo), { slug, ...resto } = f;
-      fd.append('dados', JSON.stringify({ ...resto, conteudo: isEmptyHtml(html) ? '' : html, duracao: seg || 0, ...(id ? { slug } : { pai, slug }), remover: [...fora], tirar: Object.keys(capas).filter(k => capas[k] === null) }));
+      fd.append('dados', JSON.stringify({ ...resto, conteudo: isEmptyHtml(html) ? '' : html, duracao: seg || 0, ...(id ? { slug } : { pai, area, slug }), remover: [...fora], tirar: Object.keys(capas).filter(k => capas[k] === null) }));
       for (const k of PAPEIS[nivel]) if (capas[k]) fd.append(k, capas[k], capas[k].name);
       novos.forEach(a => fd.append('arquivos', a, a.name));
       onSalvo(await call(`/api/membros/itens/${nivel}${id ? `/${id}` : ''}`, id ? 'PATCH' : 'POST', fd));

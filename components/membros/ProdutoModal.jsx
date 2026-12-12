@@ -12,7 +12,7 @@ import { useMembros } from './Shell';
 const VAZIO = { titulo: '', resumo: '', descricao: '', hashtags: '', cursos: [], preco: '', desconto_tipo: 'percentual', desconto: '', oferta_fim: '', condicao: '', checkout: '', landing: '', acesso_dias: 0, garantia_dias: '', selo: '', ativo: 1 };
 const PRAZOS = [0, 30, 90, 180, 365, 730], API = '/api/membros/itens/produto';
 
-// p: { id?, curso? (id do curso que vira produto), cursos: todos, onSalvo, onClose }
+// p: { id?, area? (do produto novo), curso? (id do curso que vira produto), cursos: todos os da área, onSalvo, onClose }
 export default function ProdutoModal(p) {
   const [x, setX] = useState(p.id ? null : VAZIO), [erro, setErro] = useState('');
   useEffect(() => { if (p.id) call(`${API}/${p.id}`).then(setX, e => setErro(e.message)); }, [p.id]);
@@ -20,7 +20,7 @@ export default function ProdutoModal(p) {
   return <Formulario x={x} {...p} />;
 }
 
-function Formulario({ x, id, curso, cursos, onSalvo, onClose }) {
+function Formulario({ x, id, area, curso, cursos, onSalvo, onClose }) {
   const [f, setF] = useState(() => (id ? { ...produtoNoForm(x), hashtags: tagsTexto(x.hashtags) } : { ...VAZIO, cursos: curso ? [curso] : [] }));
   const [capas, setCapas] = useState({});   // undefined = como está · null = tirar · File = nova · { reusar: id } = a do curso
   const [outro, setOutro] = useState(!PRAZOS.includes(x.acesso_dias)), [nota, setNota] = useState('');
@@ -78,7 +78,7 @@ function Formulario({ x, id, curso, cursos, onSalvo, onClose }) {
     setErr(''); setBusy(true);
     try {
       const fd = new FormData(), k = Object.keys(IMAGENS);
-      fd.append('dados', JSON.stringify({ ...f, oferta_fim: temDesconto ? f.oferta_fim : '', tirar: k.filter(p => capas[p] === null), reusar: Object.fromEntries(k.filter(p => capas[p]?.reusar).map(p => [p, capas[p].reusar])) }));
+      fd.append('dados', JSON.stringify({ ...f, ...(id ? {} : { area }), oferta_fim: temDesconto ? f.oferta_fim : '', tirar: k.filter(p => capas[p] === null), reusar: Object.fromEntries(k.filter(p => capas[p]?.reusar).map(p => [p, capas[p].reusar])) }));
       for (const p of k) if (capas[p] instanceof File) fd.append(p, capas[p], capas[p].name);
       onSalvo(await call(id ? `${API}/${id}` : API, id ? 'PATCH' : 'POST', fd));
     } catch (e) { setErr(e.message); setBusy(false); }
