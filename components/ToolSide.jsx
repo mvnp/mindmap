@@ -4,11 +4,12 @@ import { useState } from 'react';
 import AdminMenu from './AdminMenu';
 import AppMenu from './AppMenu';
 import Notifications from './Notifications';
+import SaldoPanel from './SaldoPanel';
 import UsersPanel from './UsersPanel';
 
 // nome: ['road', 'map'] (a segunda parte leva a cor da ferramenta) · children: o que aparece abaixo da conta, só com a sidebar aberta
 export default function ToolSide({ current, nome, rotulo, user, open, onToggle, onDb, onLogout, children }) {
-  const [usuarios, setUsuarios] = useState(false), admin = { usuarios: () => setUsuarios(true), banco: onDb };
+  const [painel, setPainel] = useState(''), admin = { usuarios: () => setPainel('usuarios'), saldo: () => setPainel('saldo'), banco: onDb };
   return (
     <aside className="rm-side" aria-label={`Menu do ${rotulo}`}>
       <div className="logo">
@@ -26,7 +27,8 @@ export default function ToolSide({ current, nome, rotulo, user, open, onToggle, 
         {!open && <AdminMenu trilho user={user} acoes={admin} />}
       </div>
       {open && <>{children}<AdminMenu user={user} acoes={admin} /><div className="side-foot"><button className="u-out" onClick={onLogout}>Sair</button></div></>}
-      {usuarios && <UsersPanel user={user} onClose={() => setUsuarios(false)} />}
+      {painel === 'usuarios' && <UsersPanel user={user} onClose={() => setPainel('')} />}
+      {painel === 'saldo' && <SaldoPanel onClose={() => setPainel('')} />}
     </aside>
   );
 }

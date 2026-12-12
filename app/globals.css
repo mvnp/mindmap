@@ -626,3 +626,18 @@ button { font: inherit; cursor: pointer; border: 0; background: none; color: inh
   .usr thead { display: none; } .dbv.usr :is(table, tbody, tr, td) { display: block; } .dbv.usr table { min-width: 0; } .dbv.usr tr { padding: 10px 4px; border-bottom: 1px solid #eee; } .dbv.usr td { border: 0; padding: 3px 4px; max-width: none; } .usr .usr-ac { text-align: left; padding-top: 8px; } .usr-ac button:first-child { margin-left: 0; }
   .usr-modal .auth-row { grid-template-columns: 1fr; }
 }
+
+/* Saldo de IA (master): mesma tela cheia dos usuários */
+.usr .sld-ler { margin-left: auto; } .dbv-close:disabled { opacity: .6; }
+.sld { padding: 8px 24px 32px; } .sld > * { max-width: 1040px; }
+.sld h3, .sld h4, .sld p, .sld dl, .sld dd { margin: 0; } .sld h4 { margin: 28px 0 4px; font-size: 15px; }
+.sld-v { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; color: #222; } .sld-v.neg { color: #b3402a; }
+.sld-t { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; padding: 12px 0 18px; } .sld-t .sld-v { font-size: 34px; } .sld-t small { color: #777; font-size: 13px; }
+.sld-ps { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px; margin-bottom: 14px; }
+.sld-p { display: flex; flex-direction: column; gap: 10px; padding: 18px; border: 1px solid #e2e2e6; border-radius: 12px; } .sld-p h3 { font-size: 15px; }
+.sld-p dl { display: grid; grid-template-columns: 1fr auto; gap: 5px 14px; font-size: 13.5px; } .sld-p dt { color: #666; } .sld-p dd { text-align: right; font-variant-numeric: tabular-nums; }
+.sld-n { font-size: 13.5px; line-height: 1.5; color: #666; }
+.sld-b { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 4px; } .sld-b button { padding: 8px 14px; border-radius: 8px; background: #f0f0f0; font-size: 13.5px; } .sld-b button:hover { background: #e4e4e4; } .sld-b .p { background: #4f7cf7; color: #fff; } .sld-b .p:hover { background: #3f6ae0; }
+.dbv.usr .sld table { min-width: 0; } .usr .sld :is(th, td):first-child { padding-left: 0; } .usr .sld .n { text-align: right; font-variant-numeric: tabular-nums; }
+.usr-modal input[type="radio"] { margin: 0; accent-color: #4f7cf7; }
+@media (max-width: 760px) { .sld { padding: 8px 16px 28px; } .usr .sld .n { text-align: left; } }

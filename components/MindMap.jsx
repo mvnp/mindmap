@@ -9,6 +9,7 @@ import FeaturesPanel from './FeaturesPanel';
 import ToolsBar from './ToolsBar';
 import AdminMenu from './AdminMenu';
 import AppMenu from './AppMenu';
+import SaldoPanel from './SaldoPanel';
 import UsersPanel from './UsersPanel';
 import { pode } from '@/lib/ferramentas';
 import EnviarKanban, { KanbanIcone, SeloKanban, useVinculos } from './kanban/Envio';
@@ -81,6 +82,7 @@ export default function MindMap({ user, current, initialData, initialToolsOpen =
   const [anim, setAnim] = useState(false);          // transições só depois do 1º render (sem animar ao restaurar o estado)
   const [shareOpen, setShareOpen] = useState(false);  // modal de compartilhamento (dono)
   const [usersOpen, setUsersOpen] = useState(false);  // usuários (master)
+  const [saldoOpen, setSaldoOpen] = useState(false);  // saldo de IA (master)
   const [dbOpen, setDbOpen] = useState(false);       // visualizador do banco (master)
   const [ctx, setCtx] = useState(null);           // menu de clique direito {x,y}
   const toolRef = useRef('pan'); toolRef.current = tool;
@@ -953,7 +955,7 @@ export default function MindMap({ user, current, initialData, initialToolsOpen =
 
       <main className={`stage${tool === 'select' ? ' tool-select' : ''}${tool === 'zoom' ? ' tool-zoom' : ''}${panel ? ' panel-open' : ''}${toolsOpen ? ' tools-open' : ''}${anim ? ' anim' : ''}`} ref={stage} onPointerDown={onStageDown} onPointerMove={onGuideMove} onPointerLeave={onGuideLeave}
         style={{ backgroundPosition: `${view.x}px ${view.y}px`, backgroundSize: `${24 * view.s}px ${24 * view.s}px` }}>
-        <ToolsBar open={toolsOpen} user={user} actions={{ openDb: () => setDbOpen(true), openUsers: () => setUsersOpen(true) }} />
+        <ToolsBar open={toolsOpen} user={user} actions={{ openDb: () => setDbOpen(true), openUsers: () => setUsersOpen(true), openSaldo: () => setSaldoOpen(true) }} />
         <aside className="side ui">
           <div className="logo">
             <button type="button" className="burger" title={toolsOpen ? 'Fechar ferramentas' : 'Abrir ferramentas'} aria-label="Ferramentas" aria-expanded={toolsOpen} aria-controls="tools-bar" onClick={toggleTools}>
@@ -991,7 +993,7 @@ export default function MindMap({ user, current, initialData, initialToolsOpen =
               </li>
             ))}
           </ul>
-          <AdminMenu user={user} acoes={{ usuarios: () => setUsersOpen(true), banco: () => setDbOpen(true) }} />
+          <AdminMenu user={user} acoes={{ usuarios: () => setUsersOpen(true), saldo: () => setSaldoOpen(true), banco: () => setDbOpen(true) }} />
           <div className="side-foot"><button className="u-out" onClick={logout}>Sair</button></div>
         </aside>
         <div className="world" style={{ transform: `translate(${view.x}px,${view.y}px) scale(${view.s})` }}>
@@ -1250,6 +1252,7 @@ export default function MindMap({ user, current, initialData, initialToolsOpen =
         </div>
       )}
       {usersOpen && <UsersPanel user={user} onClose={() => setUsersOpen(false)} />}
+      {saldoOpen && <SaldoPanel onClose={() => setSaldoOpen(false)} />}
       {dbOpen && <DbViewer onClose={() => setDbOpen(false)} />}
       {shareOpen && <ShareModal projectId={current.id} onClose={() => setShareOpen(false)} />}
     </div>
