@@ -1,22 +1,24 @@
 'use client';
-// Início: banner, "Seus produtos", "Continue assistindo" e uma categoria por linha. Também responde pelos filtros, pela busca e pelas páginas de projeto e curso.
+// Início: banner, "Cursos e mentorias", "Continue assistindo" e uma categoria por linha. Também responde pelos filtros, pela busca e pelas páginas de projeto e curso.
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { TIPOS_CURSO, andamento, duracaoCurta, retomar } from '@/lib/membros-core';
+import { TIPOS_CURSO, andamento, duracaoCurta, precoDe, reais, retomar } from '@/lib/membros-core';
 import Icone from './Icone';
 import { Banner, Barrinha, Card, CardNovo, Ferramentas, Linha } from './Pecas';
+import Produtos, { aVenda, menorPreco } from './Produtos';
 
 const semAcento = s => String(s ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 const aulasDe = curso => curso.categorias.flatMap(g => g.modulos).filter(m => !m.bloqueado).flatMap(m => m.aulas);
 // cada módulo com o curso e a categoria a que pertence
 const modulosDe = cursos => cursos.flatMap(c => c.categorias.flatMap(g => g.modulos.map(m => ({ ...m, formato: g.formato, curso: c, categoria: g }))));
 
-export const CardCurso = ({ c, ferr }) => <Card titulo={c.titulo} sub={c.tipo === 'mentoria' ? TIPOS_CURSO.mentoria : ''} capa={c.capa} formato={c.formato} href={c.url} bloqueado={!c.liberado} pct={c.liberado ? andamento(aulasDe(c)).pct : undefined} ferr={ferr} />;
+// bloqueado e à venda, o card mostra o menor preço
+export const CardCurso = ({ c, ferr }) => <Card titulo={c.titulo} sub={[c.tipo === 'mentoria' && TIPOS_CURSO.mentoria, !c.liberado && aVenda(c).length > 0 && reais(menorPreco(c))].filter(Boolean).join(' · ')} capa={c.capa} formato={c.formato} href={c.url} bloqueado={!c.liberado} pct={c.liberado ? andamento(aulasDe(c)).pct : undefined} ferr={ferr} />;
 // bloqueado: sem clique para o aluno; no modo Editar o master entra para preparar as aulas
 export const CardModulo = ({ m, editar, ferr }) => <Card titulo={m.titulo} capa={m.capa} formato={m.formato} href={editar || !m.bloqueado ? m.url : null} bloqueado={m.bloqueado} inativo novo={m.novo} pct={andamento(m.aulas).pct} ferr={ferr} />;
 const Grade = ({ titulo, vazio, children }) => <main className="mb-pagina"><h1>{titulo}</h1>{children.length ? <div className="mb-grade">{children}</div> : <p className="mb-vazio">{vazio}</p>}</main>;
 
-export default function Inicio({ arvore, onde, editar, acoes }) {
+export default function Inicio({ arvore, produtos, onde, editar, acoes }) {
   const sp = useSearchParams(), q = semAcento(sp.get('q')).trim(), filtro = sp.get('filtro');
   const projetos = onde.projeto ? [onde.projeto] : arvore, cursos = onde.curso ? [onde.curso] : projetos.flatMap(p => p.cursos);
   const meus = cursos.filter(c => c.liberado), modulos = modulosDe(meus), abertos = modulos.filter(m => !m.bloqueado);
@@ -24,7 +26,7 @@ export default function Inicio({ arvore, onde, editar, acoes }) {
 
   if (q) {
     const tem = (...t) => t.some(x => semAcento(x).includes(q));
-    const cs = cursos.filter(c => tem(c.titulo, c.resumo, c.instrutor)), ms = modulos.filter(m => tem(m.titulo, m.resumo, ...m.hashtags, m.categoria.titulo)), as = abertos.flatMap(m => m.aulas.filter(a => tem(a.titulo)).map(a => ({ ...a, m })));
+    const cs = cursos.filter(c => tem(c.titulo, c.resumo, c.instrutor, ...c.hashtags)), ms = modulos.filter(m => tem(m.titulo, m.resumo, ...m.hashtags, m.categoria.titulo)), as = abertos.flatMap(m => m.aulas.filter(a => tem(a.titulo)).map(a => ({ ...a, m })));
     return (
       <main className="mb-pagina"><h1>Resultados para “{sp.get('q')}”</h1>
         {!cs.length && !ms.length && !as.length && <p className="mb-vazio">Nada encontrado. Tente outra palavra.</p>}
@@ -37,6 +39,7 @@ export default function Inicio({ arvore, onde, editar, acoes }) {
   if (filtro === 'andamento') return <Grade titulo="Em andamento" vazio="Nenhum módulo em andamento.">{andando.map(m => <CardModulo key={m.id} m={m} />)}</Grade>;
   if (filtro === 'novos') return <Grade titulo="Novidades" vazio="Nenhum módulo novo nos últimos 30 dias.">{abertos.filter(m => m.novo).map(m => <CardModulo key={m.id} m={m} />)}</Grade>;
   if (filtro === 'todos') return <Grade titulo="Todos os cursos" vazio="Nenhum curso cadastrado ainda.">{cursos.map(c => <CardCurso key={c.id} c={c} />)}</Grade>;
+  if (editar && filtro === 'produtos') return <Produtos produtos={produtos} acoes={acoes} />;
   if (editar) return <Edicao projetos={projetos} curso={onde.curso} raiz={!onde.projeto} acoes={acoes} />;
 
   const destaque = andando[0] || abertos.find(m => m.aulas.length), aula = destaque && retomar(destaque.aulas);
@@ -54,7 +57,7 @@ export default function Inicio({ arvore, onde, editar, acoes }) {
       )}
       {!destaque && !linhas.length && <div className="mb-boas"><h1>Boas-vindas!</h1><p>{meus.length ? 'As aulas ainda estão sendo preparadas. Volte em breve.' : cursos.length ? 'Você ainda não tem nenhum curso liberado. Conheça abaixo os que estão disponíveis.' : 'Os cursos liberados para você vão aparecer aqui.'}</p></div>}
       <div className="mb-linhas">
-        {!onde.curso && cursos.length > 0 && <Linha titulo="Seus produtos">{[...meus, ...cursos.filter(c => !c.liberado)].map(c => <CardCurso key={c.id} c={c} />)}</Linha>}
+        {!onde.curso && cursos.length > 0 && <Linha titulo="Cursos e mentorias">{[...meus, ...cursos.filter(c => !c.liberado)].map(c => <CardCurso key={c.id} c={c} />)}</Linha>}
         {andando.length > 0 && <Linha titulo="Continue assistindo">{andando.map(m => <CardModulo key={m.id} m={m} />)}</Linha>}
         {linhas.map(({ g, c }) => (
           <Linha key={g.id} titulo={g.titulo} sub={meus.length > 1 ? c.titulo : ''} href={g.modulos.length > 1 && !g.bloqueado ? g.url : null}>
@@ -88,7 +91,9 @@ function Edicao({ projetos, curso, raiz, acoes }) {
             <div key={c.id} className="mb-ed-c">
               <header><small>{TIPOS_CURSO[c.tipo]}</small><h3><Link href={c.url}>{c.titulo}</Link></h3>
                 {curso && <Ferramentas acoes={acoes} nivel="curso" item={c} i={0} n={1} />}
-                <button type="button" className="mb-btn fino" onClick={() => acoes.relatorio(c)}><Icone n="grafico" t={15} /> Alunos</button><button type="button" className="mb-btn fino" onClick={() => acoes.novo('categoria', c.id)}><Icone n="mais" t={15} /> Nova categoria</button></header>
+                <button type="button" className="mb-btn fino" onClick={() => acoes.relatorio(c)}><Icone n="grafico" t={15} /> Alunos</button><button type="button" className="mb-btn fino" onClick={() => acoes.novo('categoria', c.id)}><Icone n="mais" t={15} /> Nova categoria</button>
+                {c.produtos.map(p => <button key={p.id} type="button" className="mb-btn fino" title={`Editar o produto “${p.titulo}”${p.ativo ? '' : ' (inativo)'}`} onClick={() => acoes.editar('produto', p)}><Icone n="etiqueta" t={15} /> {p.cursos.length > 1 ? `${p.titulo}: ` : ''}{p.ativo ? reais(precoDe(p).final) : 'Produto inativo'}</button>)}
+                <button type="button" className="mb-btn fino" onClick={() => acoes.novo('produto', c.id)}><Icone n="etiqueta" t={15} /> Criar produto</button></header>
               {!c.categorias.length && <p className="mb-vazio">Nenhuma categoria ainda. Cada uma vira uma linha na página do aluno.</p>}
               {c.categorias.map((g, j) => <Linha key={g.id} titulo={g.titulo} href={g.url} sub={g.ativo ? '' : 'Inativa'} ferr={<Ferramentas acoes={acoes} nivel="categoria" item={g} i={j} n={c.categorias.length} />}>{ModulosEd({ g, acoes })}</Linha>)}
             </div>

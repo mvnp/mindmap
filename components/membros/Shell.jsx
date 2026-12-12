@@ -76,7 +76,7 @@ function Barra() {
   const { user, tema, setTema, editando, setEditando } = useMembros();
   const rota = usePathname(), q = useSearchParams(), [menu, setMenu, menuRef] = useMenu();
   const sair = async () => { try { await fetch('/api/auth/logout', { method: 'POST' }); } catch {} window.location.href = '/login'; };
-  const links = onde => LINKS.map(([t, f]) => <Link key={t} className={onde} href={f ? `/membros?filtro=${f}` : '/membros'} aria-current={rota === '/membros' && !q.get('q') && q.get('filtro') === f ? 'page' : undefined} onClick={() => setMenu(false)}>{t}</Link>);
+  const links = onde => [...LINKS, ...(user.master && editando ? [['Produtos', 'produtos']] : [])].map(([t, f]) => <Link key={t} className={onde} href={f ? `/membros?filtro=${f}` : '/membros'} aria-current={rota === '/membros' && !q.get('q') && q.get('filtro') === f ? 'page' : undefined} onClick={() => setMenu(false)}>{t}</Link>);
   return (
     <header className="mb-nav">
       <div className="mb-nav-e">
