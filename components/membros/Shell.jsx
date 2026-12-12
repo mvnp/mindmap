@@ -1,10 +1,12 @@
 'use client';
-// Moldura da área de membros: barra do topo, tema claro/escuro, modo Visualizar | Editar (só o master) e a rolagem da página.
+// Moldura da área de membros: barra do topo, tema claro/escuro, qual área está aberta, modo Visualizar | Editar (o professor, nas áreas dele, e o master) e a rolagem da página.
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { createContext, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { permitidas } from '@/lib/ferramentas';
+import { areaDaRota, partesDe } from '@/lib/membros-core';
+import EscolherArea from '../EscolherArea';
 import { call } from '../api';
 import Assistente from './Assistente';
 import Icone from './Icone';
@@ -23,19 +25,22 @@ export function NaMoldura({ children }) {
   return moldura ? createPortal(children, moldura) : null;
 }
 
-export default function Shell({ user, fonte, temaInicial, modoInicial, children }) {
+export default function Shell({ user, areas, projetos, fonte, temaInicial, modoInicial, children }) {
   const [tema, setTemaS] = useState(temaInicial), [editando, setEditandoS] = useState(modoInicial), [moldura, setMoldura] = useState(null), [suporte, setSuporte] = useState('');
   const setTema = useCallback(t => { cookie('mm_mb_tema', t); setTemaS(t); }, []);
   const setEditando = useCallback(v => { cookie('mm_mb_modo', v ? 'editar' : 'ver'); setEditandoS(v); }, []);
   const formulario = useRef(null);   // o modal de cadastro aberto, para a IA ler e preencher: { nivel, id, pai, valores(), aplicar() }
-  const ctx = useMemo(() => ({ user, tema, setTema, editando, setEditando, moldura, setSuporte, formulario }), [user, tema, setTema, editando, setEditando, moldura]);
+  // area: a que está aberta; nula para quem é aluno de várias e está vendo todas juntas. base: o início dela. editar: a pessoa está editando e manda aqui
+  const rota = usePathname(), area = useMemo(() => areaDaRota(partesDe(rota), areas, projetos, user.master || editando), [rota, areas, projetos, user.master, editando]);
+  const base = area && areas.length > 1 ? area.url : '/membros', editar = editando && !!area?.gere;
+  const ctx = useMemo(() => ({ user, areas, area, base, editar, tema, setTema, editando, setEditando, moldura, setSuporte, formulario }), [user, areas, area, base, editar, tema, setTema, editando, setEditando, moldura]);
   return (
     <Ctx.Provider value={ctx}>
       <div ref={setMoldura} className={`mb-app ${fonte}`} data-tema={tema}>
         <Suspense><Barra /></Suspense>
         {children}
-        {user.master && <Assistente />}
-        {suporte && !(user.master && editando) && <a className="mb-suporte" href={suporte} target="_blank" rel="noopener noreferrer" title="Falar com o suporte" aria-label="Falar com o suporte"><Icone n="suporte" t={24} /><i /></a>}
+        {areas.some(a => a.gere) && <Assistente />}
+        {suporte && !editar && <a className="mb-suporte" href={suporte} target="_blank" rel="noopener noreferrer" title="Falar com o suporte" aria-label="Falar com o suporte"><Icone n="suporte" t={24} /><i /></a>}
       </div>
     </Ctx.Provider>
   );
@@ -56,11 +61,11 @@ function useMenu() {
 }
 
 function Busca() {
-  const rota = usePathname(), router = useRouter(), atual = useSearchParams().get('q') || '', vale = rota === '/membros' ? atual : '';
+  const { base } = useMembros(), rota = usePathname(), router = useRouter(), atual = useSearchParams().get('q') || '', vale = rota === base || rota === '/membros' ? atual : '';
   const [aberta, setAberta] = useState(!!vale), [texto, setTexto] = useState(vale), espera = useRef(0);
   useEffect(() => { if (!vale) { setTexto(''); setAberta(false); } }, [rota, vale]);   // saiu da busca por um link
   useEffect(() => () => clearTimeout(espera.current), []);
-  const ir = v => router.replace(v.trim() ? `/membros?q=${encodeURIComponent(v.trim())}` : '/membros');
+  const ir = v => router.replace(v.trim() ? `${base}?q=${encodeURIComponent(v.trim())}` : base);
   const buscar = v => { setTexto(v); clearTimeout(espera.current); if (v.trim()) espera.current = setTimeout(() => ir(v), 250); };
   const fechar = () => { clearTimeout(espera.current); setAberta(false); setTexto(''); if (vale) ir(''); };
   return (
@@ -73,18 +78,18 @@ function Busca() {
 }
 
 function Barra() {
-  const { user, tema, setTema, editando, setEditando } = useMembros();
+  const { user, areas, area, base, editar, moldura, tema, setTema, editando, setEditando } = useMembros(), [trocar, setTrocar] = useState(false);
   const rota = usePathname(), q = useSearchParams(), [menu, setMenu, menuRef] = useMenu();
   const sair = async () => { try { await fetch('/api/auth/logout', { method: 'POST' }); } catch {} window.location.href = '/login'; };
-  const links = onde => [...LINKS, ...(user.master && editando ? [['Produtos', 'produtos']] : [])].map(([t, f]) => <Link key={t} className={onde} href={f ? `/membros?filtro=${f}` : '/membros'} aria-current={rota === '/membros' && !q.get('q') && q.get('filtro') === f ? 'page' : undefined} onClick={() => setMenu(false)}>{t}</Link>);
+  const links = onde => [...LINKS, ...(editar ? [['Produtos', 'produtos'], ['Alunos', 'alunos']] : [])].map(([t, f]) => <Link key={t} className={onde} href={f ? `${base}?filtro=${f}` : base} aria-current={(rota === base || (rota === '/membros' && area?.minha)) && !q.get('q') && q.get('filtro') === f ? 'page' : undefined} onClick={() => setMenu(false)}>{t}</Link>);
   return (
     <header className="mb-nav">
       <div className="mb-nav-e">
-        <Link href="/membros" className="mb-logo">LUMEN</Link>
+        <Link href={base} className="mb-logo" title={area?.nome}>{area?.nome || 'LUMEN'}</Link>
         <nav aria-label="Área de membros">{links()}</nav>
       </div>
       <div className="mb-nav-d">
-        {user.master && <div className="mb-modo" role="group" aria-label="Modo da área de membros">
+        {(area ? area.gere : areas.some(a => a.minha)) && <div className="mb-modo" role="group" aria-label="Modo da área de membros">
           <button type="button" aria-pressed={!editando} onClick={() => setEditando(false)}>Visualizar</button><button type="button" aria-pressed={editando} onClick={() => setEditando(true)}>Editar</button>
         </div>}
         <Busca /><Sino />
@@ -93,6 +98,8 @@ function Barra() {
           {menu && <div className="mb-drop">
             <div className="mb-drop-h"><span className="mb-avatar">{iniciais(user.nome)}</span><div><strong>{`${user.nome} ${user.sobrenome}`.trim()}</strong><small title={user.email}>{user.email}</small></div></div>
             {links('mb-so-cel')}
+            {user.master ? <button type="button" onClick={() => { setMenu(false); setTrocar(true); }}><Icone n="trocar" t={16} /> Trocar de área</button>
+              : areas.length > 1 && <>{!editar && <Link href="/membros" aria-current={area ? undefined : 'true'}><Icone n="grade" t={16} /> Todas as minhas áreas</Link>}{areas.map(a => <Link key={a.id} href={a.url} aria-current={area?.id === a.id ? 'true' : undefined}><Icone n="aula" t={16} /> <span>{a.nome}{a.minha && <small>minha área</small>}</span></Link>)}</>}
             <Link href="/membros/perfil"><Icone n="pessoa" t={16} /> Meu perfil</Link>
             <button type="button" onClick={() => setTema(tema === 'claro' ? 'escuro' : 'claro')}><Icone n={tema === 'claro' ? 'lua' : 'sol'} t={16} /> {tema === 'claro' ? 'Tema escuro' : 'Tema claro'}</button>
             {permitidas(user).filter(f => f.id !== 'membros').map(f => <a key={f.id} href={f.href}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={f.d} /></svg> Abrir o {f.nome}</a>)}
@@ -100,12 +107,13 @@ function Barra() {
           </div>}
         </div>
       </div>
+      {trocar && <EscolherArea alvo={moldura} atual={area?.id} onClose={() => setTrocar(false)} />}
     </header>
   );
 }
 
 function Sino() {
-  const { user } = useMembros(), rota = usePathname();
+  const { areas } = useMembros(), rota = usePathname();
   const [lista, setLista] = useState(null), [aberto, setAberto, ref] = useMenu(), novos = (lista || []).filter(a => a.novo).length;
   useEffect(() => { let off = false; call('/api/membros/avisos').then(l => !off && setLista(l), () => {}); return () => { off = true; }; }, [rota]);
   const alternar = () => {
@@ -118,7 +126,7 @@ function Sino() {
       <button type="button" className="mb-ic" aria-expanded={aberto} aria-label={novos ? `Notificações: ${novos} novas` : 'Notificações'} onClick={alternar}><Icone n="sino" t={20} />{novos > 0 && <i className="mb-ponto" />}</button>
       {aberto && <div className="mb-drop mb-avisos">
         <b>Notificações</b>
-        {!lista?.length && <p>{user.master ? 'Os comentários dos alunos aparecem aqui.' : 'As respostas aos seus comentários aparecem aqui.'}</p>}
+        {!lista?.length && <p>{areas.some(a => a.minha) ? 'Os comentários dos seus alunos aparecem aqui.' : 'As respostas aos seus comentários aparecem aqui.'}</p>}
         {lista?.map(a => <Link key={a.id} href={a.url} className={a.novo ? 'novo' : ''}><span><b>{a.nome}</b> {a.resposta ? 'respondeu' : 'comentou'} em {a.aula}</span>{a.texto && <em>{a.texto}</em>}<small>{quando(a.created_at)}</small></Link>)}
       </div>}
     </div>

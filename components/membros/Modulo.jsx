@@ -11,6 +11,7 @@ import Icone from './Icone';
 import { CardCurso, CardModulo } from './Inicio';
 import { Banner, Barrinha, Ferramentas, Linha, arquivo } from './Pecas';
 import Player from './Player';
+import { useMembros } from './Shell';
 import { Sobre } from './Vitrine';
 
 const TIPO = { texto: 'Texto', pdf: 'PDF', planilha: 'Planilha', documento: 'Documento', audio: 'Áudio', imagem: 'Imagem' };
@@ -24,7 +25,7 @@ export function Anexos({ lista }) {
     </ul>
   );
 }
-const Temas = ({ l }) => (l.length ? <p className="mb-temas">{l.map(t => <Link key={t} href={`/membros?q=${encodeURIComponent(t)}`}>#{t}</Link>)}</p> : null);
+const Temas = ({ l }) => { const { base } = useMembros(); return l.length ? <p className="mb-temas">{l.map(t => <Link key={t} href={`${base}?q=${encodeURIComponent(t)}`}>#{t}</Link>)}</p> : null; };
 
 // busca e guarda por id; `versao` nova (a árvore mudou depois de uma edição) relê
 function useDetalhe(url, versao) {
@@ -41,7 +42,7 @@ function useDetalhe(url, versao) {
 export default function Modulo({ arvore, onde, editar, acoes }) {
   const { curso, categoria } = onde, [feito, setFeito] = useState({});   // progresso desta visita: id → { concluida, parte }
   useEffect(() => setFeito({}), [arvore]);
-  const modulos = useMemo(() => categoria.modulos.map(m => ({ ...m, aulas: m.aulas.map(a => ({ ...a, ...feito[a.id] })) })), [categoria, feito]);
+  const { base } = useMembros(), modulos = useMemo(() => categoria.modulos.map(m => ({ ...m, aulas: m.aulas.map(a => ({ ...a, ...feito[a.id] })) })), [categoria, feito]);
   const modulo = modulos.find(m => m.id === onde.modulo.id), aulas = modulos.filter(m => editar || !m.bloqueado).flatMap(m => m.aulas);
   const atual = onde.aula ? modulo.aulas.find(a => a.id === onde.aula.id) : retomar(modulo.aulas), k = aulas.findIndex(a => a.id === atual?.id);
   const [aberto, setAberto] = useState(modulo.id), [play, setPlay] = useState({ id: 0, n: 0 }), [erro, setErro] = useState(''), [marcando, setMarcando] = useState(false), alvo = useRef(null);
@@ -76,7 +77,7 @@ export default function Modulo({ arvore, onde, editar, acoes }) {
   return (
     <main className="mb-modulo">
       <Banner imagem={imagem} alto>
-        <Link className="mb-voltar" href={categoria.modulos.length > 1 ? categoria.url : '/membros'}><Icone n="volta" t={18} /> Voltar</Link>
+        <Link className="mb-voltar" href={categoria.modulos.length > 1 ? categoria.url : base}><Icone n="volta" t={18} /> Voltar</Link>
         <span className="mb-sobre">{categoria.titulo}</span><h1>{modulo.titulo}</h1>{modulo.resumo && <p>{modulo.resumo}</p>}
         <div className="mb-meta"><span>{curso.ano}</span>{curso.nivel && <i>{curso.nivel}</i>}{modulos.length > 1 && <span>Módulo {modulos.indexOf(modulo) + 1} de {modulos.length}</span>}<span>{a.total} {a.total === 1 ? 'aula' : 'aulas'}</span>{segundos > 0 && <span>{duracaoCurta(segundos)}</span>}</div>
         {editar && <Ferramentas acoes={edModulo} nivel="modulo" item={onde.modulo} i={modulos.indexOf(modulo)} n={modulos.length} />}
