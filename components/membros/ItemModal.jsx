@@ -2,7 +2,7 @@
 // Modal de cadastro de qualquer nível: projeto, curso ou mentoria, categoria, módulo e aula. Microfone em todos os campos de texto e ✦ nos que a IA sabe escrever.
 import { useEffect, useRef, useState } from 'react';
 import { clean, fmtSize, htmlParaTexto, isEmptyHtml, textoParaHtml } from '@/lib/rich';
-import { FORMATOS, MAX, NIVEIS, NIVEIS_CURSO, PROVEDORES, PROVEDORES_ATIVOS, TIPOS_CURSO, lerVideo, relogio, segundosDe, slugDe } from '@/lib/membros-core';
+import { FORMATOS, IMAGENS, MAX, NIVEIS, NIVEIS_CURSO, PAPEIS, PROVEDORES, PROVEDORES_ATIVOS, TIPOS_CURSO, lerVideo, relogio, segundosDe, slugDe } from '@/lib/membros-core';
 import { call } from '../api';
 import { RICH_TOOLS } from '../ContentModal';
 import RichText, { RICH_FULL } from '../RichText';
@@ -13,9 +13,10 @@ import { arquivo } from './Pecas';
 import { useMembros } from './Shell';
 import { criarVideo } from './video';
 
-const FEM = { categoria: 1, aula: 1 }, MAX_ARQ = 25 * 1024 * 1024, MAX_ENVIO = 100 * 1024 * 1024, MAX_N = 20;
+export const MAX_ARQ = 25 * 1024 * 1024, tagsTexto = l => (l?.length ? `#${l.join(' #')}` : '');
+const FEM = { categoria: 1, aula: 1 }, MAX_ENVIO = 100 * 1024 * 1024, MAX_N = 20;
 const BARRA = [...RICH_FULL.slice(0, -1), ['strikeThrough', 'Tachado', <s key="s">S</s>], ['pre', 'Bloco de código', <span key="pre">{'</>'}</span>], ['link', 'Link', '🔗'], RICH_TOOLS.at(-1)];
-const IMAGENS = 'image/png,image/jpeg,image/webp,image/avif,image/gif', ANEXOS = '.txt,.md,.markdown,.csv,.json,.html,.htm,.xml,.pdf,.xlsx,.xls,.ods,.docx,.doc,.odt,.rtf,audio/*';
+const ACEITA_IMG = 'image/png,image/jpeg,image/webp,image/avif,image/gif', ANEXOS = '.txt,.md,.markdown,.csv,.json,.html,.htm,.xml,.pdf,.xlsx,.xls,.ods,.docx,.doc,.odt,.rtf,audio/*';
 const VAZIO = { titulo: '', slug: '', resumo: '', descricao: '', suporte: '', tipo: 'curso', formato: '3:4', instrutor: '', nivel: '', link_compra: '', ativo: 1, conteudo: '', hashtags: '', video_url: '', duracao: 0 };
 const EXEMPLO = {
   projeto: ['Ex.: Academia da Clínica', 'O que reúne este projeto, em uma frase'], curso: ['Ex.: Formação em Atendimento', 'O que o aluno leva, em uma ou duas frases'],
@@ -31,8 +32,8 @@ export default function ItemModal(p) {
 }
 
 function Formulario({ x, nivel, id, pai, formato, onSalvo, onClose }) {
-  const [f, setF] = useState(() => ({ ...VAZIO, ...Object.fromEntries(Object.keys(VAZIO).filter(k => k in x).map(k => [k, x[k]])), hashtags: (x.hashtags || []).length ? `#${x.hashtags.join(' #')}` : '' }));
-  const [capas, setCapas] = useState({ capa: undefined, headline: undefined });   // undefined = como está · null = tirar · File = nova
+  const [f, setF] = useState(() => ({ ...VAZIO, ...Object.fromEntries(Object.keys(VAZIO).filter(k => k in x).map(k => [k, x[k]])), hashtags: tagsTexto(x.hashtags) }));
+  const [capas, setCapas] = useState({});   // undefined = como está · null = tirar · File = nova
   const [novos, setNovos] = useState([]), [fora, setFora] = useState(new Set()), [rev, setRev] = useState(0), [duracao, setDuracao] = useState(x.duracao ? relogio(x.duracao) : '');
   const [busy, setBusy] = useState(false), [err, setErr] = useState(''), [sair, setSair] = useState(false), mudou = useRef(false), fileIn = useRef(null);
   const set = k => v => { mudou.current = true; setF(o => ({ ...o, [k]: v })); };
@@ -43,7 +44,7 @@ function Formulario({ x, nivel, id, pai, formato, onSalvo, onClose }) {
   useEffect(() => {
     ponte.current = { valores: () => ({ ...f, duracao }), aplicar: (d, salvo) => {
       const { duracao: s, ...c } = d;
-      if (Array.isArray(c.hashtags)) c.hashtags = c.hashtags.length ? `#${c.hashtags.join(' #')}` : '';
+      if (Array.isArray(c.hashtags)) c.hashtags = tagsTexto(c.hashtags);
       if ('ativo' in c) c.ativo = c.ativo ? 1 : 0;
       if (!salvo) mudou.current = true;
       setF(o => ({ ...o, ...c })); if ('conteudo' in c) setRev(r => r + 1);
@@ -84,7 +85,7 @@ function Formulario({ x, nivel, id, pai, formato, onSalvo, onClose }) {
     try {
       const fd = new FormData(), html = clean(f.conteudo), { slug, ...resto } = f;
       fd.append('dados', JSON.stringify({ ...resto, conteudo: isEmptyHtml(html) ? '' : html, duracao: seg || 0, ...(id ? { slug } : { pai, slug }), remover: [...fora], tirar: Object.keys(capas).filter(k => capas[k] === null) }));
-      for (const k of ['capa', 'headline']) if (capas[k]) fd.append(k, capas[k], capas[k].name);
+      for (const k of PAPEIS[nivel]) if (capas[k]) fd.append(k, capas[k], capas[k].name);
       novos.forEach(a => fd.append('arquivos', a, a.name));
       onSalvo(await call(`/api/membros/itens/${nivel}${id ? `/${id}` : ''}`, id ? 'PATCH' : 'POST', fd));
     } catch (e) { setErr(e.message); setBusy(false); }
@@ -101,16 +102,16 @@ function Formulario({ x, nivel, id, pai, formato, onSalvo, onClose }) {
 
         {nivel === 'aula' && <VideoField url={f.video_url} onUrl={v => { set('video_url')(v); setDuracao(''); }} duracao={duracao} onDuracao={v => { mudou.current = true; setDuracao(v); }} disabled={busy} />}
         {rico && <div className="rm-lbl">Conteúdo<RichText html={f.conteudo} rev={rev} action={iaTexto.botao} locked={busy} tools={BARRA} label="Conteúdo" placeholder="Texto de apoio, passo a passo, links…" onChange={v => { iaTexto.mexeu(); set('conteudo')(v); }} />{iaTexto.painel}</div>}
-        {rico && campo('hashtags', <span>Hashtags <small>separe com espaço, até {MAX.hashtags}</small></span>, { maxLength: 500, placeholder: '#atendimento #roteiro' })}
+        {(rico || nivel === 'curso') && campo('hashtags', <span>Hashtags <small>separe com espaço, até {MAX.hashtags}</small></span>, { maxLength: 500, placeholder: '#atendimento #roteiro' })}
 
         {(nivel === 'curso' || nivel === 'categoria') && escolha('formato', nivel === 'categoria' ? 'Formato das capas desta categoria' : 'Formato da capa', FORMATOS.map(v => [v, v === '3:4' ? '3:4 (retrato)' : '9:16 (vertical, como stories)']), nivel === 'categoria' && 'Vale para a capa da categoria e de todos os módulos dela, para a linha ficar alinhada.')}
-        {nivel !== 'projeto' && nivel !== 'aula' && <div className="mb-capas">
+        {PAPEIS[nivel].length > 0 && <div className="mb-capas">
           <Capa titulo={nivel === 'modulo' ? 'Capa do módulo' : nivel === 'curso' ? 'Capa do curso ou mentoria' : 'Capa da categoria'} dica={`Em pé, ${prop}. Ideal: ${prop === '9:16' ? '1080 × 1920' : '1080 × 1440'} px.`} prop={prop} salva={x.capa} nova={capas.capa} disabled={busy} onChange={v => trocarCapa('capa', v)} />
-          {nivel === 'modulo' && <Capa titulo="Capa da headline" dica="Deitada, para o banner do topo e o player. Ideal: 1920 × 1080 px." prop="16:9" salva={x.headline} nova={capas.headline} disabled={busy} onChange={v => trocarCapa('headline', v)} />}
+          {PAPEIS[nivel].filter(k => k !== 'capa').map(k => { const [t, p, px, uso] = IMAGENS[k]; return <Capa key={k} titulo={t} dica={`${nivel === 'modulo' ? 'Deitada, para o banner do topo e o player' : uso}. Ideal: ${px} px.`} prop={p} salva={x[k]} nova={capas[k]} disabled={busy} onChange={v => trocarCapa(k, v)} />; })}
         </div>}
         {nivel === 'curso' && <>
           <div className="rm-cols">{simples('instrutor', 'Instrutor(a)', { maxLength: MAX.instrutor, placeholder: 'Quem ensina' })}{escolha('nivel', 'Nível', [['', 'Não informar'], ...NIVEIS_CURSO.map(v => [v, v])])}</div>
-          {simples('link_compra', 'Link para conseguir o acesso', { maxLength: MAX.link, inputMode: 'url', placeholder: 'https://…' }, 'Botão “Quero ter acesso” de quem ainda não tem este curso liberado.')}
+          {x.link_compra && simples('link_compra', 'Link para conseguir o acesso (antigo)', { maxLength: MAX.link, inputMode: 'url', placeholder: 'https://…' }, 'Só vale enquanto este curso não tiver um produto à venda.')}
         </>}
         {nivel === 'projeto' && simples('suporte', 'Link de suporte', { maxLength: MAX.link, inputMode: 'url', placeholder: 'https://wa.me/55…' }, 'Aparece como um botão flutuante para os alunos. Deixe em branco para não mostrar.')}
 
@@ -137,18 +138,18 @@ function Formulario({ x, nivel, id, pai, formato, onSalvo, onClose }) {
   );
 }
 
-// capa com prévia na proporção em que vai aparecer. nova: undefined (a salva) | null (tirar) | File
-function Capa({ titulo, dica, prop, salva, nova, disabled, onChange }) {
+// capa com prévia na proporção em que vai aparecer. nova: undefined (a salva) | null (tirar) | File | { reusar: id da imagem de outro item }
+export function Capa({ titulo, dica, prop, salva, nova, disabled, onChange }) {
   const entrada = useRef(null), [previa, setPrevia] = useState('');
-  useEffect(() => { if (!nova) return setPrevia(''); const u = URL.createObjectURL(nova); setPrevia(u); return () => URL.revokeObjectURL(u); }, [nova]);
-  const src = nova === null ? '' : previa || (salva && arquivo(salva.id));
+  useEffect(() => { if (!(nova instanceof File)) return setPrevia(''); const u = URL.createObjectURL(nova); setPrevia(u); return () => URL.revokeObjectURL(u); }, [nova]);
+  const src = nova === null ? '' : nova?.reusar ? arquivo(nova.reusar) : previa || (salva && arquivo(salva.id));
   return (
-    <div className="rm-lbl mb-capa"><span>{titulo}</span>
+    <div className={`rm-lbl mb-capa${prop === '16:9' ? ' larga' : ''}`}><span>{titulo}</span>
       <button type="button" className="mb-capa-p" style={{ aspectRatio: prop.replace(':', ' / ') }} disabled={disabled} aria-label={src ? `Trocar: ${titulo}` : `Escolher: ${titulo}`} onClick={() => entrada.current.click()}
         onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); e.stopPropagation(); const a = [...e.dataTransfer.files].find(y => y.type.startsWith('image/')); if (a) onChange(a); }}>{src ? <img src={src} alt="" /> : '＋ Escolher imagem'}</button>
       <small>{dica}</small>
       {src && <span className="mb-capa-a"><button type="button" disabled={disabled} onClick={() => entrada.current.click()}>Trocar</button><button type="button" disabled={disabled} onClick={() => onChange(salva ? null : undefined)}>Tirar</button></span>}
-      <input ref={entrada} type="file" hidden accept={IMAGENS} onChange={e => { if (e.target.files[0]) onChange(e.target.files[0]); e.target.value = ''; }} />
+      <input ref={entrada} type="file" hidden accept={ACEITA_IMG} onChange={e => { if (e.target.files[0]) onChange(e.target.files[0]); e.target.value = ''; }} />
     </div>
   );
 }

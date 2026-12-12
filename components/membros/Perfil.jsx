@@ -1,7 +1,7 @@
 'use client';
 // Perfil do aluno: conta, números, de onde continuar e o tema.
 import Link from 'next/link';
-import { andamento, duracaoCurta, retomar } from '@/lib/membros-core';
+import { andamento, diaBR, duracaoCurta, retomar } from '@/lib/membros-core';
 import { Barrinha, arquivo } from './Pecas';
 import { iniciais, useMembros } from './Shell';
 
@@ -19,6 +19,7 @@ export default function Perfil({ arvore }) {
         {!andando.length && <p className="mb-vazio">Nenhum módulo em andamento. <Link href="/membros">Escolha por onde começar</Link>.</p>}
         {andando.map(m => <Link key={m.id} className="mb-segue" href={`${retomar(m.aulas).url}#assistir`}><span>{(m.headline || m.capa) && <img src={arquivo(m.headline || m.capa)} alt="" />}</span><div><b>{m.titulo}</b><small>{m.curso.titulo} · {retomar(m.aulas).titulo}</small><Barrinha pct={m.a.pct} /></div><em>{m.a.pct}%</em></Link>)}
       </section>
+      {meus.some(c => c.ate) && <section className="mb-painel"><h2>Prazo de acesso</h2><ul className="mb-prazos">{meus.filter(c => c.ate).map(c => <li key={c.id}><Link href={c.url}>{c.titulo}</Link><span>até {diaBR(c.ate)}</span></li>)}</ul></section>}
       <section className="mb-painel"><h2>Tema</h2><div className="mb-modo" role="group" aria-label="Tema">{[['escuro', 'Escuro'], ['claro', 'Claro']].map(([k, t]) => <button key={k} type="button" aria-pressed={tema === k} onClick={() => setTema(k)}>{t}</button>)}</div></section>
     </main>
   );

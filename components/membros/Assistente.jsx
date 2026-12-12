@@ -3,7 +3,7 @@
 // Mora na moldura, e não na tela, para o trabalho não parar quando a página muda.
 import { useRouter } from 'next/navigation';
 import { useRef, useState } from 'react';
-import { NIVEIS, NO_BANCO, camposDoNivel, lerVideo, relogio } from '@/lib/membros-core';
+import { IMAGENS, NIVEIS, NO_BANCO, camposDoNivel, lerVideo, nomeDe, relogio } from '@/lib/membros-core';
 import { clean, htmlParaTexto, isEmptyHtml, textoParaHtml } from '@/lib/rich';
 import AiAssistant from '../AiAssistant';
 import { call } from '../api';
@@ -11,7 +11,7 @@ import { Confirm } from '../roadmap/Modals';
 import { NaMoldura, useMembros } from './Shell';
 import { medirVideo } from './video';
 
-const ROTULO = { titulo: 'título', descricao: 'descrição', conteudo: 'conteúdo', endereco: 'endereço', nivel_curso: 'nível', link_compra: 'link de acesso', video_url: 'vídeo', duracao: 'duração' };
+const ROTULO = { titulo: 'título', descricao: 'descrição', conteudo: 'conteúdo', endereco: 'endereço', nivel_curso: 'nível', video_url: 'vídeo', duracao: 'duração', preco: 'valor', desconto_tipo: 'tipo de desconto', oferta_fim: 'fim da oferta', condicao: 'condição', acesso_dias: 'acesso', garantia_dias: 'garantia' };
 const ok = (text, label, extra) => ({ text, label, ...extra });
 const TAG = /<\/?(p|br|h[1-6]|ul|ol|li|strong|b|em|i|u|s|blockquote|pre|code|a|div|span)(\s[^>]*)?\/?>/i;   // sem nenhuma destas, é texto puro, mesmo que traga um <nome>
 const html = t => { const h = TAG.test(t) ? clean(t) : textoParaHtml(t); return isEmptyHtml(h) ? '' : h; };
@@ -29,7 +29,7 @@ const base64 = f => new Promise((res, rej) => { const r = new FileReader(); r.on
 
 export default function Assistente() {
   const { user, editando, formulario } = useMembros(), router = useRouter();
-  const [ocupado, setOcupado] = useState(false), [pergunta, setPergunta] = useState(null);   // { itens: [nome], responder }
+  const [ocupado, setOcupado] = useState(false), [pergunta, setPergunta] = useState(null);   // { nomes, responder, texto? }
   const medidos = useRef(new Map()), run = useRef(null);
 
   // quatro vídeos por vez. Guarda o que já leu nesta visita
@@ -58,6 +58,13 @@ export default function Assistente() {
       if (!sim) return ok('O usuário NÃO confirmou a exclusão. Nada foi excluído; não tente de novo sem ele pedir.', '✋ Exclusão cancelada');
       return noServidor('excluir_itens', { itens }, rt);
     },
+    async excluir_produtos({ ids }, rt) {
+      if (!Array.isArray(ids) || !ids.length) throw new Error('"ids" veio vazio');
+      const tudo = await call('/api/membros/produtos'), nomes = ids.map(id => { const x = tudo.find(p => p.id === Number(id)); if (!x) throw new Error(`não existe produto com id ${id}`); return `produto “${x.titulo}”`; });
+      const sim = await new Promise(responder => setPergunta({ nomes, responder, texto: 'Os cursos continuam, e quem já tem o acesso não perde nada. Não dá para desfazer.' }));
+      if (!sim) return ok('O usuário NÃO confirmou a exclusão. Nada foi excluído; não tente de novo sem ele pedir.', '✋ Exclusão cancelada');
+      return noServidor('excluir_produtos', { ids }, rt);
+    },
     async ler_videos({ links }, rt) {
       if (!Array.isArray(links) || !links.length) throw new Error('"links" veio vazio'); if (links.length > 50) throw new Error('no máximo 50 por chamada');
       const bons = links.filter(l => lerVideo(l)?.provedor === 'youtube'); await medir(bons, rt);
@@ -81,7 +88,7 @@ export default function Assistente() {
     async remover_arquivos({ nivel, id, campos = [], anexos = [] }) {
       const fd = new FormData(); fd.append('dados', JSON.stringify({ tirar: campos, remover: anexos }));
       const x = await call(`/api/membros/itens/${nivel}/${id}`, 'PATCH', fd); router.refresh();
-      return ok(`Arquivos de "${x.titulo}" agora: capa ${x.capa ? 'sim' : 'não'}, headline ${x.headline ? 'sim' : 'não'}, anexos: ${x.arquivos.map(a => `${a.id} "${a.nome}"`).join(', ') || 'nenhum'}.`, `🗑 Tirou arquivos de ${x.titulo}`);
+      return ok(`Arquivos de "${x.titulo}" agora: ${['capa', ...Object.keys(IMAGENS)].filter(k => x[k]).join(', ') || 'nenhuma imagem'}; anexos: ${(x.arquivos || []).map(a => `${a.id} "${a.nome}"`).join(', ') || 'nenhum'}.`, `🗑 Tirou arquivos de ${x.titulo}`);
     },
     async ler_anexo_do_chat({ nome }, rt) {
       const f = anexo(rt, nome);
@@ -90,9 +97,9 @@ export default function Assistente() {
       return ok(`Conteúdo de "${nome}".`, `📖 Leu ${nome}`, { document: await base64(f) });
     },
     async preencher_formulario(campos) {
-      const f = formulario.current; if (!f) throw new Error('nenhum formulário está aberto: use editar_itens ou criar_itens');
+      const f = formulario.current; if (!f) throw new Error('nenhum formulário está aberto: use editar_itens, criar_itens ou salvar_produtos');
       const aceita = camposDoNivel(f.nivel), nomes = Object.keys(campos), fora = nomes.filter(k => !aceita.includes(k));
-      if (fora.length) throw new Error(`este formulário (${NIVEIS[f.nivel].nome}) não tem: ${fora.join(', ')}. Campos: ${aceita.join(', ')}`);
+      if (fora.length) throw new Error(`este formulário (${nomeDe(f.nivel)}) não tem: ${fora.join(', ')}. Campos: ${aceita.join(', ')}`);
       if (!nomes.length) throw new Error('nenhum campo informado');
       f.aplicar(Object.fromEntries(nomes.map(k => [NO_BANCO[k] || k, k === 'conteudo' ? html(String(campos[k])) : campos[k]])));
       return ok(`Campos preenchidos no formulário: ${nomes.join(', ')}. Ainda NÃO foi salvo: o usuário confere e clica em Salvar.`, `✍ Preencheu ${nomes.map(k => ROTULO[k] || k).join(', ')}`);
@@ -111,7 +118,7 @@ export default function Assistente() {
       const { texto } = await call(`/api/membros/ia?rota=${encodeURIComponent(window.location.pathname)}`), f = formulario.current;
       if (!f) return texto;
       const v = f.valores(), campos = Object.fromEntries(camposDoNivel(f.nivel).map(k => [k, k === 'conteudo' ? v.conteudo : v[NO_BANCO[k] || k]]));
-      return `${texto}\n<formulario_aberto nivel="${f.nivel}" ${f.id ? `id="${f.id}"` : `novo="sim" dentro_do_id="${f.pai ?? ''}"`}>\n${JSON.stringify({ ...campos, conteudo: campos.conteudo && htmlParaTexto(campos.conteudo) }, null, 1)}\n</formulario_aberto>`;
+      return `${texto}\n<formulario_aberto nivel="${f.nivel}" ${f.id ? `id="${f.id}"` : `novo="sim"${f.nivel === 'produto' ? '' : ` dentro_do_id="${f.pai ?? ''}"`}`}>\n${JSON.stringify({ ...campos, ...(campos.conteudo ? { conteudo: htmlParaTexto(campos.conteudo) } : {}) }, null, 1)}\n</formulario_aberto>`;
     },
     exec: async (name, input, rt) => {
       run.current = rt.run;
@@ -130,7 +137,7 @@ export default function Assistente() {
     <>
       <AiAssistant api={api} scope="membros" storageKey={`mm:ai:mb:${user.id}`} onBusy={setOcupado} />
       {pergunta && <NaMoldura><div className="mb-acima"><Confirm title={pergunta.nomes.length === 1 ? 'A IA vai excluir 1 item' : `A IA vai excluir ${pergunta.nomes.length} itens`} onConfirm={async () => responder(true)} onClose={() => responder(false)}
-        text={`${pergunta.nomes.slice(0, 12).join(', ')}${pergunta.nomes.length > 12 ? ` e mais ${pergunta.nomes.length - 12}` : ''}. Sai também tudo o que há dentro, com os arquivos, os comentários e o progresso dos alunos. Não dá para desfazer.`} /></div></NaMoldura>}
+        text={`${pergunta.nomes.slice(0, 12).join(', ')}${pergunta.nomes.length > 12 ? ` e mais ${pergunta.nomes.length - 12}` : ''}. ${pergunta.texto || 'Sai também tudo o que há dentro, com os arquivos, os comentários e o progresso dos alunos. Não dá para desfazer.'}`} /></div></NaMoldura>}
     </>
   );
 }

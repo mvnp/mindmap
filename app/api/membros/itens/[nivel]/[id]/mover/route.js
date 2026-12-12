@@ -1,6 +1,6 @@
 import { route } from '@/lib/roadmap';
-import { moveItem } from '@/lib/membros';
+import { regras } from '@/lib/membros-produtos';
 export const dynamic = 'force-dynamic';
 
 // { d: -1 | 1 }
-export const POST = route(async ({ params, body }) => moveItem(params.nivel, params.id, (await body()).d), { master: true });
+export const POST = route(async ({ params, body }) => regras(params.nivel).mover(params.id, (await body()).d), { master: true });
