@@ -1,6 +1,6 @@
 # Mindmap
 
-Ferramenta de mapas mentais (estilo Miro) organizada por **Projetos**. Next.js (React + rotas de API) com SQLite para guardar os dados.
+Ferramenta de mapas mentais (estilo Miro) organizada por **Projetos**, com mais duas ferramentas na mesma conta: [Roadmap](#roadmap-gerador-de-roteiros) e [Kanban](#kanban-quadros-de-demandas). Next.js (React + rotas de API) com SQLite para guardar os dados.
 
 ## Rodar com Docker (recomendado)
 
@@ -140,7 +140,7 @@ Selecione um bloco e clique em **📝** na barra dele para abrir o modal de **co
 
 ## Roadmap (gerador de roteiros)
 
-Ferramenta separada do mapa, em `/roadmap` (menu nas duas sidebars). Projeto → categorias → roteiros; cada usuário vê só os seus.
+Ferramenta separada do mapa, em `/roadmap` (menu em todas as sidebars). Projeto → categorias → roteiros; cada usuário vê só os seus.
 
 - Cada projeto tem token da API (criptografado), modelo e prompt. Sem token próprio, usa a chave do assistente do usuário.
 - O roteiro tem resumo, texto, especificações, arquivos, links e vídeos do YouTube. Cada diretiva do projeto recebe nota de 0 a 10; a nota geral é a média ponderada pelos pesos.
@@ -152,6 +152,20 @@ Ferramenta separada do mapa, em `/roadmap` (menu nas duas sidebars). Projeto →
 - **Exportar PDF** (modo Visualizar): abre a impressão do navegador com um documento limpo; escolha "Salvar como PDF".
 - **Painel de funcionalidades** (aba na borda direita): ideias com título, descrição, importância e feito/não feito, filtro por nível e botão que copia a explicação para IA. Só o master marca. Tabela `roadmap_funcionalidades`; a carga inicial está em `lib/roadmap-funcionalidades*.js` e só inclui títulos que ainda não existem.
 - Código: `lib/roadmap*.js`, `app/api/roadmap/`, `components/roadmap/`. Tabelas `roadmap_*`; arquivos em `uploads/roadmap/`.
+
+## Kanban (quadros de demandas)
+
+Terceira ferramenta, em `/kanban` (menu em todas as sidebars), trazida do `sistemaimobiliario` com o layout do Roadmap. Cada usuário tem os próprios quadros e pode compartilhá-los.
+
+- **Etapas:** Backlog, A fazer, Em andamento, Em teste e Concluído. O botão **Impedimentos** mostra essa etapa no lugar de Concluído.
+- **Card:** título, descrição formatada, responsável, prioridade, vencimento, até 5 tags, anexos (25 MB cada, 20 por card) e histórico de quem criou, editou e moveu.
+- **Microfone e ✦ nos campos** (quadro: nome e descrição; card: título, descrição e tags): dite, ou deixe a IA ler o que está escrito e propor um texto. A proposta só entra se você clicar em **Usar**, e dá para voltar ao texto anterior. Usa a chave e o modelo que cada pessoa cadastrou no assistente do Mindmap, sem pesquisa na web.
+- **Enviar para o Kanban:** um tópico do Mindmap (ícone do Kanban na barra do bloco ou botão direito) ou um roadmap de qualquer projeto (botão na página do roteiro) vira um card **vinculado**. O texto é copiado no envio (com subtópicos, roteiro e anexos, se quiser); depois cada lado é editado por conta própria. O bloco e o roadmap mostram a etapa atual do card, e o card leva de volta à origem. Cada origem entra uma vez em cada quadro; excluir ou desvincular um lado não apaga o outro. Quem está no quadro sem acesso à origem só vê que existe um vínculo. Tabela `kanban_origens`, envio em `lib/kanban-envio.js`.
+- **Mover:** arraste entre as colunas ou dentro de uma delas; no celular e no teclado, abra o card e use **Mover para**. A ordem é salva na hora. O botão ⇅ da coluna só muda a forma de ver.
+- **Período:** o quadro abre com os cards criados, editados ou movidos nos últimos 7 dias. Quando há cards fora dele, a tela diz quantos são e oferece **Mostrar todos**.
+- **Compartilhar:** igual ao mapa: privado, convidados ou público, link único (`/kanban?q=<uuid>`), convite por e-mail e pelo 🔔, papéis leitor e editor. Editor cria, altera, move e exclui cards; só o dono configura, compartilha e exclui o quadro. O responsável de um card é o dono ou alguém que aceitou o convite.
+- As mudanças de outras pessoas aparecem ao clicar em **Atualizar** (não há tempo real).
+- Código: `lib/kanban*.js`, `app/api/kanban/`, `components/kanban/`; convites e papéis em `lib/share.js`, comum ao mapa. Tabelas `kanban_*`; arquivos em `uploads/kanban/`.
 
 ## API
 
@@ -171,6 +185,12 @@ Ferramenta separada do mapa, em `/roadmap` (menu nas duas sidebars). Projeto →
 | `GET/PUT/DELETE /api/ai/settings` | (IA) preferências e chave da API do usuário (a chave nunca é devolvida) |
 | `POST /api/ai/test` | (IA) testa a chave e o modelo salvos |
 | `POST /api/ai/chat` | (IA) um passo do agente, em streaming (SSE) |
+| `GET /api/kanban` · `POST /api/kanban/quadros` · `GET/PATCH/DELETE /api/kanban/quadros/:id` | (Kanban) listar, criar, ler (`?desde&ate`, instantes ISO), alterar e excluir quadros |
+| `POST /api/kanban/quadros/:id/cards` · `GET/PATCH/DELETE /api/kanban/cards/:id` | (Kanban) cards; POST e PATCH são multipart: `dados` (JSON) e `arquivos` |
+| `POST /api/kanban/cards/:id/mover` | (Kanban) `{ status, antesDe? }`: etapa e posição |
+| `GET /api/kanban/vinculos[?mapa=id]` · `POST /api/kanban/vinculos` · `DELETE /api/kanban/cards/:id/vinculo` | (Kanban) cards vinculados a um mapa ou aos roadmaps do usuário; enviar (`{ quadro, status, tipo: 'mapa', projeto, no }` ou `{ …, tipo: 'roadmap', item }`); desvincular |
+| `POST /api/kanban/sugerir` | (Kanban, IA) proposta para um campo: `{ campo, valor, contexto, evitar, quadro? }` |
+| `GET/PATCH/DELETE /api/kanban/quadros/:id/share` · `POST …/invites` | (Kanban) visibilidade, papéis e convites |
 | `GET /api/ai/usage` · `POST /api/ai/run-end` | (IA) consumo de tokens do usuário · aviso de como o prompt terminou |
 
 ## Estrutura

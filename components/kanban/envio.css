@@ -1,0 +1,21 @@
+/* Enviar para o Kanban: aparece dentro do Mindmap e do Roadmap, por isso não depende das variáveis de cor de nenhum dos dois */
+.kb-envio { outline: none; max-height: 92vh; overflow: auto; }
+.kb-envio p { margin: 0; }
+.kb-envio .kb-oque { font-size: 14px; line-height: 1.45; color: #444; overflow-wrap: anywhere; max-height: 4.4em; overflow: auto; flex: none; }
+.kb-envio select { font: inherit; font-weight: 400; font-size: 14px; color: #222; border: 1px solid #ddd; border-radius: 8px; padding: 8px 10px; background: #fff; }
+.kb-envio :is(select, input):focus { outline: none; border-color: #16805a; }
+.proj-modal label.kb-op { flex-direction: row; align-items: center; gap: 8px; font-weight: 400; font-size: 14px; color: #333; }
+.kb-op input { width: 16px; height: 16px; accent-color: #16805a; } .kb-op input:focus-visible { outline: 2px solid #16805a; outline-offset: 1px; }
+.kb-nota { font-size: 12.5px; line-height: 1.45; color: #666; }
+.kb-envio .modal-actions .primary { background: #16805a; }
+.kb-vinc { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.kb-vinc li { display: flex; align-items: center; gap: 12px; padding: 8px 10px; border-radius: 8px; background: #f4f6f5; border-left: 4px solid var(--c); font-size: 13.5px; }
+.kb-vinc li > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .kb-vinc small { margin-left: 4px; color: #666; }
+.kb-vinc a { color: #0f6546; font-weight: 600; } .kb-vinc button { color: #8a3a2a; font-size: 13px; } .kb-vinc button:hover { text-decoration: underline; }
+
+.kb-selo { display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 6px; border-radius: 10px; background: #fff; color: #333; box-shadow: 0 0 0 1px #0002; font-size: 11.5px; font-weight: 600; line-height: 1; white-space: nowrap; vertical-align: middle; }
+.kb-selo svg { color: var(--c); flex: none; } .kb-selo small { font-size: 10px; font-weight: 700; color: #555; }
+.rm-cards button > .kb-selo { align-self: flex-start; display: inline-flex; justify-content: flex-start; align-items: center; gap: 4px; }
+.rm-kb .kb-selo { height: auto; padding: 0; box-shadow: none; background: none; font-size: inherit; }
+.node .kb-selo { position: absolute; top: -11px; left: -10px; box-shadow: 0 1px 4px #0004; cursor: pointer; z-index: 2; }
+.toolbar button > svg { display: block; margin: auto; }

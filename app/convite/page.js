@@ -28,7 +28,7 @@ export default function ConvitePage() {
         if (me.ok) {
           const a = await fetch(`/api/invites/${t}/accept`, { method: 'POST' });
           const ad = await a.json().catch(() => ({}));
-          if (a.ok) window.location.replace(`/p/${ad.uuid}`); else setErro(ad.error || 'Não foi possível aceitar o convite.');
+          if (a.ok) window.location.replace(ad.url); else setErro(ad.error || 'Não foi possível aceitar o convite.');
         }
       }
     })().catch(() => setErro('Sem conexão com o servidor.'));
@@ -55,7 +55,7 @@ export default function ConvitePage() {
   if (info.contaExistente) {
     const next = encodeURIComponent(`/convite?token=${token}`);
     return (
-      <AuthShell title="Convite para editar" subtitle={`${info.convidadoPor} convidou você para o projeto “${info.projeto}”.`}>
+      <AuthShell title="Convite" subtitle={`${info.convidadoPor} convidou você para o ${info.alvo} “${info.projeto}”.`}>
         <p className="auth-sub">Já existe uma conta para <b>{info.email}</b>. Entre para aceitar o convite.</p>
         <a className="auth-btn auth-btn-link" href={`/login?next=${next}`}>Entrar e aceitar</a>
       </AuthShell>
@@ -63,7 +63,7 @@ export default function ConvitePage() {
   }
 
   return (
-    <AuthShell title="Você foi convidado(a)" subtitle={`${info.convidadoPor} convidou você para editar o projeto “${info.projeto}”. Crie sua conta para aceitar.`}
+    <AuthShell title="Você foi convidado(a)" subtitle={`${info.convidadoPor} convidou você para o ${info.alvo} “${info.projeto}”. Crie sua conta para aceitar.`}
       footer={<>Já tem conta? <AuthLink href={`/login?next=${encodeURIComponent(`/convite?token=${token}`)}`}>Entrar</AuthLink></>}>
       <form className="auth-form" onSubmit={onSubmit}>
         {(localErr || error) && <div className="auth-err" role="alert">{localErr || error}</div>}

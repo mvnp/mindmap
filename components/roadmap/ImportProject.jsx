@@ -23,7 +23,7 @@ export default function ImportProject({ call, onDone, onClose }) {
       for (const [k, a] of anexos.entries()) {
         setPasso(`Enviando anexos: ${k + 1} de ${anexos.length}…`);
         try { const fd = new FormData(); fd.append('arquivos', new Blob([bytes(a.dados)], { type: a.mime }), a.nome); await call(`/api/roadmap/itens/${a.item}/arquivos`, 'POST', fd); }
-        catch (e) { falhas.push(`${a.nome} (em “${a.titulo}”): ${e.message === 'erro 413' ? 'o servidor recusou pelo tamanho' : e.message}`); }
+        catch (e) { falhas.push(`${a.nome} (em “${a.titulo}”): ${e.message}`); }
       }
       await onDone(p.id);
       setFim({ nome: p.nome, total: itens.length, anexos: anexos.length - falhas.length, falhas });
