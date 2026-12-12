@@ -87,7 +87,7 @@ export function CategorySelect({ ia, value, onChange, categorias, call, onChange
 const Conta = ({ n, max }) => <small className={n >= max ? 'rm-cheio' : undefined}>{n}/{max}{n >= max && ' · Limite atingido: confira se o fim do texto foi cortado.'}</small>;
 
 /* ---------- projeto: dados + IA (token, modelo, prompt) ---------- */
-export function ProjectModal({ projeto, opcoes, categorias, temChaveUsuario, call, onChanged, onSaved, onClose }) {
+export function ProjectModal({ projeto, opcoes, categorias, temChaveUsuario, podeModelo, call, onChanged, onSaved, onClose }) {
   const [f, setF] = useState({
     nome: projeto?.nome || '', descricao: projeto?.descricao || '', categoria_id: projeto?.categoria_id ?? null,
     model: projeto?.model || 'claude-sonnet-5-5', effort: projeto?.effort || 'medium', prompt: projeto?.prompt || '', design_prompt: projeto?.design_prompt || '',
@@ -95,9 +95,11 @@ export function ProjectModal({ projeto, opcoes, categorias, temChaveUsuario, cal
   const [apiKey, setApiKey] = useState(''), [busy, setBusy] = useState(false), [msg, setMsg] = useState(null);
   const [cur, setCur] = useState(projeto);   // depois de "Salvar e testar" num projeto novo, continua editando o que foi criado
   const set = k => v => setF(x => ({ ...x, [k]: v }));
+  // modelo e raciocínio: só o master ou quem tem chave própria, no assistente ou neste projeto (a digitada agora já vale)
+  const livre = podeModelo || !!cur?.temChavePropria || !!apiKey.trim();
   const save = async extra => {
-    const novo = !cur;
-    const p = await call(novo ? '/api/roadmap/projetos' : `/api/roadmap/projetos/${cur.id}`, novo ? 'POST' : 'PATCH', { ...f, categoria_id: categorias.some(c => c.id === f.categoria_id) ? f.categoria_id : null, apiKey, ...extra });
+    const novo = !cur, { model, effort, ...resto } = f, escolha = (extra?.removerChave ? podeModelo : livre) && { model, effort };
+    const p = await call(novo ? '/api/roadmap/projetos' : `/api/roadmap/projetos/${cur.id}`, novo ? 'POST' : 'PATCH', { ...resto, ...escolha, categoria_id: categorias.some(c => c.id === f.categoria_id) ? f.categoria_id : null, apiKey, ...extra });
     setCur(p); setApiKey(''); await onChanged(); onSaved(p, novo);
     return p;
   };
@@ -124,9 +126,10 @@ export function ProjectModal({ projeto, opcoes, categorias, temChaveUsuario, cal
             <small>Guardado criptografado no servidor; nunca volta ao navegador.</small>
           </label>
           <div className="rm-cols">
-            <label>Modelo<select value={f.model} onChange={e => set('model')(e.target.value)}>{opcoes.models.map(m => <option key={m.id} value={m.id}>{m.nome}</option>)}</select></label>
-            <label>Raciocínio<select value={f.effort} onChange={e => set('effort')(e.target.value)}>{opcoes.efforts.map(m => <option key={m.id} value={m.id}>{m.nome}</option>)}</select></label>
+            <label>Modelo<select value={livre ? f.model : cur?.model || 'claude-sonnet-5-5'} disabled={!livre} onChange={e => set('model')(e.target.value)}>{opcoes.models.map(m => <option key={m.id} value={m.id}>{m.nome}</option>)}</select></label>
+            <label>Raciocínio<select value={livre ? f.effort : cur?.effort || 'medium'} disabled={!livre} onChange={e => set('effort')(e.target.value)}>{opcoes.efforts.map(m => <option key={m.id} value={m.id}>{m.nome}</option>)}</select></label>
           </div>
+          {!livre && <p className="ai-trava">Para escolher o modelo e o raciocínio, informe o seu próprio token da API acima.</p>}
           <label>Prompt (instruções permanentes)
             <AiField ai={ai} campo="projeto.prompt" multiline rows={5} maxLength={opcoes.maxPrompt} value={f.prompt} onChange={set('prompt')} placeholder="Ex.: Fale como uma médica acolhedora. Nunca prometa cura. Termine sempre com uma pergunta." />
             <Conta n={f.prompt.length} max={opcoes.maxPrompt} />

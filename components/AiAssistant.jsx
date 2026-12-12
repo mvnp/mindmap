@@ -60,8 +60,10 @@ function Setup({ settings, onClose, onSaved }) {
   const [usage, setUsage] = useState(null);
   useEffect(() => { fetch('/api/ai/usage').then(r => r.json()).then(setUsage).catch(() => {}); }, []);
 
+  // modelo e raciocínio: só o master ou quem tem chave própria (a digitada agora já vale)
+  const livre = settings.podeModelo || !!key.trim();
   const save = async extra => {
-    const r = await fetch('/api/ai/settings', { method: 'PUT', headers: jsonHeaders, body: JSON.stringify({ apiKey: key, model, effort, prompt, ...extra }) });
+    const r = await fetch('/api/ai/settings', { method: 'PUT', headers: jsonHeaders, body: JSON.stringify({ apiKey: key, ...(livre && !extra?.removerChave && { model, effort }), prompt, ...extra }) });
     const d = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(d.error || 'Falha ao salvar');
     setKey(''); onSaved(d); return d;
@@ -79,12 +81,13 @@ function Setup({ settings, onClose, onSaved }) {
         </label>
         <div className="ai-row">
           <label className="ai-f">Modelo
-            <select value={model} onChange={e => setModel(e.target.value)}>{settings.models.map(m => <option key={m.id} value={m.id}>{m.nome}</option>)}</select>
+            <select value={livre ? model : settings.model} disabled={!livre} onChange={e => setModel(e.target.value)}>{settings.models.map(m => <option key={m.id} value={m.id}>{m.nome}</option>)}</select>
           </label>
           <label className="ai-f">Raciocínio
-            <select value={effort} onChange={e => setEffort(e.target.value)}>{settings.efforts.map(m => <option key={m.id} value={m.id}>{m.nome}</option>)}</select>
+            <select value={livre ? effort : settings.effort} disabled={!livre} onChange={e => setEffort(e.target.value)}>{settings.efforts.map(m => <option key={m.id} value={m.id}>{m.nome}</option>)}</select>
           </label>
         </div>
+        {!livre && <p className="ai-trava">Para escolher o modelo e o raciocínio, cadastre a sua própria chave da API acima.</p>}
         <label className="ai-f">Prompt (instruções permanentes)
           <textarea value={prompt} maxLength={settings.maxPrompt} onChange={e => setPrompt(e.target.value)}
             placeholder={'Ex.: Escreva sempre em português do Brasil. Use no máximo 5 ramos principais. Prefira verbos no infinitivo.'} />
