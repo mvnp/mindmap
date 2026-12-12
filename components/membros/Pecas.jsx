@@ -59,14 +59,14 @@ export function Linha({ titulo, sub, href, ferr, children }) {
 
 // botões de um item no modo Editar. acoes: de Tela.jsx · i/n: posição entre os irmãos · deitado: esquerda/direita em vez de cima/baixo
 export function Ferramentas({ acoes, nivel, item, i, n, deitado }) {
-  const t = item.titulo, [a, b] = deitado ? ['a esquerda', 'a direita'] : ['cima', 'baixo'];
+  const t = item.titulo, produto = nivel === 'produto', [a, b] = deitado ? ['a esquerda', 'a direita'] : ['cima', 'baixo'];
   return (
     <span className="mb-ferr" role="group" aria-label={`Editar ${t}`}>
       {n > 1 && <><button type="button" disabled={!i || acoes.ocupado} title={`Mover para ${a}`} aria-label={`Mover ${t} para ${a}`} onClick={() => acoes.mover(nivel, item, -1)}><Icone n={deitado ? 'esq' : 'baixo'} t={15} className={deitado ? '' : 'vira'} /></button>
         <button type="button" disabled={i >= n - 1 || acoes.ocupado} title={`Mover para ${b}`} aria-label={`Mover ${t} para ${b}`} onClick={() => acoes.mover(nivel, item, 1)}><Icone n={deitado ? 'dir' : 'baixo'} t={15} /></button></>}
-      {'ativo' in item && <button type="button" disabled={acoes.ocupado} className={item.ativo ? '' : 'on'} title={item.ativo ? 'Ativo: clique para bloquear (cinza, com cadeado)' : 'Inativo: clique para ativar'} aria-label={`${item.ativo ? 'Desativar' : 'Ativar'} ${t}`} onClick={() => acoes.ativar(nivel, item)}><Icone n={item.ativo ? 'aberto' : 'cadeado'} t={15} /></button>}
+      {'ativo' in item && <button type="button" disabled={acoes.ocupado} className={item.ativo ? '' : 'on'} title={produto ? (item.ativo ? 'À venda: clique para tirar da venda' : 'Inativo: clique para pôr à venda') : item.ativo ? 'Ativo: clique para bloquear (cinza, com cadeado)' : 'Inativo: clique para ativar'} aria-label={`${item.ativo ? 'Desativar' : 'Ativar'} ${t}`} onClick={() => acoes.ativar(nivel, item)}><Icone n={item.ativo ? 'aberto' : 'cadeado'} t={15} /></button>}
       <button type="button" title="Editar" aria-label={`Editar ${t}`} onClick={() => acoes.editar(nivel, item)}><Icone n="lapis" t={15} /></button>
-      <button type="button" disabled={acoes.ocupado} title="Clonar com tudo o que há dentro" aria-label={`Clonar ${t}`} onClick={() => acoes.clonar(nivel, item)}><Icone n="clonar" t={15} /></button>
+      <button type="button" disabled={acoes.ocupado} title={produto ? 'Clonar (a cópia nasce inativa)' : 'Clonar com tudo o que há dentro'} aria-label={`Clonar ${t}`} onClick={() => acoes.clonar(nivel, item)}><Icone n="clonar" t={15} /></button>
       <button type="button" className="del" title="Excluir" aria-label={`Excluir ${t}`} onClick={() => acoes.excluir(nivel, item)}><Icone n="lixo" t={15} /></button>
     </span>
   );

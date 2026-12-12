@@ -2,6 +2,7 @@
 // Usuários (somente master): lista, criação, edição, bloqueio e exclusão, com as ferramentas que cada pessoa pode abrir.
 import { useCallback, useEffect, useState } from 'react';
 import { FERRAMENTAS, PADRAO } from '@/lib/ferramentas';
+import { acessoTexto, hoje } from '@/lib/membros-core';
 import AdminTela, { Janela } from './AdminTela';
 import { Field, maskPhone } from './AuthShell';
 import { call } from './api';
@@ -13,20 +14,27 @@ const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
 
 // u vazio = usuário novo · eu: está editando a própria conta
 function Formulario({ u, eu, onSaved, onClose }) {
-  const [f, setF] = useState(() => ({ nome: u?.nome || '', sobrenome: u?.sobrenome || '', email: u?.email || '', telefone: maskPhone(u?.telefone || ''), senha: '', confirmar: '', master: !!u?.master, bloqueado: !!u?.bloqueado, verificado: false, ferramentas: u?.ferramentas || PADRAO, cursos: u?.cursos || [] }));
+  const [f, setF] = useState(() => ({ nome: u?.nome || '', sobrenome: u?.sobrenome || '', email: u?.email || '', telefone: maskPhone(u?.telefone || ''), senha: '', confirmar: '', master: !!u?.master, bloqueado: !!u?.bloqueado, verificado: false, ferramentas: u?.ferramentas || PADRAO, cursos: u?.cursos || [], prazos: u?.prazos || {} }));
   const [busy, setBusy] = useState(false), [err, setErr] = useState('');
   const set = k => e => setF(s => ({ ...s, [k]: e.target.type === 'checkbox' ? e.target.checked : k === 'telefone' ? maskPhone(e.target.value) : e.target.value }));
   const alterna = id => setF(s => ({ ...s, ferramentas: s.ferramentas.includes(id) ? s.ferramentas.filter(x => x !== id) : [...s.ferramentas, id] }));
   // cursos da área de membros, para matricular o aluno
-  const aluno = !f.master && f.ferramentas.includes('membros'), [projetos, setProjetos] = useState(null);
-  useEffect(() => { if (aluno && !projetos) call('/api/membros').then(setProjetos, e => setErr(e.message)); }, [aluno, projetos]);
+  const aluno = !f.master && f.ferramentas.includes('membros'), [projetos, setProjetos] = useState(null), [produtos, setProdutos] = useState([]);
+  useEffect(() => { if (aluno && !projetos) Promise.all([call('/api/membros'), call('/api/membros/produtos')]).then(([a, b]) => { setProjetos(a); setProdutos(b.filter(p => p.cursos.length)); }, e => setErr(e.message)); }, [aluno, projetos]);
   const matricula = id => setF(s => ({ ...s, cursos: s.cursos.includes(id) ? s.cursos.filter(x => x !== id) : [...s.cursos, id] }));
+  const prazo = (id, ate) => setF(s => ({ ...s, prazos: { ...s.prazos, [id]: ate } }));
+  // compra de um produto: marca os cursos dele com o prazo contado de hoje. Nunca encurta o acesso que a pessoa já tem
+  const liberar = p => setF(s => {
+    const prazos = { ...s.prazos }, novo = p.acesso_dias ? hoje(p.acesso_dias) : '';
+    for (const c of p.cursos) { const tem = s.cursos.includes(c), atual = prazos[c] || ''; prazos[c] = !novo || (tem && !atual) ? '' : tem && atual > novo ? atual : novo; }
+    return { ...s, prazos, cursos: [...new Set([...s.cursos, ...p.cursos])] };
+  });
   const salvar = async e => {
     e.preventDefault();
     if (f.senha !== f.confirmar) return setErr('As senhas não conferem');
     if (!f.master && !f.ferramentas.length) return setErr('Escolha ao menos uma ferramenta. Para impedir a entrada, bloqueie o usuário.');
     setBusy(true); setErr('');
-    try { onSaved(await call(u ? `${URL_API}/${u.id}` : URL_API, u ? 'PATCH' : 'POST', { ...f, telefone: f.telefone.replace(/\D/g, '') })); }
+    try { onSaved(await call(u ? `${URL_API}/${u.id}` : URL_API, u ? 'PATCH' : 'POST', { ...f, cursos: f.cursos.map(id => ({ id, ate: f.prazos[id] || null })), telefone: f.telefone.replace(/\D/g, '') })); }
     catch (x) { setErr(x.message); setBusy(false); }
   };
   const senha = { type: 'password', minLength: 8, maxLength: 128, autoComplete: 'new-password', required: !u, placeholder: u ? 'Em branco: não muda' : undefined };
@@ -50,9 +58,10 @@ function Formulario({ u, eu, onSaved, onClose }) {
           <div>{FERRAMENTAS.map(x => <label key={x.id}><input type="checkbox" checked={f.master || f.ferramentas.includes(x.id)} disabled={f.master} onChange={() => alterna(x.id)} />{x.acesso || x.nome}</label>)}</div>
         </div>
         {aluno && <div className="usr-ferr" role="group" aria-label="Cursos liberados para este aluno">
-          <span>Cursos liberados<small> · os demais aparecem para ele com cadeado</small></span>
+          <span>Cursos liberados<small> · os demais aparecem para ele com cadeado. Sem data, o acesso é vitalício</small></span>
+          {produtos.length > 0 && <div><small>Liberar o que a pessoa comprou:</small>{produtos.map(p => <button key={p.id} type="button" className="usr-prod" onClick={() => liberar(p)}>＋ {p.titulo} <small>{acessoTexto(p.acesso_dias).replace('Acesso ', '')}{p.ativo ? '' : ', inativo'}</small></button>)}</div>}
           {!projetos ? <small>Carregando…</small> : projetos.some(p => p.cursos.length)
-            ? projetos.filter(p => p.cursos.length).map(p => <div key={p.id}><small>{p.titulo}</small>{p.cursos.map(c => <label key={c.id}><input type="checkbox" checked={f.cursos.includes(c.id)} onChange={() => matricula(c.id)} />{c.titulo}</label>)}</div>)
+            ? projetos.filter(p => p.cursos.length).map(p => <div key={p.id}><small>{p.titulo}</small>{p.cursos.map(c => { const on = f.cursos.includes(c.id), ate = f.prazos[c.id] || ''; return <span key={c.id} className="usr-curso"><label><input type="checkbox" checked={on} onChange={() => matricula(c.id)} />{c.titulo}</label>{on && <label>até<input type="date" aria-label={`Último dia de acesso a ${c.titulo}`} value={ate} onChange={e => prazo(c.id, e.target.value)} />{ate && ate < hoje() && <b>vencido</b>}</label>}</span>; })}</div>)
             : <small>Nenhum curso cadastrado ainda. Crie em Membros, no modo Editar.</small>}
         </div>}
         <label className="usr-op"><input type="checkbox" checked={f.master} disabled={eu} onChange={set('master')} /><span><b>Master</b><small>Administra os usuários e o banco de dados</small></span></label>
