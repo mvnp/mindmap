@@ -4,3 +4,4 @@ mindmap.db*
 *.log
 .env*
 !.env.example
+uploads/

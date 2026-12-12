@@ -110,6 +110,19 @@ button { font: inherit; cursor: pointer; border: 0; background: none; color: inh
 .crow .rst { min-width: 24px; height: 24px; font-size: 14px; }
 .pal { flex-direction: column; min-width: 290px; }
 .edge-tb { padding: 4px 10px; }
+/* caixas de cor (bloco, texto, linha): fixas no canto inferior direito, logo acima do botão da IA — não cobrem mais os tópicos.
+   Com o chat aberto, ficam ao lado esquerdo dele (--r0 = borda direita livre: 14px, ou 364px com o painel de funcionalidades aberto) */
+.toolbar.color-dock { --r0: 14px; left: auto; top: auto; right: var(--r0); bottom: 116px; transform: none; z-index: 11; box-shadow: 0 4px 16px #0003; }
+.toolbar.color-dock.po { --r0: 364px; }
+.toolbar.color-dock.ai-open { bottom: 64px; right: calc(var(--r0) + 404px); }
+.toolbar.color-dock.ai-wide { bottom: 64px; right: calc(var(--r0) + min(585px, 100% - 28px) + 14px); }
+.anim .toolbar.color-dock { transition: right .25s ease, bottom .2s ease; }
+.toolbar.pal-dock { flex-direction: column; align-items: stretch; min-width: 290px; padding: 6px 10px; }
+.gtitle { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.cp-btns { display: inline-flex; gap: 2px; }
+.cp-btns button { height: 24px; padding: 0 8px; font-size: 12px; color: #2c55c9; white-space: nowrap; }
+.toolbar button:disabled { opacity: .4; cursor: not-allowed; }
+.toolbar button:disabled:hover { background: none; }
 
 .group-tb { flex-direction: column; align-items: stretch; padding: 6px 10px; }
 .gtitle { font-size: 12px; color: #2c55c9; padding: 2px 0 4px; }
@@ -147,6 +160,13 @@ button { font: inherit; cursor: pointer; border: 0; background: none; color: inh
 
 /* usuário logado (barra lateral) */
 .userbox { margin: 0 14px 6px; padding: 10px 12px; background: #f6f6f8; border-radius: 10px; font-size: 13px; }
+/* menu que alterna entre as ferramentas (nas duas sidebars) */
+.appmenu { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 0 14px 10px; padding: 3px; background: #f0f0f2; border-radius: 10px; }
+.appmenu a { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 7px 4px; border-radius: 8px; font-size: 13px; color: #555; text-decoration: none; }
+.appmenu a:hover { background: #fff8; color: #222; }
+.appmenu a.on { background: #fff; color: #222; font-weight: 600; box-shadow: 0 1px 3px #0002; cursor: default; }
+.appmenu a.roadmap svg { color: #d92d3a; }
+.appmenu a.mindmap svg { color: #7c4dff; }
 .u-name { font-weight: 600; display: flex; align-items: center; gap: 6px; }
 .u-name em { font-style: normal; font-size: 10px; background: #ffe9e9; color: #c04040; border-radius: 8px; padding: 1px 6px; text-transform: uppercase; letter-spacing: .04em; }
 .u-mail { color: #888; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-bottom: 8px; }
@@ -253,6 +273,7 @@ button { font: inherit; cursor: pointer; border: 0; background: none; color: inh
 @keyframes dbvflash { from { background: #d6f5e6; } to { background: transparent; } }
 .dbv-edit { display: flex; flex-direction: column; gap: 4px; min-width: 220px; }
 .dbv-edit input[type=text], .dbv-edit input[type=password], .dbv-edit textarea { font: 12px Consolas, monospace; padding: 5px 7px; border: 1px solid #b9c7f5; border-radius: 6px; width: 100%; min-width: 220px; }
+.dbv-edit .is-null { background: #f6f7fb; }
 .dbv-edit-actions { display: flex; gap: 6px; align-items: center; font: 12px 'Segoe UI', sans-serif; }
 .dbv-edit-actions label { display: flex; align-items: center; gap: 3px; margin-right: auto; cursor: pointer; }
 .dbv-edit-actions button { padding: 3px 10px; border-radius: 6px; background: #eee; font-size: 12px; }
@@ -506,6 +527,15 @@ button { font: inherit; cursor: pointer; border: 0; background: none; color: inh
 .ct-gal a { display: flex; flex-direction: column; gap: 4px; text-decoration: none; color: #555; font-size: 12px; }
 .ct-gal img { width: 100%; height: 130px; object-fit: cover; border-radius: 8px; border: 1px solid #eee; background: #fafafa; }
 .ct-gal span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* imagem aberta no meio da tela (ImageViewer) */
+.modal-bg.iv-bg { z-index: 300; background: #000a; }
+.modal.iv { width: auto; min-width: min(420px, 94vw); max-width: 94vw; padding: 12px; outline: none; }
+.iv-h { display: flex; align-items: center; gap: 8px; width: 0; min-width: 100%; }
+.iv-h b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; } .iv-h small { flex: none; margin-right: auto; color: #666; } .iv-h .ct-btn, .iv-h .ct-x { flex: none; }
+.iv-img { position: relative; display: grid; place-items: center; min-height: 160px; }
+.iv-img img { display: block; max-width: 100%; max-height: calc(92vh - 70px); border-radius: 8px; }
+.iv-nav { position: absolute; left: 8px; top: calc(50% - 22px); width: 44px; height: 44px; border-radius: 50%; background: #000a; color: #fff; font-size: 26px; line-height: 1; cursor: pointer; } .iv-nav.next { left: auto; right: 8px; }
+.iv-nav:hover { background: #000; } .iv-nav:focus-visible { outline: 3px solid #fff; }
 .ct-aud { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 13px; }
 .ct-aud > span { flex: 1 1 200px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ct-aud audio { flex: 2 1 280px; height: 36px; }
@@ -551,3 +581,11 @@ button { font: inherit; cursor: pointer; border: 0; background: none; color: inh
 @keyframes ai-hit-pulse { 0% { background: #d4bfff; } 100% { background: #efe7ff; } }
 .dbv .ai-fab, .dbv .ai-pill, .dbv .ai-dock { bottom: 20px; z-index: 30; }
 .dbv .ai-dock { height: min(620px, calc(100vh - 110px)); }
+
+/* barras de rolagem discretas: finas, sem trilho nem setas; escurecem ao passar o mouse */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+::-webkit-scrollbar-button { display: none; }
+::-webkit-scrollbar-thumb { background: #00000024; border: 2px solid transparent; border-radius: 8px; background-clip: padding-box; }
+::-webkit-scrollbar-thumb:hover, ::-webkit-scrollbar-thumb:active { background-color: #00000061; }
+@supports not selector(::-webkit-scrollbar) { * { scrollbar-width: thin; scrollbar-color: #0003 transparent; } }   /* Firefox */

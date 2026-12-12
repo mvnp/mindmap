@@ -1,5 +1,5 @@
-import { projectRole } from '@/lib/db';
-import { listContents } from '@/lib/conteudo';
+import { projectRole, canEditProject } from '@/lib/db';
+import { listContents, duplicateContents } from '@/lib/conteudo';
 import { withAuth } from '@/lib/auth';
 export const dynamic = 'force-dynamic';
 
@@ -8,4 +8,15 @@ export const GET = withAuth(async (_req, { params }, user) => {
   const id = Number((await params).id);
   if (!projectRole(user.id, id)) return Response.json({ error: 'projeto não encontrado' }, { status: 404 });
   return Response.json(listContents(id));
+});
+
+// colar blocos: copia o conteúdo de cada bloco de origem para a cópia. Corpo: { duplicar: [{ from, to }] }
+export const POST = withAuth(async (req, { params }, user) => {
+  const id = Number((await params).id);
+  if (!canEditProject(user.id, id)) return Response.json({ error: 'projeto não encontrado' }, { status: 404 });
+  try {
+    const b = await req.json();
+    const pairs = (Array.isArray(b.duplicar) ? b.duplicar : []).filter(p => p && p.from && p.to).map(p => ({ from: String(p.from), to: String(p.to) }));
+    return Response.json({ ok: true, copiados: duplicateContents(id, pairs, user.id) });
+  } catch (e) { console.error('conteudo/duplicar:', e); return Response.json({ error: 'erro ao copiar o conteúdo' }, { status: 500 }); }
 });

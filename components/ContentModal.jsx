@@ -1,22 +1,30 @@
 'use client';
 // Conteúdo de um bloco: modal de edição (título, descrição, palavras-chave, texto formatado, arquivos, botão de IA) e modal de visualização organizada.
 import { useEffect, useRef, useState } from 'react';
+import ImageViewer, { openHere } from './ImageViewer';
 import { clean, isEmptyHtml, fmtSize, TIPO_ICON } from '@/lib/rich';
 
 const MAX_FILE = 25 * 1024 * 1024, MAX_FILES = 20;
 const base = (p, nid) => `/api/projects/${p.id}/conteudo/${encodeURIComponent(nid)}`;
-const fileUrl = (p, nid, f, dl) => `${base(p, nid)}/arquivo/${f.id}${dl ? '?dl=1' : ''}`;
-const isHtml = f => /\.html?$/i.test(f.nome);
-const viewUrl = (p, nid, f) => `${base(p, nid)}/arquivo/${f.id}?view=1`;   // página HTML renderizada (sem scripts)
+const isHtml = f => /\.html?$/i.test(f.nome);   // abre renderizada em outra aba (sem scripts)
 const jsonHeaders = { 'Content-Type': 'application/json' };
 const stopKeys = (e, onEsc) => { if (e.key === 'Escape') onEsc(); e.stopPropagation(); };   // atalhos do mapa não disparam enquanto o modal está aberto
 
 /* ============================ EDITOR ============================ */
-const TOOLS = [
+export const RICH_TOOLS = [
   ['bold', 'Negrito', <b key="b">B</b>], ['italic', 'Itálico', <i key="i">I</i>], ['underline', 'Sublinhado', <u key="u">U</u>],
   ['h3', 'Subtítulo', <span key="h">H</span>], ['insertUnorderedList', 'Lista', <span key="ul">• ≡</span>], ['insertOrderedList', 'Lista numerada', <span key="ol">1.≡</span>],
   ['removeFormat', 'Limpar formatação', <span key="x">Tx</span>],
 ];
+
+// aplica um comando da barra no editor (contentEditable)
+export function richExec(el, cmd) {
+  el?.focus();
+  const block = { h2: 'h2', h3: 'h3', quote: 'blockquote' }[cmd];
+  if (block) document.execCommand('formatBlock', false, document.queryCommandValue('formatBlock').toLowerCase() === block ? 'p' : block);
+  else document.execCommand(cmd, false, null);
+}
+export const pastePlain = e => { e.preventDefault(); document.execCommand('insertText', false, e.clipboardData.getData('text/plain')); };
 
 export function ContentEditor({ project, node, onClose, onSaved }) {
   const [loading, setLoading] = useState(true);
@@ -50,12 +58,7 @@ export function ContentEditor({ project, node, onClose, onSaved }) {
     return () => { off = true; };
   }, [project, node.id]);
 
-  const exec = cmd => {
-    ed.current?.focus();
-    if (cmd === 'h3') document.execCommand('formatBlock', false, document.queryCommandValue('formatBlock').toLowerCase() === 'h3' ? 'p' : 'h3');
-    else document.execCommand(cmd, false, null);
-  };
-  const onPaste = e => { e.preventDefault(); document.execCommand('insertText', false, e.clipboardData.getData('text/plain')); };
+  const exec = cmd => richExec(ed.current, cmd);
 
   const addFiles = list => {
     const errs = []; let n = existing.length - drop.size + added.length;
@@ -133,7 +136,7 @@ export function ContentEditor({ project, node, onClose, onSaved }) {
 
           <div className="ct-l">Conteúdo
             <div className="ct-tools">
-              {TOOLS.map(([cmd, tt, ic]) => <button key={cmd} type="button" title={tt} onMouseDown={e => e.preventDefault()} onClick={() => exec(cmd)}>{ic}</button>)}
+              {RICH_TOOLS.map(([cmd, tt, ic]) => <button key={cmd} type="button" title={tt} onMouseDown={e => e.preventDefault()} onClick={() => exec(cmd)}>{ic}</button>)}
               <span className="ct-sp" />
               <input className="ct-ask" value={aiAsk} maxLength={1000} placeholder="Pedido extra para a IA (opcional)" onChange={e => setAiAsk(e.target.value)} disabled={aiBusy} />
               <button type="button" className="ct-ai" onClick={proposeAI} disabled={aiBusy || loading} title="A IA lê o que você escreveu (e o contexto do bloco) e propõe um conteúdo">
@@ -141,7 +144,7 @@ export function ContentEditor({ project, node, onClose, onSaved }) {
               </button>
               {undoAi !== null && !aiBusy && <button type="button" title="Voltar ao texto de antes da IA" onClick={() => { ed.current.innerHTML = undoAi; setUndoAi(null); setMsg(null); }}>↶ Desfazer IA</button>}
             </div>
-            <div ref={ed} className="ct-rich" contentEditable={!loading && !aiBusy} suppressContentEditableWarning spellCheck data-ph="Escreva aqui o conteúdo deste bloco… (depois, se quiser, peça para a IA propor um texto a partir dele)" onPaste={onPaste} />
+            <div ref={ed} className="ct-rich" contentEditable={!loading && !aiBusy} suppressContentEditableWarning spellCheck data-ph="Escreva aqui o conteúdo deste bloco… (depois, se quiser, peça para a IA propor um texto a partir dele)" onPaste={pastePlain} />
           </div>
 
           <div className="ct-l">Arquivos <small>textos, imagens, PDFs e áudios · até 25 MB cada · {total}/{MAX_FILES}</small>
@@ -185,9 +188,33 @@ function TextPreview({ url }) {
   return <pre className="ct-pre">{t ?? 'Carregando…'}</pre>;
 }
 
+// arquivos anexados, agrupados por tipo. urlOf(arquivo, '?dl=1' | '?view=1' | undefined) → endereço
+export function FileSections({ files, urlOf }) {
+  const [open, setOpen] = useState(null);   // id do texto com a prévia aberta
+  const [img, setImg] = useState(null);     // id da imagem aberta no meio da tela
+  const by = t => (files || []).filter(f => f.tipo === t);
+  return (
+    <>
+      {by('imagem').length > 0 && <section><h4>Imagens <small>{by('imagem').length}</small></h4>
+        <div className="ct-gal">{by('imagem').map(f => <a key={f.id} href={urlOf(f)} target="_blank" rel="noopener noreferrer" title={f.nome} onClick={openHere(() => setImg(f.id))}><img src={urlOf(f)} alt={f.nome} loading="lazy" /><span>{f.nome}</span></a>)}</div></section>}
+      {img && <ImageViewer files={by('imagem')} id={img} urlOf={urlOf} onSelect={setImg} onClose={() => setImg(null)} />}
+      {by('audio').length > 0 && <section><h4>Áudios <small>{by('audio').length}</small></h4>
+        {by('audio').map(f => <div key={f.id} className="ct-aud"><span title={f.nome}>🎧 {f.nome} <small>{fmtSize(f.tamanho)}</small></span><audio controls preload="none" src={urlOf(f)} /></div>)}</section>}
+      {by('pdf').length > 0 && <section><h4>PDFs <small>{by('pdf').length}</small></h4>
+        {by('pdf').map(f => <div key={f.id} className="ct-row"><span title={f.nome}>📕 {f.nome} <small>{fmtSize(f.tamanho)}</small></span>
+          <a className="ct-btn" href={urlOf(f)} target="_blank" rel="noopener noreferrer">Abrir</a><a className="ct-btn" href={urlOf(f, '?dl=1')}>Baixar</a></div>)}</section>}
+      {by('texto').length > 0 && <section><h4>Textos <small>{by('texto').length}</small></h4>
+        {by('texto').map(f => <div key={f.id}><div className="ct-row"><span title={f.nome}>📄 {f.nome} <small>{fmtSize(f.tamanho)}</small></span>
+          {isHtml(f)
+            ? <a className="ct-btn" href={urlOf(f, '?view=1')} target="_blank" rel="noopener noreferrer">Ver</a>
+            : <button className="ct-btn" onClick={() => setOpen(open === f.id ? null : f.id)}>{open === f.id ? 'Ocultar' : 'Ver'}</button>}<a className="ct-btn" href={urlOf(f, '?dl=1')}>Baixar</a></div>
+          {open === f.id && <TextPreview url={urlOf(f)} />}</div>)}</section>}
+    </>
+  );
+}
+
 export function ContentViewer({ project, node, canEdit, onEdit, onClose }) {
   const [c, setC] = useState(undefined);
-  const [open, setOpen] = useState(null);   // id do texto com a prévia aberta
   const box = useRef(null);
   useEffect(() => { box.current?.focus(); }, []);
   useEffect(() => {
@@ -196,7 +223,6 @@ export function ContentViewer({ project, node, canEdit, onEdit, onClose }) {
     return () => { off = true; };
   }, [project, node.id]);
 
-  const by = t => (c?.arquivos || []).filter(f => f.tipo === t);
   const keywords = String(c?.palavras_chave || '').split(',').map(k => k.trim()).filter(Boolean);
   const empty = c && !c.titulo && !c.descricao && !keywords.length && isEmptyHtml(c.corpo) && !c.arquivos?.length;
   return (
@@ -217,19 +243,7 @@ export function ContentViewer({ project, node, canEdit, onEdit, onClose }) {
           {keywords.length > 0 && <section><h4>Palavras-chave</h4><div className="ct-kw">{keywords.map((k, i) => <span key={i}>{k}</span>)}</div></section>}
           {c && !isEmptyHtml(c.corpo) && <section><h4>Conteúdo</h4><div className="ct-text" dangerouslySetInnerHTML={{ __html: clean(c.corpo) }} /></section>}
 
-          {by('imagem').length > 0 && <section><h4>Imagens <small>{by('imagem').length}</small></h4>
-            <div className="ct-gal">{by('imagem').map(f => <a key={f.id} href={fileUrl(project, node.id, f)} target="_blank" rel="noopener noreferrer" title={f.nome}><img src={fileUrl(project, node.id, f)} alt={f.nome} loading="lazy" /><span>{f.nome}</span></a>)}</div></section>}
-          {by('audio').length > 0 && <section><h4>Áudios <small>{by('audio').length}</small></h4>
-            {by('audio').map(f => <div key={f.id} className="ct-aud"><span title={f.nome}>🎧 {f.nome} <small>{fmtSize(f.tamanho)}</small></span><audio controls preload="none" src={fileUrl(project, node.id, f)} /></div>)}</section>}
-          {by('pdf').length > 0 && <section><h4>PDFs <small>{by('pdf').length}</small></h4>
-            {by('pdf').map(f => <div key={f.id} className="ct-row"><span title={f.nome}>📕 {f.nome} <small>{fmtSize(f.tamanho)}</small></span>
-              <a className="ct-btn" href={fileUrl(project, node.id, f)} target="_blank" rel="noopener noreferrer">Abrir</a><a className="ct-btn" href={fileUrl(project, node.id, f, true)}>Baixar</a></div>)}</section>}
-          {by('texto').length > 0 && <section><h4>Textos <small>{by('texto').length}</small></h4>
-            {by('texto').map(f => <div key={f.id}><div className="ct-row"><span title={f.nome}>📄 {f.nome} <small>{fmtSize(f.tamanho)}</small></span>
-              {isHtml(f)
-                ? <a className="ct-btn" href={viewUrl(project, node.id, f)} target="_blank" rel="noopener noreferrer">Ver</a>
-                : <button className="ct-btn" onClick={() => setOpen(open === f.id ? null : f.id)}>{open === f.id ? 'Ocultar' : 'Ver'}</button>}<a className="ct-btn" href={fileUrl(project, node.id, f, true)}>Baixar</a></div>
-              {open === f.id && <TextPreview url={fileUrl(project, node.id, f)} />}</div>)}</section>}
+          <FileSections files={c?.arquivos} urlOf={(f, q = '') => `${base(project, node.id)}/arquivo/${f.id}${q}`} />
         </div>
         <div className="modal-actions ct-foot">
           {canEdit && <button type="button" onClick={onEdit}>Editar</button>}

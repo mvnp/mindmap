@@ -117,7 +117,9 @@ async function streamTurn({ messages, run, scope, signal, onText, onThinking, on
 const toolResultBlock = (id, res) => {
   const content = res.image
     ? [{ type: 'image', source: { type: 'base64', media_type: res.image.media_type, data: res.image.data } }, { type: 'text', text: res.text }]
-    : res.text;
+    : res.document   // PDF em base64
+      ? [{ type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: res.document } }, { type: 'text', text: res.text }]
+      : res.text;
   return { type: 'tool_result', tool_use_id: id, content, ...(res.isError ? { is_error: true } : {}) };
 };
 

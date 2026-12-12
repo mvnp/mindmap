@@ -2,6 +2,8 @@ import { withAuth, fail } from '@/lib/auth';
 import { clientFor, friendlyError, aiRateLimit, recordUsage } from '@/lib/ai';
 import { TOOLS, systemPrompt } from '@/lib/ai-tools';
 import { DB_TOOLS, dbSystemPrompt } from '@/lib/ai-db';
+import { ROADMAP_TOOLS, roadmapPrompt } from '@/lib/roadmap-ai';
+import { projectClient } from '@/lib/roadmap';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 300;
 
@@ -22,7 +24,8 @@ export const POST = withAuth(async (req, _ctx, user) => {
       || !messages.every(m => m && (m.role === 'user' || m.role === 'assistant') && (typeof m.content === 'string' || Array.isArray(m.content)))) {
       return Response.json({ error: 'mensagens inválidas' }, { status: 400 });
     }
-    const { client, settings } = clientFor(user.id);
+    const rmScope = scope === 'roadmap';   // chat do Roadmap: chave, modelo e prompt são os do projeto (run.roadmap = id do projeto)
+    const { client, settings } = rmScope ? projectClient(user.id, run?.roadmap) : clientFor(user.id);
 
     // consumo: um registro por prompt (run.id); cada chamada soma os seus tokens
     const usage = { in: 0, cw: 0, cr: 0, out: 0 };
@@ -44,8 +47,8 @@ export const POST = withAuth(async (req, _ctx, user) => {
       stream = await client.messages.create({
         model: settings.model,
         max_tokens: 32000,
-        system: dbScope ? dbSystemPrompt(settings.prompt) : systemPrompt(settings.prompt),
-        tools: dbScope ? DB_TOOLS : TOOLS,
+        system: (rmScope ? roadmapPrompt : dbScope ? dbSystemPrompt : systemPrompt)(settings.prompt),
+        tools: rmScope ? ROADMAP_TOOLS : dbScope ? DB_TOOLS : TOOLS,
         messages,
         output_config: { effort: settings.effort },
         cache_control: { type: 'ephemeral' },   // cache automático do prefixo: a conversa só cresce, então os turnos seguintes ficam bem mais baratos

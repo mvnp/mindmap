@@ -5,3 +5,4 @@ mindmap.db*
 !.env.example
 Dockerfile
 .dockerignore
+uploads
