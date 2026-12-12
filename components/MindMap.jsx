@@ -5,10 +5,12 @@ import ShareModal from './ShareModal';
 import Notifications from './Notifications';
 import { ContentEditor, ContentViewer } from './ContentModal';
 import AiAssistant from './AiAssistant';
+import FeaturesPanel from './FeaturesPanel';
 import ToolsBar from './ToolsBar';
+import AppMenu from './AppMenu';
 import { makeExecutor, describeMap } from './ai/executor';
 import { renderShot } from './ai/screenshot';
-import { PALETTE, COLORS, GX, GAP, uid, kidsOf, descendants, topOf, visibleSet, effColor, layoutAll, edgeGeom, edgeHitsRect, placeChild, resolveOverlaps, branchBottom as cBranchBottom } from '@/lib/mm-core';
+import { PALETTE, COLORS, GX, GAP, uid, kidsOf, descendants, topOf, visibleSet, effColor, layoutAll, edgeGeom, edgeHitsRect, placeChild, resolveOverlaps, copySelection, pasteClip, branchBottom as cBranchBottom } from '@/lib/mm-core';
 
 
 // linha de escolha de cor: paleta + cor livre + voltar ao padrão
@@ -37,7 +39,7 @@ const jsonHeaders = { 'Content-Type': 'application/json' };
 // current: { id, uuid, name, papel: 'owner' | 'editor' | 'viewer', visibilidade } · initialData: dados do mapa para o visualizador
 const HELP = [
   { t: 'Criar e editar', i: [['Tab', 'criar filho'], ['Enter', 'criar irmão'], ['F2 / duplo clique', 'editar o texto'], ['Del', 'excluir bloco (e seu ramo)'], ['Espaço', 'recolher / expandir o ramo'], ['Ctrl+Z / Ctrl+Y', 'desfazer / refazer']] },
-  { t: 'Seleção', i: [['S', 'selecionar vários (arraste); também pega as linhas tocadas'], ['Shift+clique', 'soma à seleção (blocos e linhas)'], ['Ctrl+A', 'seleciona tudo'], ['M', 'mover a tela']] },
+  { t: 'Seleção', i: [['S', 'selecionar vários (arraste); também pega as linhas tocadas'], ['Shift+clique', 'soma à seleção (blocos e linhas)'], ['Ctrl+A', 'seleciona tudo'], ['Ctrl+C / Ctrl+V', 'copia a seleção (blocos, linhas e conteúdo 📝) e cola solta perto do mouse — depois arraste e ligue a outro bloco'], ['M', 'mover a tela']] },
   { t: 'Navegação', i: [['Roda do mouse', 'zoom'], ['Z', 'zoom em área (arraste o retângulo)'], ['G', 'guias do mouse'], ['F12', 'tela cheia (Esc sai)']] },
   { t: 'Blocos e linhas', i: [['Arrastar', 'move só o bloco (as linhas se esticam)'], ['Alt+arrastar', 'leva o ramo junto'], ['Soltar sobre outro', 'liga o bloco a ele'], ['Botão 🔗 do bloco', 'arraste até outro bloco para ligar'], ['Linha selecionada', 'Del desliga · arraste as bolinhas para religar']] },
   { t: 'Redimensionar', i: [['Alças esq./dir.', 'arraste no bloco selecionado; o texto quebra linha'], ['Vários selecionados', 'redimensiona todos para a mesma largura'], ['Duplo clique na alça', 'volta à largura automática']] },
@@ -72,8 +74,6 @@ export default function MindMap({ user, current, initialData, initialToolsOpen =
   const [link, setLink] = useState(null);          // linha provisória enquanto se liga/religa: { x1, y1, x2, y2 }
   const selEdgesRef = useRef([]); selEdgesRef.current = selEdges;
   const [panel, setPanel] = useState(false);       // painel de funcionalidades (direita), fechado por padrão
-  const [features, setFeatures] = useState([]);   // checklist de funcionalidades do Miro
-  const [level, setLevel] = useState('all');        // filtro "Nível de importância"
   const [anim, setAnim] = useState(false);          // transições só depois do 1º render (sem animar ao restaurar o estado)
   const [shareOpen, setShareOpen] = useState(false);  // modal de compartilhamento (dono)
   const [dbOpen, setDbOpen] = useState(false);       // visualizador do banco (master)
@@ -88,6 +88,10 @@ export default function MindMap({ user, current, initialData, initialToolsOpen =
   const [dlgText, setDlgText] = useState('');
   const [dlgMsg, setDlgMsg] = useState('');
   const [, bump] = useState(0);
+  const [clipN, setClipN] = useState(0);          // blocos na área de transferência do mapa (habilita "Colar")
+  const clipRef = useRef(null);                    // instantâneo copiado: { nodes, sizes, show, pick, edges }
+  const ptr = useRef(null);                        // último ponto do mouse sobre o palco (tela): é onde o Ctrl+V cola
+  const [chat, setChat] = useState({ open: false, wide: false });   // chat da IA: a caixa de cores sai da frente dele
 
   const nodesRef = useRef(nodes); nodesRef.current = nodes;
   const viewRef = useRef(view); viewRef.current = view;
@@ -209,7 +213,7 @@ export default function MindMap({ user, current, initialData, initialToolsOpen =
   useEffect(() => {
     (async () => {
       try { setGuides(localStorage.getItem('mm:guides') !== '0'); } catch {}
-      try { setPanel(localStorage.getItem('mm:panel') === '1'); setLevel(localStorage.getItem('mm:level') || 'all'); } catch {}
+      try { setPanel(localStorage.getItem('mm:panel') === '1'); } catch {}
       requestAnimationFrame(() => requestAnimationFrame(() => setAnim(true)));
       refreshProjects().catch(() => {});
       if (readOnly) applyData(initialData, current.id); else loadProject(current.id);
@@ -605,8 +609,37 @@ export default function MindMap({ user, current, initialData, initialToolsOpen =
     setSel(null); setMsel([]); setSelEdges([id]);
   };
   const patchMany = (ids, p) => { const set = new Set(ids); mutate(ns => ns.map(n => (set.has(n.id) ? { ...n, ...p } : n))); };
+  /* ----- copiar / colar: a cópia cai solta num espaço livre perto do mouse, para depois ser arrastada e ligada a outro bloco ----- */
+  const copySel = () => {
+    const ids = mselRef.current.length > 1 ? mselRef.current : (selRef.current ? [selRef.current] : []);
+    const clip = copySelection(nodesRef.current, sizesRef.current, ids, selEdgesRef.current);
+    if (!clip) return false;
+    clipRef.current = clip; setClipN(clip.nodes.length);
+    setStatus(`Copiado: ${clip.nodes.length} ${clip.nodes.length === 1 ? 'bloco' : 'blocos'} · Ctrl+V para colar`);
+    setCtx(null);
+    return true;
+  };
+  // pt = ponto da tela (clientX/Y) onde colar; sem ele usa o mouse e, se o mouse estiver fora da área livre, o centro dela
+  const pasteSel = pt => {
+    const clip = clipRef.current; if (!clip || readOnly || !stage.current) return;
+    const r0 = stage.current.getBoundingClientRect(), v = viewRef.current, fr = aiBridge.current.free();
+    const p = pt || ptr.current;
+    let sx = p ? p.x - r0.left : NaN, sy = p ? p.y - r0.top : NaN;
+    if (!(sx >= fr.l && sx <= fr.r && sy >= fr.t && sy <= fr.b)) { sx = (fr.l + fr.r) / 2; sy = (fr.t + fr.b) / 2; }
+    const res = pasteClip(nodesRef.current, sizesRef.current, clip, { x: (sx - v.x) / v.s, y: (sy - v.y) / v.s });
+    if (!res) return;
+    sizesRef.current = { ...sizesRef.current, ...res.sizes }; setSizes(sizesRef.current);   // as cópias têm o tamanho dos originais (o layout mede de novo em seguida)
+    mutate(() => res.nodes);
+    applySel(res.pick); setSelEdges(res.edges); setEditing(null); setPalOpen(false); setCtx(null);
+    // o conteúdo 📝 (texto, descrição, arquivos) dos blocos copiados vai junto, depois que os blocos novos existirem no servidor
+    const pairs = [...res.map].filter(([o]) => contentsRef.current[o]).map(([from, to]) => ({ from, to }));
+    if (pairs.length) {
+      sync(); enqueue('POST', `/api/projects/${pidRef.current}/conteudo`, { duplicar: pairs });
+      queue.current.then(() => loadContents(pidRef.current));
+    }
+  };
   const toggleGuides = () => setGuides(g => { try { localStorage.setItem('mm:guides', g ? '0' : '1'); } catch {} return !g; });
-  actions.current = { pickTool, selectAll: applySel, removeMany, toggleGuides, commitEdit, addChild, addSibling, remove, doUndo, doRedo, toggleCollapse, detachEdges };
+  actions.current = { copySel, pasteSel, pickTool, selectAll: applySel, removeMany, toggleGuides, commitEdit, addChild, addSibling, remove, doUndo, doRedo, toggleCollapse, detachEdges };
   useEffect(() => {
     const onKey = e => {
       if (e.target.closest?.('input, textarea, [contenteditable="true"]')) return;
@@ -626,6 +659,8 @@ export default function MindMap({ user, current, initialData, initialToolsOpen =
         e.preventDefault(); const vis = visibleSet(nodesRef.current);
         a.selectAll([...vis]); setSelEdges(edgeGeom(nodesRef.current, sizesRef.current, vis).map(g => g.id)); return;
       }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c') { if (!getSelection()?.toString() && a.copySel()) e.preventDefault(); return; }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'v') { if (clipRef.current) { e.preventDefault(); a.pasteSel(); } return; }
       if (mselRef.current.length > 1) {
         if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); a.removeMany(); }
         else if (e.key === 'Escape') setMsel([]);
@@ -669,6 +704,7 @@ export default function MindMap({ user, current, initialData, initialToolsOpen =
 
   /* ----- guias cartesianas (cruz que segue o mouse, estilo AutoCAD) ----- */
   const onGuideMove = e => {
+    ptr.current = { x: e.clientX, y: e.clientY };
     const r = stage.current.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
     if (gV.current) { gV.current.style.transform = `translateX(${x}px)`; gH.current.style.transform = `translateY(${y}px)`; }
     if (gL.current) {
@@ -742,27 +778,6 @@ export default function MindMap({ user, current, initialData, initialToolsOpen =
     window.addEventListener('blur', close);
     return () => { window.removeEventListener('pointerdown', close, true); window.removeEventListener('wheel', close, true); window.removeEventListener('keydown', onKey); window.removeEventListener('blur', close); };
   }, [ctx]);
-
-  /* ----- funcionalidades (painel da direita) ----- */
-  useEffect(() => { getJson('/api/features').then(setFeatures).catch(() => {}); }, []);
-  const [copied, setCopied] = useState(null);
-  const copyFeature = async f => {
-    const text = f.explicacao_ia || '';
-    try { await navigator.clipboard.writeText(text); }
-    catch {  // fallback para contextos sem permissão de clipboard
-      const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
-      document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
-    }
-    setCopied(f.id); setTimeout(() => setCopied(c => (c === f.id ? null : c)), 1500);
-  };
-  const toggleFeature = async f => {
-    const checked = !f.checked;
-    setFeatures(list => list.map(x => (x.id === f.id ? { ...x, checked } : x)));
-    try {
-      const r = await fetch(`/api/features/${f.id}`, { method: 'PATCH', headers: jsonHeaders, body: JSON.stringify({ checked }) });
-      if (!r.ok) throw new Error();
-    } catch { setFeatures(list => list.map(x => (x.id === f.id ? { ...x, checked: !checked } : x))); }
-  };
 
   const logout = async () => {
     try { sync(); flush(); await queue.current; } catch {}
@@ -841,13 +856,14 @@ export default function MindMap({ user, current, initialData, initialToolsOpen =
   const defSize = n => n.size || (n.id === rootId ? 22 : 16);
   const tb = sn && sizes[sn.id] && sn.x != null && editing !== sn.id
     ? { left: view.x + (sn.x + sizes[sn.id].w / 2) * view.s, top: view.y + sn.y * view.s - 54 } : null;
+  const dock = `toolbar color-dock${panel ? ' po' : ''}${chat.open ? (chat.wide ? ' ai-wide' : ' ai-open') : ''}`;   // caixas de cor: canto inferior direito, junto da IA
   const curName = projects.find(p => p.id === pid)?.name || current.name;
 
   /* ----- assistente de IA: ponte entre o chat/executor e o estado do editor ----- */
   const [aiCursor, setAiCursor] = useState({ x: 0, y: 0, vis: false, down: false });   // cursor animado (coordenadas do palco)
   const [aiFx, setAiFx] = useState({});                                                  // efeitos temporários por bloco: new | hl | del
   const chatOpenRef = useRef(false);
-  const onChatExpanded = useCallback(v => { chatOpenRef.current = v; }, []);
+  const onChatExpanded = useCallback((v, wide) => { chatOpenRef.current = v; setChat(c => (c.open === v && c.wide === !!wide ? c : { open: v, wide: !!wide })); }, []);
   const aiLive = useRef({}); aiLive.current = { applySel, curName, tool, panel, toolsOpen, sel, msel };
   const aiBridge = useRef(null);
   if (!aiBridge.current) {
@@ -916,6 +932,7 @@ export default function MindMap({ user, current, initialData, initialToolsOpen =
             </button>
             <span>mind<b>map</b></span>
           </div>
+          <AppMenu current="mindmap" />
           <div className="userbox">
             <div className="u-name">{user.nome} {user.sobrenome}{user.master && <em>master</em>}</div>
             <div className="u-mail" title={user.email}>{user.email}</div>
@@ -1010,10 +1027,14 @@ export default function MindMap({ user, current, initialData, initialToolsOpen =
           const bgV = common(ms, n => n.bg || (n.id === rootId ? effColor(nodes, n) : null));
           const fgV = common(ms, n => n.fg);
           const lnV = common(lineIds.map(id => nodes.find(n => n.id === id)), n => n && (n.lc || effColor(nodes, n)));
-          const cx = ms.reduce((t, n) => t + n.x + sizes[n.id].w / 2, 0) / ms.length, top = Math.min(...ms.map(n => n.y));
           return (
-            <div className="toolbar group-tb" style={{ left: view.x + cx * view.s, top: Math.max(8, view.y + top * view.s - 128) }} onPointerDown={e => e.stopPropagation()}>
-              <div className="gtitle">{ms.length} blocos selecionados</div>
+            <div className={`${dock} group-tb`} onPointerDown={e => e.stopPropagation()}>
+              <div className="gtitle">{ms.length} blocos selecionados
+                <span className="cp-btns">
+                  <button title="Copiar a seleção (Ctrl+C)" onClick={copySel}>⧉ Copiar</button>
+                  <button title="Colar perto do mouse (Ctrl+V)" disabled={!clipN} onClick={() => pasteSel()}>Colar</button>
+                </span>
+              </div>
               <ColorRow key={'b' + ids.join()} label="Bloco" value={bgV} onPick={c => patchMany(ids, { bg: c })} onReset={() => patchMany(ids, { bg: null })} />
               <ColorRow key={'t' + ids.join()} label="Texto" value={fgV} onPick={c => patchMany(ids, { fg: c })} onReset={() => patchMany(ids, { fg: null })} />
               {lineIds.length > 0 && <ColorRow key={'l' + lineIds.join()} label="Linha" value={lnV} onPick={c => patchMany(lineIds, { lc: c })} onReset={() => patchMany(lineIds, { lc: null })} />}
@@ -1025,11 +1046,13 @@ export default function MindMap({ user, current, initialData, initialToolsOpen =
           const lcs = ids.map(id => nodes.find(n => n.id === id)?.lc || null);
           const same = lcs.every(c => c === lcs[0]);
           const shown = same ? (lcs[0] || ses[0].c) : null;
-          const cx = ses.reduce((t, e) => t + e.mx, 0) / ses.length, top = Math.min(...ses.map(e => e.my));
           return (
-            <div className="toolbar edge-tb" style={{ left: view.x + cx * view.s, top: view.y + top * view.s - 52 }} onPointerDown={e => e.stopPropagation()}>
+            <div className={`${dock} edge-tb`} onPointerDown={e => e.stopPropagation()}>
               <ColorRow key={ids.join()} label={ses.length > 1 ? `${ses.length} linhas` : 'Linha'} value={shown}
                 onPick={c => patchMany(ids, { lc: c })} onReset={() => patchMany(ids, { lc: null })} />
+              <span className="sep" />
+              <button title="Copiar a linha com o bloco (Ctrl+C)" onClick={copySel}>⧉</button>
+              <button title="Colar perto do mouse (Ctrl+V)" disabled={!clipN} onClick={() => pasteSel()}>Colar</button>
               <span className="sep" />
               <button className="cut" title={ses.length > 1 ? 'Desligar as linhas (Del): os blocos ficam independentes' : 'Desligar a linha (Del). Arraste as bolinhas das pontas para ligá-la a outro bloco'} onClick={() => detachEdges(ids)}>✂ Desligar</button>
             </div>
@@ -1047,16 +1070,18 @@ export default function MindMap({ user, current, initialData, initialToolsOpen =
             <span className="sep" />
             <button title="Adicionar filho (Tab)" onClick={() => addChild(sn.id)}>＋</button>
             <button title="Ligar: arraste daqui até outro bloco; ele passa a sair deste" onPointerDown={e => startLinkFrom(e, sn)}>🔗</button>
+            <button title="Copiar o bloco (Ctrl+C); depois Ctrl+V cola solto perto do mouse" onClick={copySel}>⧉</button>
+            {clipN > 0 && <button title="Colar perto do mouse (Ctrl+V)" onClick={() => pasteSel()}>Colar</button>}
             <button title="Conteúdo do bloco: título, texto formatado e arquivos" className={contents[sn.id] ? 'act' : ''} onClick={() => setCtDlg({ kind: 'edit', nid: sn.id })}>📝</button>
             {kidsOf(nodes, sn.id).length > 0 && <button title="Recolher/expandir (Espaço)" onClick={() => toggleCollapse(sn.id)}>{sn.collapsed ? '⊞' : '⊟'}</button>}
             {(sn.parent || topCount > 1) && <button title="Excluir (Del)" onClick={() => remove(sn.id)}>🗑</button>}
-            {palOpen && (
-              <div className="pal">
-                <ColorRow label="Bloco" value={sn.bg || (sn.id === rootId ? effColor(nodes, sn) : null)} onPick={c => patch(sn.id, { bg: c })} onReset={() => patch(sn.id, { bg: null })} />
-                <ColorRow label="Texto" value={sn.fg} onPick={c => patch(sn.id, { fg: c })} onReset={() => patch(sn.id, { fg: null })} />
-                {sn.parent && <ColorRow label="Linha" value={sn.lc || effColor(nodes, sn)} onPick={c => patch(sn.id, { lc: c })} onReset={() => patch(sn.id, { lc: null })} />}
-              </div>
-            )}
+          </div>
+        )}
+        {tb && !msel.length && !selEdges.length && !readOnly && palOpen && (
+          <div className={`${dock} pal-dock`} onPointerDown={e => e.stopPropagation()}>
+            <ColorRow key={'b' + sn.id} label="Bloco" value={sn.bg || (sn.id === rootId ? effColor(nodes, sn) : null)} onPick={c => patch(sn.id, { bg: c })} onReset={() => patch(sn.id, { bg: null })} />
+            <ColorRow key={'t' + sn.id} label="Texto" value={sn.fg} onPick={c => patch(sn.id, { fg: c })} onReset={() => patch(sn.id, { fg: null })} />
+            {sn.parent && <ColorRow key={'l' + sn.id} label="Linha" value={sn.lc || effColor(nodes, sn)} onPick={c => patch(sn.id, { lc: c })} onReset={() => patch(sn.id, { lc: null })} />}
           </div>
         )}
 
@@ -1065,34 +1090,8 @@ export default function MindMap({ user, current, initialData, initialToolsOpen =
             <div className="guide-h" ref={gH} /><div className="guide-v" ref={gV} /><div className="guide-lbl" ref={gL} />
           </div>
         )}
-        <aside className="rpanel ui" aria-hidden={!panel}>
-          <div className="rpanel-h">Funcionalidades do Miro <small>{features.filter(f => f.checked).length}/{features.length} prontas</small></div>
-          <div className="rpanel-f">
-            <label htmlFor="lvl">Nível de importância</label>
-            <select id="lvl" value={level} onChange={e => { setLevel(e.target.value); try { localStorage.setItem('mm:level', e.target.value); } catch {} }}>
-              <option value="all">Todos os níveis</option>
-              {[10, 9, 8, 7, 6, 5, 4, 3, 2, 1].map(n => <option key={n} value={n}>Nível {n}{n === 10 ? ' (essencial)' : n === 1 ? ' (opcional)' : ''}</option>)}
-            </select>
-          </div>
-          <div className="rpanel-b">
-            {features.filter(f => level === 'all' || f.importancia === Number(level)).map(f => (
-              <label key={f.id} className={`feat${f.checked ? ' done' : ''}`}>
-                <input type="checkbox" checked={f.checked} disabled={!user.master} title={user.master ? undefined : "Somente o master marca como desenvolvida"} onChange={() => toggleFeature(f)} />
-                <span className="feat-t"><span>{f.titulo}</span>
-                  <span className="feat-r"><em title="Nível de importância">{f.importancia}</em>
-                    <button type="button" className={`copy${copied === f.id ? ' ok' : ''}`} title="Copiar explicação para IA"
-                      onClick={e => { e.preventDefault(); e.stopPropagation(); copyFeature(f); }}>
-                      {copied === f.id
-                        ? <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12l5 5L20 7" /></svg>
-                        : <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V6a2 2 0 0 1 2-2h9" /></svg>}
-                    </button></span></span>
-                <span className="feat-d">{f.descricao}</span>
-              </label>
-            ))}
-            {!features.length && <p className="rpanel-empty">Carregando…</p>}
-          </div>
-        </aside>
-        <button className="rtab ui" title={panel ? 'Fechar painel' : 'Abrir painel de funcionalidades'} onClick={() => setPanel(o => { try { localStorage.setItem('mm:panel', o ? '0' : '1'); } catch {} return !o; })}>{panel ? '›' : '‹'}</button>
+        <FeaturesPanel title="Funcionalidades do Miro" url="/api/features" levelKey="mm:level" open={panel} master={user.master}
+          onToggle={() => setPanel(o => { try { localStorage.setItem('mm:panel', o ? '0' : '1'); } catch {} return !o; })} />
         <div className="topbar ui">
           <span className="title">{curName || '—'}</span>
           <span className="seg">
@@ -1200,8 +1199,10 @@ export default function MindMap({ user, current, initialData, initialToolsOpen =
         </div>
       )}
       {ctx && (
-        <div className="ctx ui" style={{ left: Math.min(ctx.x, window.innerWidth - 230), top: Math.min(ctx.y, window.innerHeight - 70) }}
+        <div className="ctx ui" style={{ left: Math.min(ctx.x, window.innerWidth - 230), top: Math.min(ctx.y, window.innerHeight - 140) }}
           onContextMenu={e => e.preventDefault()}>
+          <button disabled={!(msel.length || sel || selEdges.length)} onClick={copySel} title="Copia os blocos e linhas selecionados (Ctrl+C)">Copiar</button>
+          <button disabled={!clipN} onClick={() => pasteSel({ x: ctx.x, y: ctx.y })} title="Cola a cópia aqui, solta: arraste e ligue a outro bloco (Ctrl+V)">Colar aqui{clipN > 0 && <small>{clipN} {clipN === 1 ? 'bloco' : 'blocos'}</small>}</button>
           <button disabled={msel.length < 2} onClick={verticalPattern}
             title={msel.length < 2 ? 'Selecione 2 ou mais blocos (ferramenta Selecionar / Shift+clique)' : 'Repete a menor distância entre os blocos selecionados em todos eles e centraliza em relação ao bloco pai'}>
             Padrão vertical{msel.length > 1 && <small>{msel.length} blocos</small>}
