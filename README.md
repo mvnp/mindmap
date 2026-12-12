@@ -1,6 +1,6 @@
 # Mindmap
 
-Ferramenta de mapas mentais (estilo Miro) organizada por **Projetos**, com mais duas ferramentas na mesma conta: [Roadmap](#roadmap-gerador-de-roteiros) e [Kanban](#kanban-quadros-de-demandas). Next.js (React + rotas de API) com SQLite para guardar os dados.
+Ferramenta de mapas mentais (estilo Miro) organizada por **Projetos**, com mais três ferramentas na mesma conta: [Roadmap](#roadmap-gerador-de-roteiros), [Kanban](#kanban-quadros-de-demandas) e [Área de membros](#área-de-membros-lumen). Next.js (React + rotas de API) com SQLite para guardar os dados.
 
 ## Rodar com Docker (recomendado)
 
@@ -51,7 +51,7 @@ Todas as rotas exigem login, exceto **login, cadastro, recuperar/redefinir senha
 - **Verificação de e-mail e "esqueci a senha":** usam links especiais de uso único (`/verificar?token=…`, `/redefinir-senha?token=…`). Ainda não há envio de e-mail: os links aparecem no log do servidor (`docker logs mindmap`). A conta nasce com `verificado = 0` e **não consegue entrar** até clicar no link de confirmação (que então redireciona para o login). O login oferece "Reenviar e-mail de confirmação".
 - **Sair:** botão na barra lateral.
 - **Master:** coluna `master` (padrão 0). Só o master vê, nas sidebars das três ferramentas, a seção recolhível **Funções admin**, com **Usuários**, **Saldo de IA** e **Banco de dados** (tela cheia, com as tabelas e seus dados; hashes ficam ocultos). Ele também é o único que marca funcionalidades como desenvolvidas.
-- **Usuários (master):** lista, cria, edita, bloqueia e exclui contas e escolhe **quais ferramentas** cada uma acessa (coluna `ferramentas`, padrão todas; o master acessa sempre todas). Senha em branco na edição não muda a senha; trocar a senha ou bloquear encerra as sessões da pessoa. Conta criada pelo master já nasce com o e-mail confirmado. Bloquear (coluna `bloqueado`) impede a entrada e não apaga nada; excluir apaga também os mapas, roadmaps, quadros e anexos da pessoa. O master não pode bloquear, rebaixar nem excluir a própria conta. O acesso é conferido no servidor: as rotas de cada ferramenta estão em `lib/ferramentas.js`.
+- **Usuários (master):** lista, cria, edita, bloqueia e exclui contas e escolhe **quais ferramentas** cada uma acessa (coluna `ferramentas`; padrão: Mindmap, Roadmap e Kanban; o master acessa sempre todas). **Aluno (Área de membros)** abre também a lista dos cursos a liberar, e quem tem só esse acesso entra direto em `/membros`. Senha em branco na edição não muda a senha; trocar a senha ou bloquear encerra as sessões da pessoa. Conta criada pelo master já nasce com o e-mail confirmado. Bloquear (coluna `bloqueado`) impede a entrada e não apaga nada; excluir apaga também os mapas, roadmaps, quadros e anexos da pessoa. O master não pode bloquear, rebaixar nem excluir a própria conta. O acesso é conferido no servidor: as rotas de cada ferramenta estão em `lib/ferramentas.js`.
 
 Criar (ou atualizar) o usuário master, vinculando a ele os projetos que ainda não têm dono:
 
@@ -169,6 +169,22 @@ Terceira ferramenta, em `/kanban` (menu em todas as sidebars), trazida do `siste
 - As mudanças de outras pessoas aparecem ao clicar em **Atualizar** (não há tempo real).
 - Código: `lib/kanban*.js`, `app/api/kanban/`, `components/kanban/`; convites e papéis em `lib/share.js`, comum ao mapa. Tabelas `kanban_*`; arquivos em `uploads/kanban/`.
 
+## Área de membros (LUMEN)
+
+Quarta ferramenta, em `/membros`: cursos e mentorias em vídeo, com visual de streaming, tema escuro (padrão) ou claro.
+
+- **Estrutura:** projeto → curso ou mentoria → categoria → módulo → aula. Cada categoria é uma linha da página, com os cards dos módulos. Capas em 3:4 ou 9:16 (a escolha na categoria vale para os módulos dela); o módulo tem ainda a capa da headline, deitada.
+- **Visualizar | Editar (master):** no modo Editar a mesma página ganha os botões de criar, editar, ordenar, ativar e excluir. Tudo é feito por modais, com microfone em todos os campos de texto e ✦ em título, resumo, descrição, conteúdo e hashtags.
+- **Assistente de IA (master, modo Editar):** o botão **✦ IA** abre um chat, com microfone e anexos, que faz a gestão em massa: cria projetos, cursos, categorias, módulos e aulas numa tacada (até 200 itens por chamada), edita qualquer campo de muitos itens, clona, reordena e muda de lugar, põe capas e anexos vindos do chat e exclui (sempre com confirmação na tela). Recebe a estrutura com o que está vazio em cada item e o formulário que estiver aberto, que também sabe preencher sem salvar. A duração dos vídeos é lida do próprio YouTube. **Desfazer** volta o que foi criado, editado, clonado e organizado no último pedido (exclusões e arquivos não; o histórico fica na memória do servidor e some se ele reiniciar). Usa a chave, o modelo e o prompt do assistente do master.
+- **Clonar:** botão em todos os níveis. Copia o item e tudo o que há dentro (textos, capas, vídeos e anexos, com arquivos próprios), logo depois do original. Não leva matrículas, progresso nem comentários.
+- **Ativo ou inativo:** categoria e módulo inativos ficam cinza, com cadeado. O servidor também recusa aulas, anexos e comentários deles.
+- **Acesso:** o aluno abre só os cursos liberados para ele em **Usuários**; os demais aparecem como vitrine, com o link de compra do curso. O cadastro público não dá acesso.
+- **Endereços:** `/membros/<projeto>/<curso>/<categoria>/<módulo>/<aula>`, gerados do título. Mudar o título não muda o endereço; para isso há um campo no modal.
+- **Vídeo:** YouTube (público ou não listado). Vimeo, Panda Video e Bunny são reconhecidos, mas ainda não aceitos: cada um entra como um adaptador em `components/membros/video.js`. Os controles ficam abaixo da imagem porque as regras do YouTube não permitem nada na frente do player.
+- **80%:** contam segundos diferentes do vídeo (pular ou rever não soma), limitados pelo tempo real a até 2x. Ao chegar a 80% a aula é concluída sozinha; antes disso não dá para marcar. Sair da aba pausa o vídeo e a contagem. Em **Alunos**, o master vê quanto cada um assistiu. Nenhum player embutido impede por completo que alguém simule o tempo com um programa.
+- **Anexos da aula:** texto, Markdown, CSV, PDF, planilhas, documentos e áudio, até 25 MB cada. **Comentários:** dois níveis, com áudio, texto ou PDF; as respostas aparecem no sino.
+- Código: `lib/membros*.js`, `app/api/membros/`, `app/membros/`, `components/membros/`. Tabelas `membros_*`; arquivos em `uploads/membros/`.
+
 ## API
 
 | Método e rota | Função |
@@ -195,6 +211,12 @@ Terceira ferramenta, em `/kanban` (menu em todas as sidebars), trazida do `siste
 | `GET /api/kanban/vinculos[?mapa=id]` · `POST /api/kanban/vinculos` · `DELETE /api/kanban/cards/:id/vinculo` | (Kanban) cards vinculados a um mapa ou aos roadmaps do usuário; enviar (`{ quadro, status, tipo: 'mapa', projeto, no }` ou `{ …, tipo: 'roadmap', item }`); desvincular |
 | `POST /api/kanban/sugerir` | (Kanban, IA) proposta para um campo: `{ campo, valor, contexto, evitar, quadro? }` |
 | `GET/PATCH/DELETE /api/kanban/quadros/:id/share` · `POST …/invites` | (Kanban) visibilidade, papéis e convites |
+| `GET /api/membros` · `GET /api/membros/aulas/:id` · `GET /api/membros/modulos/:id` | (Membros) árvore com o progresso de quem pede; aula e texto do módulo, só com acesso |
+| `POST /api/membros/aulas/:id/progresso` · `POST …/concluir` | (Membros) trecho assistido `{ de, ate, posicao }`; `{ concluida }` |
+| `GET/POST /api/membros/aulas/:id/comentarios` · `DELETE /api/membros/comentarios/:id` · `GET/POST /api/membros/avisos` | (Membros) comentários e sino |
+| `POST /api/membros/itens/:nivel` · `GET/PATCH/DELETE …/:id` · `POST …/:id/mover` · `POST …/:id/clonar` | (Membros, master) cadastro; multipart: `dados` (JSON), `capa`, `headline` e `arquivos` |
+| `GET/POST /api/membros/ia` · `POST /api/membros/ia/desfazer` | (Membros, master) assistente: estado para a IA, ferramentas em lote `{ name, input, run, medidas }` e desfazer `{ run }` |
+| `GET /api/membros/relatorio/:curso` · `POST /api/membros/sugerir` | (Membros, master) quanto cada aluno assistiu; proposta da IA |
 | `GET /api/ai/usage` · `POST /api/ai/run-end` | (IA) consumo de tokens do usuário · aviso de como o prompt terminou |
 
 ## Estrutura

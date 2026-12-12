@@ -1,0 +1,126 @@
+'use client';
+// Moldura da área de membros: barra do topo, tema claro/escuro, modo Visualizar | Editar (só o master) e a rolagem da página.
+import Link from 'next/link';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { createContext, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { permitidas } from '@/lib/ferramentas';
+import { call } from '../api';
+import Assistente from './Assistente';
+import Icone from './Icone';
+import '../roadmap/roadmap.css';
+import './membros.css';
+
+const Ctx = createContext(null);
+export const useMembros = () => useContext(Ctx);
+const cookie = (k, v) => { document.cookie = `${k}=${v}; path=/membros; max-age=31536000; samesite=lax`; };
+export const quando = s => new Date(`${s.replace(' ', 'T')}Z`).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });   // o banco guarda em UTC
+export const iniciais = nome => nome.split(/\s+/).filter(Boolean).slice(0, 2).map(p => p[0].toUpperCase()).join('');
+
+// janelas ficam presas à moldura: dentro de uma seção, ficariam atrás da barra do topo
+export function NaMoldura({ children }) {
+  const { moldura } = useMembros();
+  return moldura ? createPortal(children, moldura) : null;
+}
+
+export default function Shell({ user, fonte, temaInicial, modoInicial, children }) {
+  const [tema, setTemaS] = useState(temaInicial), [editando, setEditandoS] = useState(modoInicial), [moldura, setMoldura] = useState(null), [suporte, setSuporte] = useState('');
+  const setTema = useCallback(t => { cookie('mm_mb_tema', t); setTemaS(t); }, []);
+  const setEditando = useCallback(v => { cookie('mm_mb_modo', v ? 'editar' : 'ver'); setEditandoS(v); }, []);
+  const formulario = useRef(null);   // o modal de cadastro aberto, para a IA ler e preencher: { nivel, id, pai, valores(), aplicar() }
+  const ctx = useMemo(() => ({ user, tema, setTema, editando, setEditando, moldura, setSuporte, formulario }), [user, tema, setTema, editando, setEditando, moldura]);
+  return (
+    <Ctx.Provider value={ctx}>
+      <div ref={setMoldura} className={`mb-app ${fonte}`} data-tema={tema}>
+        <Suspense><Barra /></Suspense>
+        {children}
+        {user.master && <Assistente />}
+        {suporte && !(user.master && editando) && <a className="mb-suporte" href={suporte} target="_blank" rel="noopener noreferrer" title="Falar com o suporte" aria-label="Falar com o suporte"><Icone n="suporte" t={24} /><i /></a>}
+      </div>
+    </Ctx.Provider>
+  );
+}
+
+const LINKS = [['Início', null], ['Em andamento', 'andamento'], ['Novidades', 'novos'], ['Todos os cursos', 'todos']];
+// fecha ao clicar fora, com Esc e ao mudar de página
+function useMenu() {
+  const rota = usePathname(), [aberto, setAberto] = useState(false), ref = useRef(null);
+  useEffect(() => { setAberto(false); }, [rota]);
+  useEffect(() => {
+    if (!aberto) return;
+    const fora = e => { if (!ref.current?.contains(e.target)) setAberto(false); }, esc = e => { if (e.key === 'Escape') setAberto(false); };
+    document.addEventListener('pointerdown', fora); document.addEventListener('keydown', esc);
+    return () => { document.removeEventListener('pointerdown', fora); document.removeEventListener('keydown', esc); };
+  }, [aberto]);
+  return [aberto, setAberto, ref];
+}
+
+function Busca() {
+  const rota = usePathname(), router = useRouter(), atual = useSearchParams().get('q') || '', vale = rota === '/membros' ? atual : '';
+  const [aberta, setAberta] = useState(!!vale), [texto, setTexto] = useState(vale), espera = useRef(0);
+  useEffect(() => { if (!vale) { setTexto(''); setAberta(false); } }, [rota, vale]);   // saiu da busca por um link
+  useEffect(() => () => clearTimeout(espera.current), []);
+  const ir = v => router.replace(v.trim() ? `/membros?q=${encodeURIComponent(v.trim())}` : '/membros');
+  const buscar = v => { setTexto(v); clearTimeout(espera.current); if (v.trim()) espera.current = setTimeout(() => ir(v), 250); };
+  const fechar = () => { clearTimeout(espera.current); setAberta(false); setTexto(''); if (vale) ir(''); };
+  return (
+    <div className={`mb-busca${aberta ? ' on' : ''}`}>
+      <button type="button" className="mb-ic" aria-label="Buscar" aria-expanded={aberta} onClick={() => setAberta(true)}><Icone n="busca" t={20} /></button>
+      {aberta && <><input autoFocus value={texto} placeholder="Cursos, aulas, temas" aria-label="Buscar cursos, módulos e aulas" onChange={e => buscar(e.target.value)} onKeyDown={e => e.key === 'Escape' && fechar()} />
+        <button type="button" className="mb-ic" aria-label="Fechar a busca" onClick={fechar}><Icone n="x" t={16} /></button></>}
+    </div>
+  );
+}
+
+function Barra() {
+  const { user, tema, setTema, editando, setEditando } = useMembros();
+  const rota = usePathname(), q = useSearchParams(), [menu, setMenu, menuRef] = useMenu();
+  const sair = async () => { try { await fetch('/api/auth/logout', { method: 'POST' }); } catch {} window.location.href = '/login'; };
+  const links = onde => LINKS.map(([t, f]) => <Link key={t} className={onde} href={f ? `/membros?filtro=${f}` : '/membros'} aria-current={rota === '/membros' && !q.get('q') && q.get('filtro') === f ? 'page' : undefined} onClick={() => setMenu(false)}>{t}</Link>);
+  return (
+    <header className="mb-nav">
+      <div className="mb-nav-e">
+        <Link href="/membros" className="mb-logo">LUMEN</Link>
+        <nav aria-label="Área de membros">{links()}</nav>
+      </div>
+      <div className="mb-nav-d">
+        {user.master && <div className="mb-modo" role="group" aria-label="Modo da área de membros">
+          <button type="button" aria-pressed={!editando} onClick={() => setEditando(false)}>Visualizar</button><button type="button" aria-pressed={editando} onClick={() => setEditando(true)}>Editar</button>
+        </div>}
+        <Busca /><Sino />
+        <div className="mb-menu" ref={menuRef}>
+          <button type="button" className="mb-conta" aria-expanded={menu} aria-label="Minha conta" onClick={() => setMenu(!menu)}><span className="mb-avatar">{iniciais(user.nome)}</span><Icone n="baixo" t={16} className={menu ? 'vira' : ''} /></button>
+          {menu && <div className="mb-drop">
+            <div className="mb-drop-h"><span className="mb-avatar">{iniciais(user.nome)}</span><div><strong>{`${user.nome} ${user.sobrenome}`.trim()}</strong><small title={user.email}>{user.email}</small></div></div>
+            {links('mb-so-cel')}
+            <Link href="/membros/perfil"><Icone n="pessoa" t={16} /> Meu perfil</Link>
+            <button type="button" onClick={() => setTema(tema === 'claro' ? 'escuro' : 'claro')}><Icone n={tema === 'claro' ? 'lua' : 'sol'} t={16} /> {tema === 'claro' ? 'Tema escuro' : 'Tema claro'}</button>
+            {permitidas(user).filter(f => f.id !== 'membros').map(f => <a key={f.id} href={f.href}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={f.d} /></svg> Abrir o {f.nome}</a>)}
+            <button type="button" onClick={sair}><Icone n="sair" t={16} /> Sair da conta</button>
+          </div>}
+        </div>
+      </div>
+    </header>
+  );
+}
+
+function Sino() {
+  const { user } = useMembros(), rota = usePathname();
+  const [lista, setLista] = useState(null), [aberto, setAberto, ref] = useMenu(), novos = (lista || []).filter(a => a.novo).length;
+  useEffect(() => { let off = false; call('/api/membros/avisos').then(l => !off && setLista(l), () => {}); return () => { off = true; }; }, [rota]);
+  const alternar = () => {
+    if (!aberto && novos) call('/api/membros/avisos', 'POST', { ate: lista[0].id }).catch(() => {});
+    if (aberto) setLista(l => l?.map(a => ({ ...a, novo: false })));   // o destaque dura enquanto o painel está aberto
+    setAberto(!aberto);
+  };
+  return (
+    <div className="mb-menu" ref={ref}>
+      <button type="button" className="mb-ic" aria-expanded={aberto} aria-label={novos ? `Notificações: ${novos} novas` : 'Notificações'} onClick={alternar}><Icone n="sino" t={20} />{novos > 0 && <i className="mb-ponto" />}</button>
+      {aberto && <div className="mb-drop mb-avisos">
+        <b>Notificações</b>
+        {!lista?.length && <p>{user.master ? 'Os comentários dos alunos aparecem aqui.' : 'As respostas aos seus comentários aparecem aqui.'}</p>}
+        {lista?.map(a => <Link key={a.id} href={a.url} className={a.novo ? 'novo' : ''}><span><b>{a.nome}</b> {a.resposta ? 'respondeu' : 'comentou'} em {a.aula}</span>{a.texto && <em>{a.texto}</em>}<small>{quando(a.created_at)}</small></Link>)}
+      </div>}
+    </div>
+  );
+}
