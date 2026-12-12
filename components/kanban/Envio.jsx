@@ -9,10 +9,10 @@ export const KanbanIcone = ({ size = 14 }) => <svg width={size} height={size} vi
 const cardHref = l => `/kanban?q=${l.quadro.uuid}&card=${l.card_id}`;
 const ultimo = { ler: () => { try { return Number(localStorage.getItem('mm:kb:envio')) || 0; } catch { return 0; } }, gravar: id => { try { localStorage.setItem('mm:kb:envio', id); } catch {} } };
 
-// vínculos por origem: { [node_id ou item_id]: [vínculo] }. Relê ao voltar para a aba: a etapa pode ter mudado no Kanban
-export function useVinculos(chave, query = '') {
+// vínculos por origem: { [node_id ou item_id]: [vínculo] }. ativo = a pessoa tem acesso ao Kanban. Relê ao voltar para a aba: a etapa pode ter mudado no Kanban
+export function useVinculos(chave, query = '', ativo = true) {
   const [mapa, setMapa] = useState({});
-  const reler = useCallback(() => call(`/api/kanban/vinculos${query}`).then(l => setMapa(Object.groupBy(l, x => x[chave])), () => {}), [chave, query]);
+  const reler = useCallback(() => ativo && call(`/api/kanban/vinculos${query}`).then(l => setMapa(Object.groupBy(l, x => x[chave])), () => {}), [chave, query, ativo]);
   useEffect(() => {
     setMapa({}); reler();
     const volta = () => { if (document.visibilityState === 'visible') reler(); };

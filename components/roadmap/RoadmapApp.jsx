@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { clean, isEmptyHtml } from '@/lib/rich';
 import AiAssistant from '../AiAssistant';
+import { pode } from '@/lib/ferramentas';
 import DbViewer from '../DbViewer';
 import FeaturesPanel from '../FeaturesPanel';
 import ToolSide from '../ToolSide';
@@ -45,7 +46,7 @@ export default function RoadmapApp({ user, initial, initialItem, initialProject,
   const [chat, setChat] = useState({ open: false, wide: false });
   const [pendente, setPendente] = useState(null);          // pedido a enviar quando o roadmap recém-criado estiver na tela
   const projeto = data.projetos.find(p => p.id === pid) || null;
-  const [vinculos, relerVinculos] = useVinculos('item_id');   // cards do Kanban ligados a cada roadmap
+  const [vinculos, relerVinculos] = useVinculos('item_id', '', pode(user, 'kanban'));   // cards do Kanban ligados a cada roadmap
 
   // referências para o que roda fora da renderização (salvamento automático e ferramentas da IA)
   const dataRef = useRef(data), itemRef = useRef(item), pidRef = useRef(pid), modoRef = useRef(modo);
@@ -261,7 +262,7 @@ export default function RoadmapApp({ user, initial, initialItem, initialProject,
           {modo === 'ver' && <button className="rm-btn" title="Abre a impressão do navegador: escolha “Salvar como PDF”" onClick={pdf}>Exportar PDF</button>}
           <button className="rm-btn red" disabled={busy} onClick={() => ask(vazio ? GERAR : MELHORAR)}>✦ {vazio ? 'Gerar roteiro' : 'Melhorar'}</button>
           <button className="rm-btn" disabled={busy || vazio} onClick={() => ask(AVALIAR)}>✦ Avaliar</button>
-          <button className="rm-btn rm-kb" disabled={busy} title={vinculos[item.id] ? 'Ver o card vinculado ou enviar para outro quadro' : 'Cria um card do Kanban vinculado a este roadmap'} onClick={() => setDlg({ k: 'kanban' })}>{vinculos[item.id] ? <SeloKanban links={vinculos[item.id]} comNome /> : 'Enviar para o Kanban'}</button>
+          {pode(user, 'kanban') && <button className="rm-btn rm-kb" disabled={busy} title={vinculos[item.id] ? 'Ver o card vinculado ou enviar para outro quadro' : 'Cria um card do Kanban vinculado a este roadmap'} onClick={() => setDlg({ k: 'kanban' })}>{vinculos[item.id] ? <SeloKanban links={vinculos[item.id]} comNome /> : 'Enviar para o Kanban'}</button>}
           <button className="rm-btn" disabled={busy} title="Excluir este roadmap" aria-label="Excluir este roadmap" onClick={() => setDlg({ k: 'del', item })}>🗑</button>
         </div>
       </header>

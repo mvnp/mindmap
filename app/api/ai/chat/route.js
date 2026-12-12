@@ -1,4 +1,4 @@
-import { withAuth, fail } from '@/lib/auth';
+import { withAuth, fail, exigeFerramenta } from '@/lib/auth';
 import { clientFor, friendlyError, aiRateLimit, recordUsage } from '@/lib/ai';
 import { TOOLS, systemPrompt } from '@/lib/ai-tools';
 import { DB_TOOLS, dbSystemPrompt } from '@/lib/ai-db';
@@ -20,6 +20,7 @@ export const POST = withAuth(async (req, _ctx, user) => {
     const { messages, run, scope } = JSON.parse(raw);
     const dbScope = scope === 'db';   // chat do banco de dados: só o master
     if (dbScope && !user.master) return Response.json({ error: 'acesso restrito ao master' }, { status: 403 });
+    if (!dbScope) exigeFerramenta(user, scope === 'roadmap' ? 'roadmap' : 'mindmap');
     if (!Array.isArray(messages) || !messages.length || messages.length > MAX_MESSAGES
       || !messages.every(m => m && (m.role === 'user' || m.role === 'assistant') && (typeof m.content === 'string' || Array.isArray(m.content)))) {
       return Response.json({ error: 'mensagens inválidas' }, { status: 400 });

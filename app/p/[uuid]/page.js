@@ -2,6 +2,8 @@ import { cookies } from 'next/headers';
 import { redirect, notFound } from 'next/navigation';
 import Link from 'next/link';
 import MindMap from '@/components/MindMap';
+import SemFerramenta from '@/components/SemFerramenta';
+import { pode } from '@/lib/ferramentas';
 import { userFromToken, COOKIE } from '@/lib/auth';
 import { getProjectByUuid, projectRole, getProject } from '@/lib/db';
 
@@ -14,6 +16,7 @@ export default async function ProjectPage({ params }) {
   const jar = await cookies();
   const user = userFromToken(jar.get(COOKIE)?.value);
   if (!user) redirect(`/login?next=${encodeURIComponent(`/p/${uuid}`)}`);
+  if (!pode(user, 'mindmap')) return <SemFerramenta user={user} nome="Mindmap" />;
 
   const proj = getProjectByUuid(uuid);
   const papel = proj ? projectRole(user.id, proj.id) : null;
