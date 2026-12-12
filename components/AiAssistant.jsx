@@ -7,6 +7,7 @@ import { VoiceField } from './Voice';
 const MAX_DOCS = 5, MAX_DOC_BYTES = 200 * 1024, MAX_DOCS_TOTAL = 400 * 1024;
 const MAX_BLOCK_FILE = 25 * 1024 * 1024, MAX_IMAGES = 3;
 const MEDIA = /\.(pdf|mp3|wav|ogg|oga|m4a|aac|flac|opus|weba|png|jpe?g|gif|webp|avif|bmp)$/i;   // binários que um bloco aceita
+const OFFICE = /\.(xlsx|xls|ods|docx|doc|odt|rtf)$/i;   // a área de membros também aceita estes, como anexo de aula
 const kb = n => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${(n / 1024).toFixed(1)} KB`);
 // o nome identifica o anexo para a IA, então não pode repetir (toda imagem colada chega como "image.png")
 function uniqueName(name, taken) {
@@ -134,14 +135,43 @@ Chamadas: ${u.calls} · ações: ${u.tool_calls} · cache lido: ${fmt(u.cache_re
 const ChatBox = ({ voice, onChange, ...p }) => (voice ? <VoiceField multiline onChange={onChange} {...p} /> : <textarea onChange={e => onChange(e.target.value)} {...p} />);
 
 /* ---------- chat ---------- */
-// scope: 'map' (mapa) | 'db' (banco, master) | 'roadmap' (gerador de roteiros, em vermelho: chave, modelo e prompt vêm do projeto)
+const TEXTOS = {
+  map: {
+    nome: 'Assistente IA', caixa: 'Peça algo ao mapa… (Enter envia · Shift+Enter quebra linha · cole imagens)', soArquivos: 'Monte o mapa mental a partir do conteúdo dos arquivos anexados.', destino: 'colocado em um bloco', desfeitos: 'bloco', desfazer: 'Desfazer conteúdo',
+    dicaDesfazer: 'Restaura título, descrição, palavras-chave, texto e arquivos que a IA alterou neste pedido (os blocos do mapa se desfazem com Ctrl+Z)',
+    avisoDesfeito: '(O usuário desfez as alterações de conteúdo do pedido anterior: título, descrição, palavras-chave, texto e arquivos voltaram ao que eram.)',
+    ola: <p><b>Peça e eu monto o mapa na sua frente.</b> Eu vejo o mapa, a seleção e (se ativado) o print da tela, e também escrevo o conteúdo dos blocos e cuido dos arquivos.</p>,
+    ideias: ['Monte um mapa mental sobre planejamento de marketing para uma clínica', 'Expanda o bloco selecionado em 5 subtópicos', 'Escreva o conteúdo do bloco selecionado, com título, descrição e palavras-chave', 'Organize o mapa e enquadre tudo na tela'],
+  },
+  db: {
+    nome: 'Assistente do banco', caixa: 'Passe uma missão ao banco… (Enter envia · Shift+Enter quebra linha)', soArquivos: 'Use o conteúdo dos arquivos anexados para executar a missão.',
+    ola: <p><b>Passe a missão e eu executo no banco, na sua frente.</b> Eu conheço todas as tabelas e colunas, abro a tabela e destaco as linhas. Cada missão pode ser desfeita.</p>,
+    ideias: ['Crie 5 usuários não master', 'Quantos projetos cada usuário tem?', 'Mostre os convites pendentes'],
+  },
+  roadmap: {
+    nome: 'IA do Roadmap', botao: 'IA Roadmap', caixa: 'Peça algo ao roteiro… (Enter envia · Shift+Enter quebra linha)', soArquivos: 'Use os arquivos anexados no roteiro.', destino: 'anexado ao roadmap', desfeitos: 'roadmap', desfazer: 'Desfazer',
+    dicaDesfazer: 'Volta os textos e as notas que a IA alterou neste pedido (arquivos, links e diretivas não)',
+    avisoDesfeito: '(O usuário desfez as suas alterações do pedido anterior: os campos, o texto e as notas voltaram ao que eram.)',
+    ola: <p><b>Diga o que você quer e eu opero o roteiro na sua frente.</b> Eu crio, avalio em cada diretiva, proponho e altero qualquer parte. Você pode digitar ou falar.</p>,
+    ideias: ['Crie um roteiro de 60 segundos para Reels sobre…', 'Crie um roteiro para uma aula no YouTube', 'Proponha 3 ganchos diferentes para este roteiro', 'Avalie este roteiro em todas as diretivas', 'Melhore o que está com a nota mais baixa'],
+  },
+  membros: {
+    nome: 'Assistente de cursos', caixa: 'Peça em massa: crie, edite, clone… (Enter envia · Shift+Enter quebra linha)', soArquivos: 'Monte a estrutura do curso a partir dos arquivos anexados.', destino: 'anexado a uma aula', desfazer: 'Desfazer',
+    dicaDesfazer: 'Volta o que a IA criou, editou, clonou e organizou neste pedido (exclusões e arquivos não)',
+    avisoDesfeito: '(O usuário desfez as suas alterações do pedido anterior: o que foi criado saiu e o que foi editado voltou ao que era.)',
+    ola: <p><b>Diga o que você quer e eu faço em massa.</b> Eu crio projetos, cursos, categorias, módulos e aulas de uma vez, e também edito, clono, organizo e excluo. Você pode digitar ou falar.</p>,
+    ideias: ['Crie um curso completo sobre… com 4 categorias, 3 módulos em cada e 5 aulas por módulo', 'Preencha os resumos, as descrições e as hashtags que faltam neste curso', 'Crie uma aula para cada um destes vídeos do YouTube:', 'Clone este curso e adapte os textos para…', 'Deixe inativos todos os módulos sem aulas'],
+  },
+};
+// scope: 'map' (mapa) | 'db' (banco, master) | 'membros' (gestão dos cursos, master) | 'roadmap' (gerador de roteiros, em vermelho: chave, modelo e prompt vêm do projeto)
 // roadmap: { projeto: id, vendo: { tipo, nome } (o que está aberto e vai junto do pedido), temChave, onSetup(), onBusy(bool), sendRef } · sendRef.current(texto) envia um pedido pelos botões da tela
 // api: ref para { readOnly, context(), screenshot(full), exec(name,input,rt), begin(), end(), reset() } (fornecido pelo MindMap)
-export default function AiAssistant({ api, storageKey, panelOpen, onExpandedChange, scope = 'map', roadmap = null }) {
+export default function AiAssistant({ api, storageKey, panelOpen, onExpandedChange, scope = 'map', roadmap = null, onBusy }) {
   const isDb = scope === 'db';                       // chat do banco de dados (master): mesmas regras, ferramentas e tela diferentes
   const isRm = scope === 'roadmap';
-  const K = isDb ? 'mm:ai:db:' : isRm ? 'mm:ai:rm:' : 'mm:ai:';
-  const theme = isRm ? ' rm' : '';
+  const isMb = scope === 'membros', isMap = scope === 'map', txt = TEXTOS[scope];
+  const K = isMb ? 'mm:ai:mb:' : isDb ? 'mm:ai:db:' : isRm ? 'mm:ai:rm:' : 'mm:ai:';
+  const theme = isRm ? ' rm' : isMb ? ' mb' : '';
   const [undoable, setUndoable] = useState(false);   // o pedido atual alterou o banco (ou o conteúdo de blocos) e ainda pode ser desfeito
   const [open, setOpen] = useState(false);           // aberto/fechado fica no sessionStorage: sobrevive ao recarregar, por aba
   const [loaded, setLoaded] = useState(false);       // só grava depois de ler: senão os valores iniciais apagam o que estava guardado
@@ -220,12 +250,13 @@ export default function AiAssistant({ api, storageKey, panelOpen, onExpandedChan
   const send = async (text, resume = false) => {
     if (status !== 'idle' || !api.current || api.current.readOnly) return;
     if (!settings?.temChave) { setSetup(true); return; }
-    const t = text.trim() || (!resume && docs.length ? (isRm ? 'Use os arquivos anexados no roteiro.' : isDb ? 'Use o conteúdo dos arquivos anexados para executar a missão.' : 'Monte o mapa mental a partir do conteúdo dos arquivos anexados.') : '');
+    const t = text.trim() || (!resume && docs.length ? txt.soArquivos : '');
     if (!t && !resume) return;
 
+    if (isMb) setStatus('running');
     // conteúdo da mensagem: print da tela + anexos + estado do mapa + o pedido
     const blocks = []; let shotUrl = null;
-    if (autoShot && !isDb && !isRm) { try { const s = api.current.screenshot(false); blocks.push(imgBlock(s)); shotUrl = s.url; } catch (e) { console.error(e); } }
+    if (autoShot && isMap) { try { const s = api.current.screenshot(false); blocks.push(imgBlock(s)); shotUrl = s.url; } catch (e) { console.error(e); } }
     for (const a of resume ? [] : atts) blocks.push({ type: 'text', text: `Imagem anexada: "${a.name}"` }, imgBlock(a));
     for (const d of resume ? [] : docs) blocks.push({ type: 'text', text: `<arquivo nome="${d.name}">\n${d.text}\n</arquivo>` });
     const pending = resume ? [] : [...atts, ...docs, ...bins];
@@ -233,7 +264,8 @@ export default function AiAssistant({ api, storageKey, panelOpen, onExpandedChan
       for (const a of pending) attached.current.set(a.name, a.file);
       blocks.push({ type: 'text', text: `<anexos_do_chat>\n${pending.map(a => `- "${a.name}" (${kb(a.file.size)})`).join('\n')}\n</anexos_do_chat>` });
     }
-    blocks.push({ type: 'text', text: isDb || isRm ? `<estado_da_tela>\n${api.current.context()}\n</estado_da_tela>` : `<estado_do_mapa>\n${api.current.context()}\n</estado_do_mapa>` });
+    let tela; try { tela = isMb ? await api.current.context() : api.current.context(); } catch (e) { setStatus('idle'); return push({ k: 'err', t: e.message }); }   // na área de membros, o estado vem do servidor
+    blocks.push({ type: 'text', text: isMap ? `<estado_do_mapa>\n${tela}\n</estado_do_mapa>` : `<estado_da_tela>\n${tela}\n</estado_da_tela>` });
     blocks.push({ type: 'text', text: resume
       ? `Continue de onde parou. O trabalho foi interrompido antes de terminar. Ações já executadas desde o meu pedido: ${acts.current.length ? acts.current.join(' | ') : 'nenhuma'}. ${isDb ? 'Confira o estado atual do banco (consultar).' : 'O estado atual está acima;'} Complete o que faltava do pedido original, sem refazer o que já existe.`
       : t });
@@ -252,7 +284,7 @@ export default function AiAssistant({ api, storageKey, panelOpen, onExpandedChan
 
     const rt = { run: runRef.current.id, gate, attachments: attached.current, speed: () => SPEEDS.find(s => s.id === speedRef.current).m };
     const res = await runAgent({
-      scope: isDb || isRm ? scope : undefined,
+      scope: isMap ? undefined : scope,
       messages: messages.current, signal: ac.signal, gate, run: { id: runRef.current.id, project: storageKey.replace(/^mm:ai:/, ''), prompt: runRef.current.prompt, roadmap: roadmap?.projeto },
       exec: (name, inp) => api.current.exec(name, inp, rt),
       onText: appendAi, onTextReset: closeAi, onThinking: setThinking,
@@ -277,8 +309,8 @@ export default function AiAssistant({ api, storageKey, panelOpen, onExpandedChan
       if (errors.length) push({ k: 'err', t: `Não consegui desfazer tudo: ${errors.join('; ')}` });
       else if (!cancelled) setUndoable(false);
       if (restored) {
-        push({ k: 'note', t: `↶ Conteúdo restaurado em ${restored} ${isRm ? 'roadmap' : 'bloco'}(s).` });
-        messages.current.push({ role: 'user', content: [{ type: 'text', text: isRm ? '(O usuário desfez as suas alterações do pedido anterior: os campos, o texto e as notas voltaram ao que eram.)' : '(O usuário desfez as alterações de conteúdo do pedido anterior: título, descrição, palavras-chave, texto e arquivos voltaram ao que eram.)' }] });
+        push({ k: 'note', t: `↶ Conteúdo restaurado em ${restored} ${isMb ? 'itens' : `${txt.desfeitos}(s)`}.` });
+        messages.current.push({ role: 'user', content: [{ type: 'text', text: txt.avisoDesfeito }] });
       }
     } catch { push({ k: 'err', t: 'Falha ao desfazer o conteúdo' }); }
     setStatus('idle');
@@ -315,7 +347,7 @@ export default function AiAssistant({ api, storageKey, panelOpen, onExpandedChan
         try { img = await fileToImage(f); } catch {}
         if (img) { images++; const a = { ...img, name: uniqueName(f.name, taken), file: f }; setAtts(x => [...x, a]); continue; }
       }
-      if (!isDb && MEDIA.test(f.name)) { if (f.size) keep(f); else msgs.push(`“${f.name}” está vazio.`); continue; }
+      if (!isDb && (MEDIA.test(f.name) || (isMb && OFFICE.test(f.name)))) { if (f.size) keep(f); else msgs.push(`“${f.name}” está vazio.`); continue; }
       if (isDb && f.type.startsWith('image/')) continue;
       const tooBig = f.size > MAX_DOC_BYTES || total + f.size > MAX_DOCS_TOTAL || room <= 0;
       if (isDb && room <= 0) { msgs.push(`Máximo de ${MAX_DOCS} arquivos de texto por mensagem.`); break; }
@@ -327,7 +359,7 @@ export default function AiAssistant({ api, storageKey, panelOpen, onExpandedChan
         msgs.push(isDb ? `“${f.name}” não parece um arquivo de texto.` : `“${f.name}”: tipo não aceito (textos, imagens, PDFs ou áudios).`); continue;
       }
       if (!text.trim()) { msgs.push(`“${f.name}” está vazio.`); continue; }
-      if (tooBig) { keep(f); msgs.push(`“${f.name}” é grande demais para a IA ler, mas pode ser ${isRm ? 'anexado ao roadmap' : 'colocado em um bloco'}.`); continue; }
+      if (tooBig) { keep(f); msgs.push(`“${f.name}” é grande demais para a IA ler, mas pode ser ${txt.destino}.`); continue; }
       room--; total += f.size;
       const d = { name: uniqueName(f.name, taken), text, size: f.size, file: f };
       setDocs(x => [...x, d]);
@@ -341,8 +373,8 @@ export default function AiAssistant({ api, storageKey, panelOpen, onExpandedChan
   const onDrop = e => { const files = [...(e.dataTransfer?.files || [])]; if (files.length) { e.preventDefault(); addFiles(files); } };
 
   const running = status !== 'idle';
-  const onBusy = roadmap?.onBusy, sendRef = roadmap?.sendRef;
-  useEffect(() => { onBusy?.(running); }, [running, onBusy]);
+  const avisar = onBusy || roadmap?.onBusy, sendRef = roadmap?.sendRef;
+  useEffect(() => { avisar?.(running); }, [running, avisar]);
   useEffect(() => { if (sendRef) sendRef.current = t => { setOpen(true); send(t); }; });
 
   if (api.current?.readOnly) return null;
@@ -353,7 +385,7 @@ export default function AiAssistant({ api, storageKey, panelOpen, onExpandedChan
       {running && <button className="ai-b stop" title="Para tudo e cancela a resposta em andamento (o que já foi feito fica)" onClick={stop}>■ Parar</button>}
       {!running && undoable && (isDb
         ? <button className="ai-b" title="Reverte tudo o que a IA alterou no banco neste pedido" onClick={undoMission}>↶ Desfazer missão</button>
-        : <button className="ai-b" title={isRm ? 'Volta os textos e as notas que a IA alterou neste pedido (arquivos, links e diretivas não)' : 'Restaura título, descrição, palavras-chave, texto e arquivos que a IA alterou neste pedido (os blocos do mapa se desfazem com Ctrl+Z)'} onClick={undoContent}>↶ {isRm ? 'Desfazer' : 'Desfazer conteúdo'}</button>)}
+        : <button className="ai-b" title={txt.dicaDesfazer} onClick={undoContent}>↶ {txt.desfazer}</button>)}
       {!running && interrupted && <button className="ai-b go" title="Continua o trabalho de onde parou" onClick={() => send('', true)}>▶ Retomar</button>}
     </>
   );
@@ -365,13 +397,13 @@ export default function AiAssistant({ api, storageKey, panelOpen, onExpandedChan
             <button className="ai-pill-open" title="Abrir o chat" onClick={() => setOpen(true)}><span className={`ai-dot ${status}`} />{status === 'paused' ? 'IA pausada' : thinking ? 'IA pensando…' : 'IA trabalhando…'}</button>
             {controls}
           </div>
-        : <button className={`ai-fab ui${theme}${panelOpen ? ' po' : ''}`} title="Assistente de IA" onClick={() => setOpen(true)}>✦ {isRm ? 'IA Roadmap' : 'IA'}{interrupted && <span className="ai-badge">!</span>}</button>)}
+        : <button className={`ai-fab ui${theme}${panelOpen ? ' po' : ''}`} title="Assistente de IA" onClick={() => setOpen(true)}>✦ {txt.botao || 'IA'}{interrupted && <span className="ai-badge">!</span>}</button>)}
 
       {open && (
         <section className={`ai-dock ui${theme}${panelOpen ? ' po' : ''}${wide ? ' wide' : ''}`} onPointerDown={e => e.stopPropagation()} onDragOver={e => e.preventDefault()} onDrop={onDrop}>
           <header className="ai-head">
             <span className={`ai-dot ${status}`} />
-            <b style={{ whiteSpace: 'nowrap' }}>{isDb ? 'Assistente do banco' : isRm ? 'IA do Roadmap' : 'Assistente IA'}</b>
+            <b style={{ whiteSpace: 'nowrap' }}>{txt.nome}</b>
             <span className="ai-sp" />
             <button className="ai-ic" title={wide ? 'Recolher o chat' : 'Expandir o chat (+50% para a esquerda, +25% para cima)'} onClick={toggleWide}>
               <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
@@ -386,13 +418,9 @@ export default function AiAssistant({ api, storageKey, panelOpen, onExpandedChan
           <div className="ai-log">
             {!log.length && (
               <div className="ai-empty">
-                {isRm
-                  ? <p><b>Diga o que você quer e eu opero o roteiro na sua frente.</b> Eu crio, avalio em cada diretiva, proponho e altero qualquer parte. Você pode digitar ou falar.</p>
-                  : isDb
-                  ? <p><b>Passe a missão e eu executo no banco, na sua frente.</b> Eu conheço todas as tabelas e colunas, abro a tabela e destaco as linhas. Cada missão pode ser desfeita.</p>
-                  : <p><b>Peça e eu monto o mapa na sua frente.</b> Eu vejo o mapa, a seleção e (se ativado) o print da tela, e também escrevo o conteúdo dos blocos e cuido dos arquivos.</p>}
+                {txt.ola}
                 {!settings?.temChave && settings && <button className="ai-cta" onClick={() => setSetup(true)}>⚙ Cadastrar chave da API</button>}
-                {(isRm ? ['Crie um roteiro de 60 segundos para Reels sobre…', 'Crie um roteiro para uma aula no YouTube', 'Proponha 3 ganchos diferentes para este roteiro', 'Avalie este roteiro em todas as diretivas', 'Melhore o que está com a nota mais baixa'] : isDb ? ['Crie 5 usuários não master', 'Quantos projetos cada usuário tem?', 'Mostre os convites pendentes'] : ['Monte um mapa mental sobre planejamento de marketing para uma clínica', 'Expanda o bloco selecionado em 5 subtópicos', 'Escreva o conteúdo do bloco selecionado, com título, descrição e palavras-chave', 'Organize o mapa e enquadre tudo na tela']).map(s => (
+                {txt.ideias.map(s => (
                   <button key={s} className="ai-chip" onClick={() => setInput(s)}>{s}</button>
                 ))}
               </div>
@@ -404,7 +432,7 @@ export default function AiAssistant({ api, storageKey, panelOpen, onExpandedChan
                 {m.t}
               </div>
             ))}
-            {thinking && <div className="ai-m note">pensando…</div>}
+            {(thinking || (isMb && status === 'running' && !log.at(-1)?.live)) && <div className="ai-m note">{thinking ? 'pensando…' : 'trabalhando…'}</div>}
             <div ref={logEnd} />
           </div>
 
@@ -413,10 +441,10 @@ export default function AiAssistant({ api, storageKey, panelOpen, onExpandedChan
             <div className="ai-ctl">
               {controls}
               <span className="ai-sp" />
-              {!isRm && <select className="ai-speed" title="Velocidade da animação do cursor" value={speed} onChange={e => setSpeed(e.target.value)}>
+              {!isRm && !isMb && <select className="ai-speed" title="Velocidade da animação do cursor" value={speed} onChange={e => setSpeed(e.target.value)}>
                 {SPEEDS.map(s => <option key={s.id} value={s.id}>{s.nome}</option>)}
               </select>}
-              {!isDb && !isRm && <button className={`ai-ic${autoShot ? ' on' : ''}`} title={autoShot ? 'A IA recebe um print da tela a cada mensagem (clique para desligar)' : 'Enviar print da tela com cada mensagem (desligado)'} onClick={() => setAutoShot(v => !v)}>👁</button>}
+              {isMap && <button className={`ai-ic${autoShot ? ' on' : ''}`} title={autoShot ? 'A IA recebe um print da tela a cada mensagem (clique para desligar)' : 'Enviar print da tela com cada mensagem (desligado)'} onClick={() => setAutoShot(v => !v)}>👁</button>}
               <button className="ai-ic" title={isDb ? 'Anexar imagem ou arquivo de texto (qualquer extensão) — também dá para colar ou soltar aqui' : 'Anexar textos, imagens, PDFs ou áudios — também dá para colar ou soltar aqui'} disabled={running} onClick={() => fileIn.current?.click()}>📎</button>
               <input ref={fileIn} type="file" multiple hidden onChange={e => { addFiles([...e.target.files]); e.target.value = ''; }} />
             </div>
@@ -425,7 +453,7 @@ export default function AiAssistant({ api, storageKey, panelOpen, onExpandedChan
             {attMsg && <div className="ai-attmsg">{attMsg}</div>}
             {atts.length > 0 && <div className="ai-atts">{atts.map((a, i) => <span key={i}><img src={a.url} alt="" /><button title="Remover" onClick={() => setAtts(x => x.filter((_, j) => j !== i))}>×</button></span>)}</div>}
             <div className="ai-inrow">
-              <ChatBox voice={isRm} rows={2} value={input} placeholder={running ? 'Trabalhando… use ■ Parar para interromper' : isRm ? 'Peça algo ao roteiro… (Enter envia · Shift+Enter quebra linha)' : (isDb ? 'Passe uma missão ao banco… (Enter envia · Shift+Enter quebra linha)' : 'Peça algo ao mapa… (Enter envia · Shift+Enter quebra linha · cole imagens)')}
+              <ChatBox voice={isRm || isMb} rows={2} value={input} placeholder={running ? 'Trabalhando… use ■ Parar para interromper' : txt.caixa}
                 onChange={setInput} onPaste={onPaste} disabled={running}
                 onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(input); } e.stopPropagation(); }} />
               <div className="ai-side">
