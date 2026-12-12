@@ -90,17 +90,17 @@ const Conta = ({ n, max }) => <small className={n >= max ? 'rm-cheio' : undefine
 export function ProjectModal({ projeto, opcoes, categorias, temChaveUsuario, podeModelo, call, onChanged, onSaved, onClose }) {
   const [f, setF] = useState({
     nome: projeto?.nome || '', descricao: projeto?.descricao || '', categoria_id: projeto?.categoria_id ?? null,
-    model: projeto?.model || 'claude-sonnet-5-5', effort: projeto?.effort || 'medium', prompt: projeto?.prompt || '', design_prompt: projeto?.design_prompt || '',
+    model: projeto?.model || opcoes.modelo, effort: projeto?.effort || opcoes.effort, prompt: projeto?.prompt || '', design_prompt: projeto?.design_prompt || '',
   });
   const [apiKey, setApiKey] = useState(''), [busy, setBusy] = useState(false), [msg, setMsg] = useState(null);
   const [cur, setCur] = useState(projeto);   // depois de "Salvar e testar" num projeto novo, continua editando o que foi criado
   const set = k => v => setF(x => ({ ...x, [k]: v }));
-  // modelo e raciocínio: só o master ou quem tem chave própria, no assistente ou neste projeto (a digitada agora já vale)
-  const livre = podeModelo || !!cur?.temChavePropria || !!apiKey.trim();
+  // modelo e raciocínio: só o master ou quem usa chave própria (o servidor diz; a digitada agora já destrava, e ele confere ao salvar)
+  const salvo = cur ? cur.podeModelo : podeModelo, livre = salvo || !!apiKey.trim();
   const save = async extra => {
-    const novo = !cur, { model, effort, ...resto } = f, escolha = (extra?.removerChave ? podeModelo : livre) && { model, effort };
+    const novo = !cur, { model, effort, ...resto } = f, escolha = livre && !extra?.removerChave && { model, effort };
     const p = await call(novo ? '/api/roadmap/projetos' : `/api/roadmap/projetos/${cur.id}`, novo ? 'POST' : 'PATCH', { ...resto, ...escolha, categoria_id: categorias.some(c => c.id === f.categoria_id) ? f.categoria_id : null, apiKey, ...extra });
-    setCur(p); setApiKey(''); await onChanged(); onSaved(p, novo);
+    setCur(p); setF(x => ({ ...x, model: p.model, effort: p.effort })); setApiKey(''); await onChanged(); onSaved(p, novo);
     return p;
   };
   const run = async fn => { setBusy(true); setMsg(null); try { await fn(); } catch (e) { setMsg({ t: e.message }); } setBusy(false); };
@@ -126,10 +126,10 @@ export function ProjectModal({ projeto, opcoes, categorias, temChaveUsuario, pod
             <small>Guardado criptografado no servidor; nunca volta ao navegador.</small>
           </label>
           <div className="rm-cols">
-            <label>Modelo<select value={livre ? f.model : cur?.model || 'claude-sonnet-5-5'} disabled={!livre} onChange={e => set('model')(e.target.value)}>{opcoes.models.map(m => <option key={m.id} value={m.id}>{m.nome}</option>)}</select></label>
-            <label>Raciocínio<select value={livre ? f.effort : cur?.effort || 'medium'} disabled={!livre} onChange={e => set('effort')(e.target.value)}>{opcoes.efforts.map(m => <option key={m.id} value={m.id}>{m.nome}</option>)}</select></label>
+            <label>Modelo<select value={livre ? f.model : cur?.model || opcoes.modelo} disabled={!livre} onChange={e => set('model')(e.target.value)}>{opcoes.models.map(m => <option key={m.id} value={m.id}>{m.nome}</option>)}</select></label>
+            <label>Raciocínio<select value={livre ? f.effort : cur?.effort || opcoes.effort} disabled={!livre} onChange={e => set('effort')(e.target.value)}>{opcoes.efforts.map(m => <option key={m.id} value={m.id}>{m.nome}</option>)}</select></label>
           </div>
-          {!livre && <p className="ai-trava">Para escolher o modelo e o raciocínio, informe o seu próprio token da API acima.</p>}
+          {!livre && <p className="ai-trava">{cur?.temChave && 'Este projeto usa a chave do administrador. '}Para escolher o modelo e o raciocínio, informe o seu próprio token da API acima.</p>}
           <label>Prompt (instruções permanentes)
             <AiField ai={ai} campo="projeto.prompt" multiline rows={5} maxLength={opcoes.maxPrompt} value={f.prompt} onChange={set('prompt')} placeholder="Ex.: Fale como uma médica acolhedora. Nunca prometa cura. Termine sempre com uma pergunta." />
             <Conta n={f.prompt.length} max={opcoes.maxPrompt} />
