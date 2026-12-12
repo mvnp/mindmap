@@ -2,14 +2,15 @@
 import { useCallback, useEffect, useState } from 'react';
 
 const OPCOES = [
-  ['privado', 'Privado', 'Somente você enxerga este projeto (padrão).'],
-  ['convidados', 'Convidados', 'Você e quem recebeu o convite e aceitou podem acessar e editar.'],
-  ['publico', 'Público', 'Qualquer pessoa cadastrada na ferramenta, com o link, pode visualizar (somente leitura). Convidados continuam editando.'],
+  ['privado', 'Privado', 'Somente você tem acesso (padrão).'],
+  ['convidados', 'Convidados', 'Você e quem recebeu o convite e aceitou podem acessar. Cada pessoa é leitora ou editora.'],
+  ['publico', 'Público', 'Qualquer pessoa cadastrada na ferramenta, com o link, pode visualizar (somente leitura). Convidados mantêm o papel deles.'],
 ];
 const json = { 'Content-Type': 'application/json' };
 
-// Compartilhamento do projeto: URL única, visibilidade e convites por e-mail
-export default function ShareModal({ projectId, onClose }) {
+// Compartilhamento de um mapa ou de um quadro do Kanban: URL única, visibilidade e convites por e-mail.
+// api: rota base (/share e /invites) · caminho: o que vem antes do uuid no link · alvo: como chamar na tela
+export default function ShareModal({ projectId, api = `/api/projects/${projectId}`, caminho = '/p/', alvo = 'projeto', onClose }) {
   const [info, setInfo] = useState(null);
   const [emails, setEmails] = useState(['']);   // um input[type=email] por convite
   const [focusIdx, setFocusIdx] = useState(0);
@@ -18,9 +19,9 @@ export default function ShareModal({ projectId, onClose }) {
   const [msg, setMsg] = useState('');
 
   const load = useCallback(async () => {
-    const r = await fetch(`/api/projects/${projectId}/share`);
+    const r = await fetch(`${api}/share`);
     if (r.ok) setInfo(await r.json()); else setMsg('Não foi possível carregar o compartilhamento');
-  }, [projectId]);
+  }, [api]);
 
   useEffect(() => {
     load();
@@ -29,10 +30,10 @@ export default function ShareModal({ projectId, onClose }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [load, onClose]);
 
-  const link = info ? `${window.location.origin}/p/${info.uuid}` : '';
+  const link = info ? `${window.location.origin}${caminho}${info.uuid}` : '';
 
   const setVis = async v => {
-    const r = await fetch(`/api/projects/${projectId}/share`, { method: 'PATCH', headers: json, body: JSON.stringify({ visibilidade: v }) });
+    const r = await fetch(`${api}/share`, { method: 'PATCH', headers: json, body: JSON.stringify({ visibilidade: v }) });
     if (r.ok) setInfo(await r.json());
   };
   const copy = async () => {
@@ -41,7 +42,7 @@ export default function ShareModal({ projectId, onClose }) {
   };
   const convidar = async () => {
     setBusy(true); setRes(null);
-    const r = await fetch(`/api/projects/${projectId}/invites`, { method: 'POST', headers: json, body: JSON.stringify({ emails: emails.map(e => e.trim()).filter(Boolean) }) });
+    const r = await fetch(`${api}/invites`, { method: 'POST', headers: json, body: JSON.stringify({ emails: emails.map(e => e.trim()).filter(Boolean) }) });
     const d = await r.json().catch(() => ({}));
     setBusy(false);
     if (!r.ok) return setRes({ erro: d.error || 'Falha ao enviar os convites' });
@@ -53,18 +54,18 @@ export default function ShareModal({ projectId, onClose }) {
     load();
   };
   const setPapel = async (membro, papel) => {
-    const r = await fetch(`/api/projects/${projectId}/share`, { method: 'PATCH', headers: json, body: JSON.stringify({ membro, papel }) });
+    const r = await fetch(`${api}/share`, { method: 'PATCH', headers: json, body: JSON.stringify({ membro, papel }) });
     if (r.ok) setInfo(await r.json());
   };
   const remover = async body => {
-    const r = await fetch(`/api/projects/${projectId}/share`, { method: 'DELETE', headers: json, body: JSON.stringify(body) });
+    const r = await fetch(`${api}/share`, { method: 'DELETE', headers: json, body: JSON.stringify(body) });
     if (r.ok) setInfo(await r.json());
   };
 
   return (
     <div className="modal-bg ui" onPointerDown={e => e.target === e.currentTarget && onClose()}>
       <div className="modal share">
-        <h3>Compartilhar projeto</h3>
+        <h3>Compartilhar {alvo}</h3>
         {!info ? <p className="msg">{msg || 'Carregando…'}</p> : (
           <>
             <section>
@@ -80,7 +81,7 @@ export default function ShareModal({ projectId, onClose }) {
             </section>
 
             <section>
-              <label className="sh-l">Link do projeto (URL única)</label>
+              <label className="sh-l">Link do {alvo} (URL única)</label>
               <div className="sh-row">
                 <input readOnly value={link} onFocus={e => e.target.select()} />
                 <button onClick={copy}>Copiar</button>
@@ -88,7 +89,7 @@ export default function ShareModal({ projectId, onClose }) {
             </section>
 
             <section>
-              <label className="sh-l">Convidar para editar</label>
+              <label className="sh-l">Convidar por e-mail</label>
               <form id="convite-form" onSubmit={e => { e.preventDefault(); convidar(); }}>
                 <ul className="sh-emails">
                   {emails.map((v, i) => (

@@ -1,72 +1,17 @@
 'use client';
 // Bloco de notas do roteiro: edição (texto rico) e visualização, com anexos e links. O texto é salvo sozinho por RoadmapApp.
-import { useEffect, useRef, useState } from 'react';
-import { clean, isEmptyHtml, fmtSize, TIPO_ICON } from '@/lib/rich';
-import { RICH_TOOLS, richExec, pastePlain, FileSections } from '../ContentModal';
+import { useRef, useState } from 'react';
+import { isEmptyHtml, fmtSize, TIPO_ICON } from '@/lib/rich';
+import { FileSections } from '../ContentModal';
 import ImageViewer, { openHere } from '../ImageViewer';
-import { VoiceField, MicButton, useDictation } from '../Voice';
+import RichText, { Texto } from '../RichText';
+import { VoiceField } from '../Voice';
 import AiField from './AiField';
 import { Specs } from './Modals';
 
-const TOOLS = [
-  ['undo', 'Desfazer (Ctrl+Z)', '↶'], ['redo', 'Refazer (Ctrl+Y)', '↷'], ['h2', 'Título', <b key="h2">T</b>],
-  ...RICH_TOOLS.slice(0, -1), ['quote', 'Citação', '❝'], RICH_TOOLS.at(-1),
-];
 const words = html => { const t = String(html || '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').trim(); return t ? t.split(/\s+/).length : 0; };
 // cerca de 150 palavras faladas por minuto
 const tempo = n => { const s = Math.round(n / 150 * 60); return s < 60 ? `${s} s` : `${Math.floor(s / 60)} min${s % 60 ? ` ${s % 60} s` : ''}`; };
-
-function RichText({ html, rev, onChange, locked }) {
-  const ed = useRef(null), d = useDictation();
-  const [heard, setHeard] = useState('');
-  const { cancel } = d;
-  const htmlRef = useRef(html); useEffect(() => { htmlRef.current = html; });
-  // enquanto se digita, quem manda é o DOM do editor; ele só é refeito quando o texto vem de fora (rev: outro roadmap, IA, desfazer)
-  useEffect(() => { if (ed.current) ed.current.innerHTML = clean(htmlRef.current); }, [rev]);
-  useEffect(() => { if (locked) cancel(); }, [locked, cancel]);
-
-  const talk = () => {
-    if (d.on) return d.stop();
-    const el = ed.current, sel = getSelection();
-    if (!el.contains(sel.anchorNode)) {   // sem cursor no texto: dita no fim
-      el.focus();
-      const r = document.createRange(); r.selectNodeContents(el); r.collapse(false); sel.removeAllRanges(); sel.addRange(r);
-    }
-    let done = 0; setHeard('');
-    d.start((fin, part) => {   // só o que já está confirmado entra no texto; o parcial aparece na barra
-      setHeard(part);
-      const novo = fin.slice(done).trim(); if (!novo) return;
-      done = fin.length; el.focus();
-      const s = getSelection(), prev = s.anchorNode?.nodeType === 3 ? s.anchorNode.data.slice(0, s.anchorOffset) : '';
-      const t = !prev.trim() || /[.!?]\s*$/.test(prev) ? novo[0].toUpperCase() + novo.slice(1) : novo;
-      document.execCommand('insertText', false, `${prev && !/\s$/.test(prev) ? ' ' : ''}${t}`);
-    });
-  };
-  const onInput = e => {
-    const el = e.currentTarget;
-    if (isEmptyHtml(el.innerHTML)) { if (!el.querySelector('li, h2, h3, blockquote')) el.innerHTML = ''; onChange(''); }   // apagou tudo: volta o texto de exemplo
-    else onChange(el.innerHTML);
-  };
-  return (
-    <div className="rm-rich">
-      <div className="ct-tools">
-        {TOOLS.map(([cmd, tt, ic]) => <button key={cmd} type="button" title={tt} aria-label={tt} disabled={locked} onMouseDown={e => e.preventDefault()} onClick={() => richExec(ed.current, cmd)}>{ic}</button>)}
-        <MicButton d={d} onClick={talk} disabled={locked} label="Ditar no roteiro" />
-        {d.on && <span className="rm-heard">{heard || 'Ouvindo…'}</span>}
-        {d.err && <span className="rm-heard bad">{d.err}</span>}
-      </div>
-      <div ref={ed} className="ct-rich" contentEditable={!locked} suppressContentEditableWarning spellCheck role="textbox" aria-multiline="true" aria-label="Roteiro"
-        data-ph="Escreva ou dite o roteiro aqui, ou peça para a IA gerar…" onInput={onInput} onPaste={pastePlain} />
-    </div>
-  );
-}
-
-// texto formatado só para leitura. A higienização precisa do navegador (no servidor clean() devolve vazio), então entra depois de montar
-function Texto({ html }) {
-  const [limpo, setLimpo] = useState('');
-  useEffect(() => setLimpo(clean(html)), [html]);
-  return <div className="ct-text" dangerouslySetInnerHTML={{ __html: limpo }} />;
-}
 
 // onItem recebe o roadmap devolvido pelo servidor depois de mexer em arquivos e links
 export default function Notepad({ ai, item, rev, modo, locked, edit, call, onItem }) {
@@ -108,7 +53,7 @@ export default function Notepad({ ai, item, rev, modo, locked, edit, call, onIte
       <label>Resumo<AiField ai={ai} campo="item.resumo" multiline rows={3} maxLength={4000} value={item.resumo} disabled={locked} onChange={v => edit({ resumo: v })} placeholder="Do que trata, para quem e o que se espera" /></label>
       <div className="rm-lbl">
         <span>Roteiro <small>{n} palavras · cerca de {tempo(n)} de fala</small></span>
-        <RichText html={item.conteudo} rev={rev} locked={locked} onChange={h => edit({ conteudo: h })} />
+        <RichText html={item.conteudo} rev={rev} locked={locked} label="Roteiro" placeholder="Escreva ou dite o roteiro aqui, ou peça para a IA gerar…" onChange={h => edit({ conteudo: h })} />
       </div>
 
       <div className="rm-lbl">

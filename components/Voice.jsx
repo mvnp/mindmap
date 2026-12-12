@@ -61,8 +61,9 @@ export function MicButton({ d, onClick, disabled, label = 'Falar' }) {
 }
 
 // action = outro botão ao lado do microfone; children = o que aparece embaixo do campo
+// onKeyDown que trata a tecla (preventDefault) e onBlur podem esvaziar o campo, como nas tags: o ditado para, senão traria o texto de volta
 // input/textarea com microfone. onChange recebe o TEXTO (não o evento). `multiline` = textarea
-export function VoiceField({ multiline, value, onChange, maxLength, disabled, className = '', fieldRef, action, children, ...rest }) {
+export function VoiceField({ multiline, value, onChange, maxLength, disabled, className = '', fieldRef, action, children, onKeyDown, onBlur, ...rest }) {
   const el = useRef(null), d = useDictation();
   const cb = useRef(onChange); useEffect(() => { cb.current = onChange; });
   const toggle = () => {
@@ -76,7 +77,8 @@ export function VoiceField({ multiline, value, onChange, maxLength, disabled, cl
   return (
     <span className={`vf${multiline ? ' multi' : ''}${d.on ? ' on' : ''}${action ? ' two' : ''}`}>
       <Tag {...rest} ref={n => { el.current = n; if (fieldRef) fieldRef.current = n; }} className={className} value={value ?? ''} maxLength={maxLength} disabled={disabled}
-        onChange={e => { d.cancel(); onChange(e.target.value); }} />
+        onChange={e => { d.cancel(); onChange(e.target.value); }}
+        onKeyDown={onKeyDown && (e => { onKeyDown(e); if (e.defaultPrevented) d.cancel(); })} onBlur={onBlur && (e => { d.cancel(); onBlur(e); })} />
       <MicButton d={d} onClick={toggle} disabled={disabled} />
       {action}
       {d.err && <em className="vf-err">{d.err}</em>}

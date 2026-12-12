@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { dataBR } from './Calendar';
 import { Nota } from './Directives';
+import { SeloKanban } from '../kanban/Envio';
 
 const COLS = [['ordem', 'Ordem', 'w-o'], ['titulo', 'Título', ''], ['categoria', 'Categoria', 'w-c'], ['formato', 'Formato', 'w-f'], ['data', 'Data', 'w-dt'], ['nota', 'Nota', 'w-n'], ['upd', 'Atualizado', 'w-d']];
 // numeric: "2. XSS" vem antes de "10. SSRF"
@@ -12,7 +13,7 @@ const dia = s => new Date(`${s.replace(' ', 'T')}Z`).toLocaleDateString('pt-BR')
 const move = (ids, id, to) => { const l = ids.filter(x => x !== id); l.splice(to, 0, id); return l; };
 
 // onReorder(ids): recebe todos os ids na ordem nova
-export default function ItemList({ itens, cat, disabled, onOpen, onReorder }) {
+export default function ItemList({ itens, vinculos, cat, disabled, onOpen, onReorder }) {
   const [ord, setOrd] = useState({ k: 'ordem', dir: 1 });
   const [drag, setDrag] = useState(null);       // { id, ids } enquanto arrasta: a lista já aparece na ordem nova
   const body = useRef(null), stop = useRef(null), moved = useRef(false);
@@ -83,7 +84,7 @@ export default function ItemList({ itens, cat, disabled, onOpen, onReorder }) {
             <tr key={i.id} data-id={i.id} className={drag?.id === i.id ? 'held' : ''} onPointerDown={e => down(e, i.id)} onClick={() => open(i.id)}>
               <td className="o"><button type="button" className="grip" disabled={!can} aria-label={`Mover “${i.titulo}”, posição ${pos}. Use as setas para cima e para baixo`}
                 title={can ? 'Arraste para mudar a ordem (ou use ↑ ↓)' : manual ? undefined : 'Clique na coluna Ordem para poder arrastar'} onClick={e => e.stopPropagation()} onKeyDown={e => arrows(e, i, k)}>⠿</button>{pos}</td>
-              <td className="t"><button type="button" disabled={disabled} title={i.titulo}>{i.titulo || 'Sem título'}</button>{i.resumo && <small title={i.resumo}>{i.resumo}</small>}</td>
+              <td className="t"><button type="button" disabled={disabled} title={i.titulo}>{i.titulo || 'Sem título'}</button> <SeloKanban links={vinculos[i.id]} comNome />{i.resumo && <small title={i.resumo}>{i.resumo}</small>}</td>
               <td className={c ? 'c' : ''} style={c && { '--c': c.cor }}>{c?.nome || '—'}</td>
               <td className="f">{i.formato || '—'}</td>
               <td>{dataBR(i.data) || '—'}</td>
