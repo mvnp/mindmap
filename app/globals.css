@@ -161,7 +161,7 @@ button { font: inherit; cursor: pointer; border: 0; background: none; color: inh
 /* usuário logado (barra lateral) */
 .userbox { margin: 0 14px 6px; padding: 10px 12px; background: #f6f6f8; border-radius: 10px; font-size: 13px; }
 /* menu que alterna entre as ferramentas (nas duas sidebars) */
-.appmenu { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin: 0 14px 10px; padding: 3px; background: #f0f0f2; border-radius: 10px; }
+.appmenu { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; margin: 0 14px 10px; padding: 3px; background: #f0f0f2; border-radius: 10px; }
 .appmenu a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 7px 2px 6px; border-radius: 8px; font-size: 12.5px; color: #555; text-decoration: none; }
 .appmenu a:hover { background: #fff8; color: #222; }
 .appmenu a.on { background: #fff; color: #222; font-weight: 600; box-shadow: 0 1px 3px #0002; cursor: default; }
@@ -590,3 +590,39 @@ button { font: inherit; cursor: pointer; border: 0; background: none; color: inh
 ::-webkit-scrollbar-thumb { background: #00000024; border: 2px solid transparent; border-radius: 8px; background-clip: padding-box; }
 ::-webkit-scrollbar-thumb:hover, ::-webkit-scrollbar-thumb:active { background-color: #00000061; }
 @supports not selector(::-webkit-scrollbar) { * { scrollbar-width: thin; scrollbar-color: #0003 transparent; } }   /* Firefox */
+
+/* Funções admin: seção recolhível das sidebars, só para o master */
+.adm { flex: none; border-top: 1px solid #eee; padding: 4px 0 2px; }
+.adm > .side-h { width: 100%; text-align: left; } .adm > .side-h:hover { color: #444; }
+.adm > .side-h svg { transition: transform .15s; } .adm > .side-h[aria-expanded="true"] svg { transform: rotate(180deg); }
+.adm-l { display: flex; flex-direction: column; padding: 0 8px 4px; }
+.adm-l button { display: flex; align-items: center; gap: 9px; padding: 8px 10px; border-radius: 8px; font-size: 14px; text-align: left; } .adm-l button:hover { background: #f3f3f3; }
+.adm-l svg { flex: none; color: #777; }
+
+/* Usuários (master): usa a tela cheia do visualizador do banco */
+.usr { font-size: 14px; outline: none; }
+.usr .dbv-h { flex-wrap: wrap; } .usr .dbv-h b { font-size: 17px; }
+.usr .dbv-h input { flex: 1 1 200px; max-width: 340px; margin-left: auto; font: inherit; padding: 7px 11px; border: 1px solid #ddd; border-radius: 8px; } .usr .dbv-h input:focus { outline: 2px solid #4f7cf7; border-color: transparent; }
+.usr-novo { padding: 7px 14px; border-radius: 8px; background: #4f7cf7; color: #fff; font-size: 13px; font-weight: 600; } .usr-novo:hover { background: #3f6ae0; }
+.usr-lista { flex: 1; overflow: auto; padding: 0 8px 20px; }
+.dbv.usr table { font-size: 14px; width: 100%; }
+.dbv.usr th { background: #fff; color: #666; font-size: 12.5px; font-weight: 600; padding: 12px 10px 8px; z-index: 1; }
+.dbv.usr td { font-family: inherit; padding: 10px; max-width: 420px; }
+.usr td em { margin-left: 8px; font-style: normal; font-size: 11px; font-weight: 600; color: #c0392b; background: #ffe9e9; border-radius: 5px; padding: 1px 6px; } .usr td small, .usr td div { color: #777; font-size: 13px; }
+.usr td div { overflow: hidden; text-overflow: ellipsis; }
+.usr-tags { display: inline-flex; gap: 5px; } .usr-tags i { font-style: normal; font-size: 12.5px; padding: 2px 8px; border-radius: 6px; color: #5b34c9; background: #f1ecff; } .usr-tags i.roadmap { color: #a81e2a; background: #fff0f0; } .usr-tags i.kanban { color: #0f6546; background: #e5f5ee; }
+.usr-sit { font-size: 13px; font-weight: 600; } .usr-sit.ok { color: #16805a; } .usr-sit.bad { color: #b3402a; } .usr-sit.pend { color: #8a6100; }
+.usr .usr-ac { text-align: right; } .usr-ac button { padding: 6px 11px; margin-left: 6px; border-radius: 7px; background: #f0f0f0; font-size: 13px; } .usr-ac button:hover:not(:disabled) { background: #e4e4e4; } .usr-ac button:disabled { opacity: .5; } .usr-ac .del { color: #b3402a; background: #fff1ee; } .usr-ac .del:hover { background: #ffe2dc; }
+.usr-so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.usr-modal { width: min(560px, 94vw); max-height: 94vh; overflow: auto; outline: none; }
+.usr-modal fieldset { border: 0; margin: 0; padding: 0; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.usr-modal .auth-field { min-width: 0; } .usr-modal .auth-field input { width: 100%; }
+.usr-ferr { font-size: 12px; color: #666; } .usr-ferr > div { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 5px; }
+.usr-ferr label { display: flex; align-items: center; gap: 8px; padding: 9px 14px; border: 1px solid #ddd; border-radius: 8px; font-size: 14px; color: #222; cursor: pointer; } .usr-ferr label:has(:checked) { border-color: #4f7cf7; background: #f3f6ff; }
+.usr-op { display: flex; align-items: flex-start; gap: 9px; font-size: 14px; cursor: pointer; } .usr-op b { font-weight: 600; } .usr-op small { display: block; font-size: 12.5px; color: #777; }
+.usr-modal input[type="checkbox"] { width: 16px; height: 16px; margin: 1px 0 0; flex: none; accent-color: #4f7cf7; } .usr-modal label:has(input:disabled) { cursor: default; }
+@media (max-width: 760px) {
+  .usr .dbv-h input { order: 5; flex-basis: 100%; max-width: none; } .usr .usr-novo { margin-left: auto; }
+  .usr thead { display: none; } .dbv.usr :is(table, tbody, tr, td) { display: block; } .dbv.usr table { min-width: 0; } .dbv.usr tr { padding: 10px 4px; border-bottom: 1px solid #eee; } .dbv.usr td { border: 0; padding: 3px 4px; max-width: none; } .usr .usr-ac { text-align: left; padding-top: 8px; } .usr-ac button:first-child { margin-left: 0; }
+  .usr-modal .auth-row { grid-template-columns: 1fr; }
+}

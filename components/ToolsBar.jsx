@@ -1,9 +1,11 @@
 'use client';
+import { IconeAdmin } from './AdminMenu';
 
 // Barra de ferramentas: segunda sidebar, à esquerda da principal. Fechada por padrão.
 // Cada ferramenta nova é um item aqui: { id, label, icon, masterOnly?, onClick(actions) }.
 // actions = o que o editor expõe às ferramentas (ver <ToolsBar> em MindMap.jsx).
 const TOOLS = [
+  { id: 'usuarios', label: 'Usuários', masterOnly: true, onClick: a => a.openUsers(), icon: <IconeAdmin id="usuarios" size={22} /> },
   {
     id: 'banco', label: 'Banco de dados', masterOnly: true, onClick: a => a.openDb(),
     icon: (

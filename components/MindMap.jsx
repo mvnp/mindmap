@@ -7,7 +7,10 @@ import { ContentEditor, ContentViewer } from './ContentModal';
 import AiAssistant from './AiAssistant';
 import FeaturesPanel from './FeaturesPanel';
 import ToolsBar from './ToolsBar';
+import AdminMenu from './AdminMenu';
 import AppMenu from './AppMenu';
+import UsersPanel from './UsersPanel';
+import { pode } from '@/lib/ferramentas';
 import EnviarKanban, { KanbanIcone, SeloKanban, useVinculos } from './kanban/Envio';
 import { makeExecutor, describeMap } from './ai/executor';
 import { renderShot } from './ai/screenshot';
@@ -77,6 +80,7 @@ export default function MindMap({ user, current, initialData, initialToolsOpen =
   const [panel, setPanel] = useState(false);       // painel de funcionalidades (direita), fechado por padrão
   const [anim, setAnim] = useState(false);          // transições só depois do 1º render (sem animar ao restaurar o estado)
   const [shareOpen, setShareOpen] = useState(false);  // modal de compartilhamento (dono)
+  const [usersOpen, setUsersOpen] = useState(false);  // usuários (master)
   const [dbOpen, setDbOpen] = useState(false);       // visualizador do banco (master)
   const [ctx, setCtx] = useState(null);           // menu de clique direito {x,y}
   const toolRef = useRef('pan'); toolRef.current = tool;
@@ -105,7 +109,8 @@ export default function MindMap({ user, current, initialData, initialToolsOpen =
   const [contents, setContents] = useState({});          // node_id → { titulo, arquivos }
   const [ctDlg, setCtDlg] = useState(null);              // { kind: 'edit' | 'view', nid }
   const [ctVersion, setCtVersion] = useState(0);         // muda quando a IA altera um conteúdo (recarrega a visualização aberta)
-  const [vinculos, relerVinculos] = useVinculos('node_id', `?mapa=${current.id}`);   // cards do Kanban ligados a cada bloco
+  const kanban = pode(user, 'kanban');
+  const [vinculos, relerVinculos] = useVinculos('node_id', `?mapa=${current.id}`, kanban);   // cards do Kanban ligados a cada bloco
   const [envio, setEnvio] = useState(null);              // id do bloco na janela "Enviar para o Kanban"
   const contentsRef = useRef(contents); contentsRef.current = contents;
   const ctDlgRef = useRef(ctDlg); ctDlgRef.current = ctDlg;
@@ -948,7 +953,7 @@ export default function MindMap({ user, current, initialData, initialToolsOpen =
 
       <main className={`stage${tool === 'select' ? ' tool-select' : ''}${tool === 'zoom' ? ' tool-zoom' : ''}${panel ? ' panel-open' : ''}${toolsOpen ? ' tools-open' : ''}${anim ? ' anim' : ''}`} ref={stage} onPointerDown={onStageDown} onPointerMove={onGuideMove} onPointerLeave={onGuideLeave}
         style={{ backgroundPosition: `${view.x}px ${view.y}px`, backgroundSize: `${24 * view.s}px ${24 * view.s}px` }}>
-        <ToolsBar open={toolsOpen} user={user} actions={{ openDb: () => setDbOpen(true) }} />
+        <ToolsBar open={toolsOpen} user={user} actions={{ openDb: () => setDbOpen(true), openUsers: () => setUsersOpen(true) }} />
         <aside className="side ui">
           <div className="logo">
             <button type="button" className="burger" title={toolsOpen ? 'Fechar ferramentas' : 'Abrir ferramentas'} aria-label="Ferramentas" aria-expanded={toolsOpen} aria-controls="tools-bar" onClick={toggleTools}>
@@ -956,13 +961,12 @@ export default function MindMap({ user, current, initialData, initialToolsOpen =
             </button>
             <span>mind<b>map</b></span>
           </div>
-          <AppMenu current="mindmap" />
+          <AppMenu user={user} current="mindmap" />
           <div className="userbox">
             <div className="u-name">{user.nome} {user.sobrenome}{user.master && <em>master</em>}</div>
             <div className="u-mail" title={user.email}>{user.email}</div>
             <div className="u-actions">
               <Notifications onAccepted={d => goProject({ id: -1, uuid: d.uuid })} />
-              {user.master && <button onClick={() => setDbOpen(true)} title="Ver as tabelas e os dados do banco">Banco de dados</button>}
             </div>
           </div>
           <div className="side-h">Projetos <span className="side-btns"><button className="icon help-btn" title="Atalhos e ajuda" aria-label="Ajuda: atalhos" onClick={() => setHelpOpen(true)}>?</button>{<button className="icon" title="Novo projeto" onClick={newProject}>＋</button>}</span></div>
@@ -987,6 +991,7 @@ export default function MindMap({ user, current, initialData, initialToolsOpen =
               </li>
             ))}
           </ul>
+          <AdminMenu user={user} acoes={{ usuarios: () => setUsersOpen(true), banco: () => setDbOpen(true) }} />
           <div className="side-foot"><button className="u-out" onClick={logout}>Sair</button></div>
         </aside>
         <div className="world" style={{ transform: `translate(${view.x}px,${view.y}px) scale(${view.s})` }}>
@@ -1098,7 +1103,7 @@ export default function MindMap({ user, current, initialData, initialToolsOpen =
             <button title="Copiar o bloco (Ctrl+C); depois Ctrl+V cola solto perto do mouse" onClick={copySel}>⧉</button>
             {clipN > 0 && <button title="Colar perto do mouse (Ctrl+V)" onClick={() => pasteSel()}>Colar</button>}
             <button title="Conteúdo do bloco: título, texto formatado e arquivos" className={contents[sn.id] ? 'act' : ''} onClick={() => setCtDlg({ kind: 'edit', nid: sn.id })}>📝</button>
-            <button title={vinculos[sn.id] ? 'Kanban: ver o card vinculado ou enviar para outro quadro' : 'Enviar o tópico para o Kanban'} aria-label="Enviar para o Kanban" className={vinculos[sn.id] ? 'act' : ''} onClick={() => setEnvio(sn.id)}><KanbanIcone size={15} /></button>
+            {kanban && <button title={vinculos[sn.id] ? 'Kanban: ver o card vinculado ou enviar para outro quadro' : 'Enviar o tópico para o Kanban'} aria-label="Enviar para o Kanban" className={vinculos[sn.id] ? 'act' : ''} onClick={() => setEnvio(sn.id)}><KanbanIcone size={15} /></button>}
             {kidsOf(nodes, sn.id).length > 0 && <button title="Recolher/expandir (Espaço)" onClick={() => toggleCollapse(sn.id)}>{sn.collapsed ? '⊞' : '⊟'}</button>}
             {(sn.parent || topCount > 1) && <button title="Excluir (Del)" onClick={() => remove(sn.id)}>🗑</button>}
           </div>
@@ -1241,9 +1246,10 @@ export default function MindMap({ user, current, initialData, initialToolsOpen =
             title={msel.length < 2 ? 'Selecione 2 ou mais blocos (ferramenta Selecionar / Shift+clique)' : 'Repete a menor distância entre os blocos selecionados em todos eles e centraliza em relação ao bloco pai'}>
             Padrão vertical{msel.length > 1 && <small>{msel.length} blocos</small>}
           </button>
-          <button disabled={!sel} onClick={() => { setEnvio(sel); setCtx(null); }} title={sel ? 'Cria um card vinculado a este tópico' : 'Selecione um único bloco'}>Enviar para o Kanban</button>
+          {kanban && <button disabled={!sel} onClick={() => { setEnvio(sel); setCtx(null); }} title={sel ? 'Cria um card vinculado a este tópico' : 'Selecione um único bloco'}>Enviar para o Kanban</button>}
         </div>
       )}
+      {usersOpen && <UsersPanel user={user} onClose={() => setUsersOpen(false)} />}
       {dbOpen && <DbViewer onClose={() => setDbOpen(false)} />}
       {shareOpen && <ShareModal projectId={current.id} onClose={() => setShareOpen(false)} />}
     </div>
