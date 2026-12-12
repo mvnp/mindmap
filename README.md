@@ -50,7 +50,8 @@ Todas as rotas exigem login, exceto **login, cadastro, recuperar/redefinir senha
 - **Cadastro:** nome, sobrenome, e-mail, telefone (máscara brasileira na tela; no banco vai só com dígitos) e senha (mín. 8 caracteres, guardada com hash scrypt).
 - **Verificação de e-mail e "esqueci a senha":** usam links especiais de uso único (`/verificar?token=…`, `/redefinir-senha?token=…`). Ainda não há envio de e-mail: os links aparecem no log do servidor (`docker logs mindmap`). A conta nasce com `verificado = 0` e **não consegue entrar** até clicar no link de confirmação (que então redireciona para o login). O login oferece "Reenviar e-mail de confirmação".
 - **Sair:** botão na barra lateral.
-- **Master:** coluna `master` (padrão 0). O master vê o botão **Banco de dados** (tela cheia, com as tabelas e seus dados; hashes ficam ocultos) e é o único que marca funcionalidades como desenvolvidas.
+- **Master:** coluna `master` (padrão 0). Só o master vê, nas sidebars das três ferramentas, a seção recolhível **Funções admin**, com **Usuários** e **Banco de dados** (tela cheia, com as tabelas e seus dados; hashes ficam ocultos). Ele também é o único que marca funcionalidades como desenvolvidas.
+- **Usuários (master):** lista, cria, edita, bloqueia e exclui contas e escolhe **quais ferramentas** cada uma acessa (coluna `ferramentas`, padrão todas; o master acessa sempre todas). Senha em branco na edição não muda a senha; trocar a senha ou bloquear encerra as sessões da pessoa. Conta criada pelo master já nasce com o e-mail confirmado. Bloquear (coluna `bloqueado`) impede a entrada e não apaga nada; excluir apaga também os mapas, roadmaps, quadros e anexos da pessoa. O master não pode bloquear, rebaixar nem excluir a própria conta. O acesso é conferido no servidor: as rotas de cada ferramenta estão em `lib/ferramentas.js`.
 
 Criar (ou atualizar) o usuário master, vinculando a ele os projetos que ainda não têm dono:
 
@@ -172,6 +173,7 @@ Terceira ferramenta, em `/kanban` (menu em todas as sidebars), trazida do `siste
 | Método e rota | Função |
 |---|---|
 | `POST /api/auth/register · login · logout · forgot · reset · verify`, `GET /api/auth/me` | autenticação |
+| `GET/POST /api/admin/usuarios` · `PATCH/DELETE /api/admin/usuarios/:id` | (master) usuários: listar, criar, editar ou bloquear (`{ bloqueado }`) e excluir |
 | `GET /api/admin/tables[/nome]` | (master) tabelas do banco e seus dados |
 | `GET/POST /api/projects` | listar / criar projetos do usuário logado |
 | `GET/PATCH/DELETE /api/projects/:id` | ler (com nós) / renomear ou salvar visão / excluir |

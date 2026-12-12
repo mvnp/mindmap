@@ -1,6 +1,8 @@
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import RoadmapApp from '@/components/roadmap/RoadmapApp';
+import SemFerramenta from '@/components/SemFerramenta';
+import { pode } from '@/lib/ferramentas';
 import { userFromToken, COOKIE } from '@/lib/auth';
 import { overview, getItem } from '@/lib/roadmap';
 
@@ -12,6 +14,7 @@ export default async function RoadmapPage({ searchParams }) {
   const jar = await cookies(), sp = await searchParams;
   const user = userFromToken(jar.get(COOKIE)?.value);
   if (!user) redirect('/login?next=/roadmap');
+  if (!pode(user, 'roadmap')) return <SemFerramenta user={user} nome="Roadmap" />;
   let item = null;
   if (sp.r) { try { item = getItem(user.id, sp.r); } catch {} }   // não existe ou é de outra pessoa: abre a lista
   // as linhas do SQLite não são objetos comuns: passam por JSON para chegar ao componente do navegador
