@@ -1,7 +1,7 @@
 'use client';
 // Usuários (somente master): lista, criação, edição, bloqueio e exclusão, com as ferramentas que cada pessoa pode abrir.
 import { useCallback, useEffect, useState } from 'react';
-import { FERRAMENTAS, TODAS } from '@/lib/ferramentas';
+import { FERRAMENTAS, PADRAO } from '@/lib/ferramentas';
 import AdminTela, { Janela } from './AdminTela';
 import { Field, maskPhone } from './AuthShell';
 import { call } from './api';
@@ -13,10 +13,14 @@ const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
 
 // u vazio = usuário novo · eu: está editando a própria conta
 function Formulario({ u, eu, onSaved, onClose }) {
-  const [f, setF] = useState(() => ({ nome: u?.nome || '', sobrenome: u?.sobrenome || '', email: u?.email || '', telefone: maskPhone(u?.telefone || ''), senha: '', confirmar: '', master: !!u?.master, bloqueado: !!u?.bloqueado, verificado: false, ferramentas: u?.ferramentas || TODAS }));
+  const [f, setF] = useState(() => ({ nome: u?.nome || '', sobrenome: u?.sobrenome || '', email: u?.email || '', telefone: maskPhone(u?.telefone || ''), senha: '', confirmar: '', master: !!u?.master, bloqueado: !!u?.bloqueado, verificado: false, ferramentas: u?.ferramentas || PADRAO, cursos: u?.cursos || [] }));
   const [busy, setBusy] = useState(false), [err, setErr] = useState('');
   const set = k => e => setF(s => ({ ...s, [k]: e.target.type === 'checkbox' ? e.target.checked : k === 'telefone' ? maskPhone(e.target.value) : e.target.value }));
   const alterna = id => setF(s => ({ ...s, ferramentas: s.ferramentas.includes(id) ? s.ferramentas.filter(x => x !== id) : [...s.ferramentas, id] }));
+  // cursos da área de membros, para matricular o aluno
+  const aluno = !f.master && f.ferramentas.includes('membros'), [projetos, setProjetos] = useState(null);
+  useEffect(() => { if (aluno && !projetos) call('/api/membros').then(setProjetos, e => setErr(e.message)); }, [aluno, projetos]);
+  const matricula = id => setF(s => ({ ...s, cursos: s.cursos.includes(id) ? s.cursos.filter(x => x !== id) : [...s.cursos, id] }));
   const salvar = async e => {
     e.preventDefault();
     if (f.senha !== f.confirmar) return setErr('As senhas não conferem');
@@ -43,8 +47,14 @@ function Formulario({ u, eu, onSaved, onClose }) {
         </div>
         <div className="usr-ferr" role="group" aria-label="Ferramentas que pode acessar">
           <span>Ferramentas que pode acessar{f.master && <small> · o master acessa todas</small>}</span>
-          <div>{FERRAMENTAS.map(x => <label key={x.id}><input type="checkbox" checked={f.master || f.ferramentas.includes(x.id)} disabled={f.master} onChange={() => alterna(x.id)} />{x.nome}</label>)}</div>
+          <div>{FERRAMENTAS.map(x => <label key={x.id}><input type="checkbox" checked={f.master || f.ferramentas.includes(x.id)} disabled={f.master} onChange={() => alterna(x.id)} />{x.acesso || x.nome}</label>)}</div>
         </div>
+        {aluno && <div className="usr-ferr" role="group" aria-label="Cursos liberados para este aluno">
+          <span>Cursos liberados<small> · os demais aparecem para ele com cadeado</small></span>
+          {!projetos ? <small>Carregando…</small> : projetos.some(p => p.cursos.length)
+            ? projetos.filter(p => p.cursos.length).map(p => <div key={p.id}><small>{p.titulo}</small>{p.cursos.map(c => <label key={c.id}><input type="checkbox" checked={f.cursos.includes(c.id)} onChange={() => matricula(c.id)} />{c.titulo}</label>)}</div>)
+            : <small>Nenhum curso cadastrado ainda. Crie em Membros, no modo Editar.</small>}
+        </div>}
         <label className="usr-op"><input type="checkbox" checked={f.master} disabled={eu} onChange={set('master')} /><span><b>Master</b><small>Administra os usuários e o banco de dados</small></span></label>
         <label className="usr-op"><input type="checkbox" checked={f.bloqueado} disabled={eu} onChange={set('bloqueado')} /><span><b>Bloqueado</b><small>Não consegue entrar; nada do que é dele é apagado</small></span></label>
         {u && !u.verificado && <label className="usr-op"><input type="checkbox" checked={f.verificado} onChange={set('verificado')} /><span><b>Confirmar o e-mail</b><small>Esta pessoa ainda não confirmou o e-mail e por isso não consegue entrar</small></span></label>}
@@ -60,7 +70,7 @@ function Excluir({ u, onDeleted, onClose }) {
   const ok = async () => { setBusy(true); try { await call(`${URL_API}/${u.id}`, 'DELETE'); onDeleted(u.id); } catch (e) { setErr(e.message); setBusy(false); } };
   return (
     <Janela titulo="Excluir usuário?" busy={busy} onClose={onClose}>
-      <p><b>{u.nome} {u.sobrenome}</b> ({u.email}) perde o acesso, e tudo o que é dele é apagado, inclusive os anexos e para quem tem acesso compartilhado: {plural(u.mapas, 'mapa', 'mapas')}, {plural(u.roadmaps, 'projeto do Roadmap', 'projetos do Roadmap')} e {plural(u.quadros, 'quadro do Kanban', 'quadros do Kanban')}.</p>
+      <p><b>{u.nome} {u.sobrenome}</b> ({u.email}) perde o acesso, e tudo o que é dele é apagado, inclusive os anexos e para quem tem acesso compartilhado: {plural(u.mapas, 'mapa', 'mapas')}, {plural(u.roadmaps, 'projeto do Roadmap', 'projetos do Roadmap')}, {plural(u.quadros, 'quadro do Kanban', 'quadros do Kanban')} e, na área de membros, matrículas, progresso e comentários.</p>
       <p className="warn">Não dá para desfazer. Para só impedir a entrada, use Bloquear.</p>
       {err && <p className="warn" role="alert">{err}</p>}
       <div className="modal-actions"><button type="button" autoFocus disabled={busy} onClick={onClose}>Cancelar</button><button type="button" className="danger" disabled={busy} onClick={ok}>{busy ? 'Excluindo…' : 'Excluir usuário'}</button></div>

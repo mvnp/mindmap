@@ -161,13 +161,14 @@ button { font: inherit; cursor: pointer; border: 0; background: none; color: inh
 /* usuário logado (barra lateral) */
 .userbox { margin: 0 14px 6px; padding: 10px 12px; background: #f6f6f8; border-radius: 10px; font-size: 13px; }
 /* menu que alterna entre as ferramentas (nas duas sidebars) */
-.appmenu { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; margin: 0 14px 10px; padding: 3px; background: #f0f0f2; border-radius: 10px; }
-.appmenu a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 7px 2px 6px; border-radius: 8px; font-size: 12.5px; color: #555; text-decoration: none; }
+.appmenu { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 0 14px 10px; padding: 3px; background: #f0f0f2; border-radius: 10px; }
+.appmenu a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 7px 2px 6px; border-radius: 8px; font-size: 12.5px; color: #555; text-decoration: none; } .appmenu a:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .appmenu a:hover { background: #fff8; color: #222; }
 .appmenu a.on { background: #fff; color: #222; font-weight: 600; box-shadow: 0 1px 3px #0002; cursor: default; }
 .appmenu a.roadmap svg { color: #d92d3a; }
 .appmenu a.mindmap svg { color: #7c4dff; }
 .appmenu a.kanban svg { color: #16805a; }
+.appmenu a.membros svg { color: #e11d48; }
 .u-name { font-weight: 600; display: flex; align-items: center; gap: 6px; }
 .u-name em { font-style: normal; font-size: 10px; background: #ffe9e9; color: #c04040; border-radius: 8px; padding: 1px 6px; text-transform: uppercase; letter-spacing: .04em; }
 .u-mail { color: #888; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-bottom: 8px; }
@@ -610,7 +611,7 @@ button { font: inherit; cursor: pointer; border: 0; background: none; color: inh
 .dbv.usr td { font-family: inherit; padding: 10px; max-width: 420px; }
 .usr td em { margin-left: 8px; font-style: normal; font-size: 11px; font-weight: 600; color: #c0392b; background: #ffe9e9; border-radius: 5px; padding: 1px 6px; } .usr td small, .usr td div { color: #777; font-size: 13px; }
 .usr td div { overflow: hidden; text-overflow: ellipsis; }
-.usr-tags { display: inline-flex; gap: 5px; } .usr-tags i { font-style: normal; font-size: 12.5px; padding: 2px 8px; border-radius: 6px; color: #5b34c9; background: #f1ecff; } .usr-tags i.roadmap { color: #a81e2a; background: #fff0f0; } .usr-tags i.kanban { color: #0f6546; background: #e5f5ee; }
+.usr-tags { display: inline-flex; gap: 5px; } .usr-tags i { font-style: normal; font-size: 12.5px; padding: 2px 8px; border-radius: 6px; color: #5b34c9; background: #f1ecff; } .usr-tags i.roadmap { color: #a81e2a; background: #fff0f0; } .usr-tags i.kanban { color: #0f6546; background: #e5f5ee; } .usr-tags i.membros { color: #9f1239; background: #ffe4ea; }
 .usr-sit { font-size: 13px; font-weight: 600; } .usr-sit.ok { color: #16805a; } .usr-sit.bad { color: #b3402a; } .usr-sit.pend { color: #8a6100; }
 .usr .usr-ac { text-align: right; } .usr-ac button { padding: 6px 11px; margin-left: 6px; border-radius: 7px; background: #f0f0f0; font-size: 13px; } .usr-ac button:hover:not(:disabled) { background: #e4e4e4; } .usr-ac button:disabled { opacity: .5; } .usr-ac .del { color: #b3402a; background: #fff1ee; } .usr-ac .del:hover { background: #ffe2dc; }
 .usr-so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

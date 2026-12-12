@@ -2,6 +2,7 @@ import { withAuth, fail, exigeFerramenta } from '@/lib/auth';
 import { clientFor, friendlyError, aiRateLimit, recordUsage } from '@/lib/ai';
 import { TOOLS, systemPrompt } from '@/lib/ai-tools';
 import { DB_TOOLS, dbSystemPrompt } from '@/lib/ai-db';
+import { MEMBROS_TOOLS, membrosPrompt } from '@/lib/membros-ia';
 import { ROADMAP_TOOLS, roadmapPrompt } from '@/lib/roadmap-ai';
 import { projectClient } from '@/lib/roadmap';
 export const dynamic = 'force-dynamic';
@@ -19,8 +20,9 @@ export const POST = withAuth(async (req, _ctx, user) => {
     if (raw.length > MAX_BODY) return Response.json({ error: 'A conversa ficou grande demais. Limpe-a e tente de novo.' }, { status: 413 });
     const { messages, run, scope } = JSON.parse(raw);
     const dbScope = scope === 'db';   // chat do banco de dados: só o master
-    if (dbScope && !user.master) return Response.json({ error: 'acesso restrito ao master' }, { status: 403 });
-    if (!dbScope) exigeFerramenta(user, scope === 'roadmap' ? 'roadmap' : 'mindmap');
+    const mbScope = scope === 'membros';   // gestão da área de membros: também só o master
+    if ((dbScope || mbScope) && !user.master) return Response.json({ error: 'acesso restrito ao master' }, { status: 403 });
+    if (!dbScope && !mbScope) exigeFerramenta(user, scope === 'roadmap' ? 'roadmap' : 'mindmap');
     if (!Array.isArray(messages) || !messages.length || messages.length > MAX_MESSAGES
       || !messages.every(m => m && (m.role === 'user' || m.role === 'assistant') && (typeof m.content === 'string' || Array.isArray(m.content)))) {
       return Response.json({ error: 'mensagens inválidas' }, { status: 400 });
@@ -48,8 +50,8 @@ export const POST = withAuth(async (req, _ctx, user) => {
       stream = await client.messages.create({
         model: settings.model,
         max_tokens: 32000,
-        system: (rmScope ? roadmapPrompt : dbScope ? dbSystemPrompt : systemPrompt)(settings.prompt),
-        tools: rmScope ? ROADMAP_TOOLS : dbScope ? DB_TOOLS : TOOLS,
+        system: (mbScope ? membrosPrompt : rmScope ? roadmapPrompt : dbScope ? dbSystemPrompt : systemPrompt)(settings.prompt),
+        tools: mbScope ? MEMBROS_TOOLS : rmScope ? ROADMAP_TOOLS : dbScope ? DB_TOOLS : TOOLS,
         messages,
         output_config: { effort: settings.effort },
         cache_control: { type: 'ephemeral' },   // cache automático do prefixo: a conversa só cresce, então os turnos seguintes ficam bem mais baratos
