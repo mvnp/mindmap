@@ -1,9 +1,8 @@
 'use client';
 // Usuários (somente master): lista, criação, edição, bloqueio e exclusão, com as ferramentas que cada pessoa pode abrir.
-// Tela cheia, presa ao <body>: abre igual no Mindmap, no Roadmap e no Kanban.
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { useCallback, useEffect, useState } from 'react';
 import { FERRAMENTAS, TODAS } from '@/lib/ferramentas';
+import AdminTela, { Janela } from './AdminTela';
 import { Field, maskPhone } from './AuthShell';
 import { call } from './api';
 
@@ -11,19 +10,6 @@ const URL_API = '/api/admin/usuarios';
 const semAcento = s => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 const situacao = u => (u.bloqueado ? ['Bloqueado', 'bad'] : u.verificado ? ['Ativo', 'ok'] : ['E-mail não confirmado', 'pend']);
 const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
-
-function Janela({ titulo, busy, onClose, onSubmit, children }) {
-  const box = useRef(null), Tag = onSubmit ? 'form' : 'div';
-  useEffect(() => { if (!box.current?.contains(document.activeElement)) box.current?.focus(); }, []);
-  return (
-    <div className="modal-bg ui dbv-modal" onPointerDown={e => e.target === e.currentTarget && !busy && !onSubmit && onClose()}>
-      <Tag ref={box} tabIndex={-1} className="modal usr-modal" role="dialog" aria-modal="true" aria-label={titulo} onSubmit={onSubmit}
-        onKeyDown={e => { if (e.key === 'Escape') { e.stopPropagation(); if (!busy) onClose(); } }}>
-        <h3>{titulo}</h3>{children}
-      </Tag>
-    </div>
-  );
-}
 
 // u vazio = usuário novo · eu: está editando a própria conta
 function Formulario({ u, eu, onSaved, onClose }) {
@@ -84,13 +70,8 @@ function Excluir({ u, onDeleted, onClose }) {
 
 export default function UsersPanel({ user, onClose }) {
   const [lista, setLista] = useState(null), [busca, setBusca] = useState(''), [dlg, setDlg] = useState(null), [err, setErr] = useState(''), [busy, setBusy] = useState(0);
-  const tela = useRef(null);
   const ler = useCallback(() => call(URL_API).then(l => { setLista(l); setErr(''); }, e => setErr(e.message)), []);
-  useEffect(() => { ler(); tela.current?.focus(); }, [ler]);
-  useEffect(() => {   // com o foco fora do painel, nenhuma tecla chega à página de baixo (Delete apagaria um bloco do mapa)
-    const k = e => { if (tela.current?.contains(e.target)) return; e.stopPropagation(); if (e.key === 'Escape' && !dlg) onClose(); };
-    window.addEventListener('keydown', k, true); return () => window.removeEventListener('keydown', k, true);
-  }, [dlg, onClose]);
+  useEffect(() => { ler(); }, [ler]);
 
   const salvo = () => { setDlg(null); ler(); };
   const bloquear = async u => {
@@ -99,18 +80,13 @@ export default function UsersPanel({ user, onClose }) {
     setBusy(0);
   };
   const q = semAcento(busca.trim()), vistos = (lista || []).filter(u => !q || semAcento(`${u.nome} ${u.sobrenome} ${u.email}`).includes(q));
-  const pare = e => e.stopPropagation();   // os eventos do React sobem pelo portal até o mapa
 
-  return createPortal(
-    <div ref={tela} tabIndex={-1} className="dbv usr ui" role="dialog" aria-modal="true" aria-label="Usuários" onPointerDown={pare} onPointerMove={pare} onPointerUp={pare} onClick={pare} onDoubleClick={pare} onContextMenu={pare} onWheel={pare} onPaste={pare} onCopy={pare}
-      onKeyDown={e => { e.stopPropagation(); if (e.key === 'Escape') onClose(); }}>
-      <header className="dbv-h">
-        <b>Usuários</b>{lista && <span className="dbv-sub">{lista.length}</span>}
+  return (
+    <AdminTela titulo="Usuários" erro={err} dialogo={!!dlg} onClose={onClose} cabecalho={<>
+        {lista && <span className="dbv-sub">{lista.length}</span>}
         <input type="search" placeholder="Buscar por nome ou e-mail" aria-label="Buscar usuário" value={busca} onChange={e => setBusca(e.target.value)} />
         <button type="button" className="usr-novo" onClick={() => setDlg({ k: 'form' })}>＋ Novo usuário</button>
-        <button type="button" className="dbv-close" onClick={onClose}>Fechar</button>
-      </header>
-      {err && <p className="dbv-err" role="alert">{err}</p>}
+      </>}>
       <div className="usr-lista">
         {!lista && !err && <p className="dbv-empty">Carregando…</p>}
         {lista && <table>
@@ -134,5 +110,6 @@ export default function UsersPanel({ user, onClose }) {
       </div>
       {dlg?.k === 'form' && <Formulario u={dlg.u} eu={dlg.u?.id === user.id} onSaved={salvo} onClose={() => setDlg(null)} />}
       {dlg?.k === 'del' && <Excluir u={dlg.u} onDeleted={salvo} onClose={() => setDlg(null)} />}
-    </div>, document.body);
+    </AdminTela>
+  );
 }
