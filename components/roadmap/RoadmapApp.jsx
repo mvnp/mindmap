@@ -12,6 +12,7 @@ import CoverPrompt from './CoverPrompt';
 import Calendar, { DateField, dataBR } from './Calendar';
 import { CategorySelect, Confirm, ItemModal, ProjectModal, itemAi } from './Modals';
 import { AVALIAR, DirectivesModal, DirectivesPanel, Nota } from './Directives';
+import ImportProject from './ImportProject';
 import ItemList from './ItemList';
 import Notepad from './Notepad';
 import { exportPdf } from './pdf';
@@ -209,7 +210,7 @@ export default function RoadmapApp({ user, initial, initialItem, initialProject,
         </div>
       </div>
       {side && <>
-        <div className="side-h">Projetos <button className="icon" title="Novo projeto" aria-label="Novo projeto" onClick={() => setDlg({ k: 'projeto' })}>＋</button></div>
+        <div className="side-h">Projetos <button className="icon" style={{ marginLeft: 'auto' }} title="Importar projeto" aria-label="Importar projeto" disabled={busy} onClick={() => setDlg({ k: 'importar' })}>⬆</button><button className="icon" title="Novo projeto" aria-label="Novo projeto" onClick={() => setDlg({ k: 'projeto' })}>＋</button></div>
         <div className="rm-tree">
           {data.projetos.map(p => (
             <section key={p.id} className={p.id === pid ? 'on' : ''}>
@@ -252,6 +253,7 @@ export default function RoadmapApp({ user, initial, initialItem, initialProject,
           {projeto.itens.length > 0 && vistas}
           <button className="rm-btn" onClick={() => setDlg({ k: 'diretivas' })}>Diretivas</button>
           <button className="rm-btn" onClick={() => setDlg({ k: 'projeto', projeto })}>⚙ Configurar</button>
+          <a className="rm-btn" href={`/api/roadmap/projetos/${projeto.id}/exportar`} download={`roadmap-${projeto.nome.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').toLowerCase() || projeto.id}.json`} title="Baixar o projeto inteiro, com os anexos, para importar em outro lugar">Exportar</a>
           <button className="rm-btn" disabled={busy} onClick={() => setDlg({ k: 'del', projeto })}>Excluir</button>
           <button className="rm-btn red" disabled={busy} onClick={() => setDlg({ k: 'item' })}>＋ Novo roadmap</button>
         </div>
@@ -310,7 +312,7 @@ export default function RoadmapApp({ user, initial, initialItem, initialProject,
       {sidebar}
       <main className="rm-main">
         {notice && <p className="rm-notice" role="alert">{notice} <button aria-label="Fechar aviso" onClick={() => setNotice('')}>×</button></p>}
-        {!projeto && <div className="rm-empty"><h1>Gerador de roteiros</h1><p>Crie um projeto, descreva o roteiro e a IA escreve, avalia e melhora com você.</p><button className="rm-btn red" onClick={() => setDlg({ k: 'projeto' })}>＋ Criar projeto</button></div>}
+        {!projeto && <div className="rm-empty"><h1>Gerador de roteiros</h1><p>Crie um projeto, descreva o roteiro e a IA escreve, avalia e melhora com você.</p><button className="rm-btn red" onClick={() => setDlg({ k: 'projeto' })}>＋ Criar projeto</button><button className="rm-btn" onClick={() => setDlg({ k: 'importar' })}>⬆ Importar projeto</button></div>}
         {projectPage}
         {itemPage}
       </main>
@@ -320,6 +322,7 @@ export default function RoadmapApp({ user, initial, initialItem, initialProject,
         roadmap={{ projeto: projeto.id, vendo: item ? { tipo: 'Vendo o roteiro:', nome: item.titulo || 'Sem título' } : { tipo: 'Vendo o projeto:', nome: projeto.nome }, temChave: projeto.temChave, onSetup: () => setDlg({ k: 'projeto', projeto }), onBusy: setBusy, sendRef }} />}
 
       {dlg?.k === 'projeto' && <ProjectModal {...common} projeto={dlg.projeto} opcoes={data.opcoes} temChaveUsuario={data.temChaveUsuario} onSaved={(p, novo) => { if (novo) nav(p.id); }} onClose={() => setDlg(null)} />}
+      {dlg?.k === 'importar' && <ImportProject call={call} onDone={async id => { await reload(); await nav(id); }} onClose={() => setDlg(null)} />}
       {dlg?.k === 'item' && projeto && <ItemModal {...common} projeto={projeto} data={dlg.data} onCreated={created} onClose={() => setDlg(null)} />}
       {dlg?.k === 'diretivas' && projeto && <DirectivesModal call={call} projeto={projeto} onChanged={directivesSaved} onClose={() => setDlg(null)} />}
       {dlg?.k === 'del' && <Confirm title={dlg.item ? 'Excluir roadmap?' : 'Excluir projeto?'} onConfirm={() => remove(dlg)} onClose={() => setDlg(null)}
