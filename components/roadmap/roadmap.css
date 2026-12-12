@@ -141,6 +141,8 @@ section.on .rm-p .nm { font-weight: 600; }
 .rm-form .rm-cheio { color: #b3402a; font-weight: 600; }
 .rm-copied { margin: 0 0 8px; padding: 8px 10px; border-radius: 8px; background: #dff3e6; color: #17633a; font-size: 13.5px; }
 .rm-copied.no { background: #fdf0cf; color: #664700; }
+.rm-copied ul { margin: 4px 0; padding-left: 18px; }
+a.rm-btn { text-decoration: none; color: #222; }
 .rm-copied button { font-weight: 600; text-decoration: underline; }
 .rm-seg { display: inline-flex; background: #e6e6e6; border-radius: 9px; padding: 3px; }
 .rm-seg button { padding: 5px 12px; border-radius: 7px; font-size: 13.5px; color: #555; }

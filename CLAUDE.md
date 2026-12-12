@@ -31,6 +31,6 @@ Passos:
 4. Abrir o PR **`desenvolvimento` → `main`** e fazer o merge. O push em `main` dispara o workflow "Deploy to AWS EC2", que publica em produção.
 5. Acompanhar o deploy até terminar e reportar os PRs, os merges e o resultado do Actions.
 
-Antes de cada merge, confirme no GitHub `mergeable = MERGEABLE` e `mergeStateStatus = CLEAN` (espere enquanto estiver `UNKNOWN`).
+Antes de cada merge, confirme no GitHub `mergeable = MERGEABLE` e `mergeStateStatus = CLEAN` (espere enquanto estiver `UNKNOWN` ou `UNSTABLE` com verificação ainda rodando, como a do GitGuardian; verificação que falhou para o fluxo). Faça a conferência e o merge em comandos separados, para o merge não rodar quando a conferência falhar.
 
 Pare e avise o usuário, em vez de seguir, se: a pré-condição falhar; a branch atual já for `desenvolvimento` ou `main`; algum PR não puder ser mesclado; a `desenvolvimento` tiver commits de outras tarefas que ainda não estão na `main` (iriam juntos para produção); ou o deploy falhar.
