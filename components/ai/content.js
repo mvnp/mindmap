@@ -12,7 +12,7 @@ const NAMES = { titulo: 'título', descricao: 'descrição', palavras_chave: 'pa
 
 const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 // texto bruto → HTML sem formatação (linha em branco separa parágrafos)
-const plainToHtml = t => t.replace(/\r\n?/g, '\n').trim().split(/\n{2,}/).filter(Boolean).map(p => `<p>${esc(p).replace(/\n/g, '<br>')}</p>`).join('');
+export const plainToHtml = t => t.replace(/\r\n?/g, '\n').trim().split(/\n{2,}/).filter(Boolean).map(p => `<p>${esc(p).replace(/\n/g, '<br>')}</p>`).join('');
 const oneLine = t => String(t ?? '').replace(/\s+/g, ' ').trim();
 const isBlank = c => !c.titulo && !c.descricao && !c.palavras_chave && isEmptyHtml(c.corpo) && !c.arquivos.length;
 const cut = (t, n) => (t.length > n ? `${t.slice(0, n)}\n… (cortado: ${t.length - n} caracteres a mais)` : t);

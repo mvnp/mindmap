@@ -71,6 +71,12 @@ export default function DbViewer({ onClose }) {
     setEdit(null);
   };
 
+  // vale para o campo e para a caixa NULL; com NULL o campo continua habilitado (desabilitado não recebe teclado) e digitar desmarca a caixa
+  const editKey = e => {
+    if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); save(); }
+    if (e.key === 'Escape') { e.stopPropagation(); if (!saving) setEdit(null); }   // sem subir: Esc na janela fecha o banco
+  };
+
   // ponte do assistente de IA: as ferramentas rodam no servidor; aqui a tela acompanha (abre a tabela, rola, destaca)
   const aiApi = useRef(null);
   aiApi.current = {
@@ -146,20 +152,20 @@ export default function DbViewer({ onClose }) {
                             <td key={c} className={`${editing ? 'editing' : ''}${flash === `${r._rowid}:${c}` ? ' flash' : ''}${READONLY.has(c) ? ' ro' : ''}`}
                               title={editing ? '' : (r[c] == null ? '' : String(r[c]))} onClick={() => !editing && startEdit(r, c)}>
                               {editing ? (
-                                <div className="dbv-edit">
+                                <div className="dbv-edit" onKeyDown={editKey}>
                                   {long || edit.value.length > 60 ? (
-                                    <textarea autoFocus rows={4} value={edit.isNull ? '' : edit.value} disabled={edit.isNull || saving}
-                                      onChange={e => setEdit({ ...edit, value: e.target.value })}
-                                      onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); save(); } if (e.key === 'Escape') setEdit(null); }} />
+                                    <textarea autoFocus rows={4} value={edit.isNull ? '' : edit.value} className={edit.isNull ? 'is-null' : undefined} readOnly={saving}
+                                      placeholder={edit.isNull ? 'NULL' : ''}
+                                      onChange={e => setEdit({ ...edit, value: e.target.value, isNull: false })} />
                                   ) : (
-                                    <input autoFocus type={c === SECRET ? 'password' : 'text'} value={edit.isNull ? '' : edit.value} disabled={edit.isNull || saving}
+                                    <input autoFocus type={c === SECRET ? 'password' : 'text'} value={edit.isNull ? '' : edit.value} className={edit.isNull ? 'is-null' : undefined} readOnly={saving}
                                       placeholder={c === SECRET ? 'nova senha (será criptografada)' : edit.isNull ? 'NULL' : ''}
-                                      onChange={e => setEdit({ ...edit, value: e.target.value })}
-                                      onKeyDown={e => { if (e.key === 'Enter') save(); if (e.key === 'Escape') setEdit(null); }} />
+                                      onChange={e => setEdit({ ...edit, value: e.target.value, isNull: false })} />
                                   )}
                                   <span className="dbv-edit-actions">
                                     {m && !m.notnull && !m.pk && c !== SECRET && (
-                                      <label title="Gravar NULL"><input type="checkbox" checked={edit.isNull} onChange={e => setEdit({ ...edit, isNull: e.target.checked })} /> NULL</label>
+                                      <label title="Gravar NULL"><input type="checkbox" checked={edit.isNull} disabled={saving}
+                                        onChange={e => { setEdit({ ...edit, isNull: e.target.checked }); e.target.closest('.dbv-edit').querySelector('input, textarea').focus(); }} /> NULL</label>
                                     )}
                                     <small className="dbv-hint">{saving ? 'salvando…' : 'Enter salva · Esc cancela'}</small>
                                   </span>

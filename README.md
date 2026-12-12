@@ -138,6 +138,20 @@ Selecione um bloco e clique em **📝** na barra dele para abrir o modal de **co
 - **Backup:** copie também `/data/uploads` junto com `mindmap.db`. Excluir o projeto apaga os arquivos dele.
 - **Nginx:** para enviar arquivos grandes, aumente `client_max_body_size` (ex.: `client_max_body_size 120m;`). O app aceita até 100 MB por envio.
 
+## Roadmap (gerador de roteiros)
+
+Ferramenta separada do mapa, em `/roadmap` (menu nas duas sidebars). Projeto → categorias → roteiros; cada usuário vê só os seus.
+
+- Cada projeto tem token da API (criptografado), modelo e prompt. Sem token próprio, usa a chave do assistente do usuário.
+- O roteiro tem resumo, texto, especificações, arquivos, links e vídeos do YouTube. Cada diretiva do projeto recebe nota de 0 a 10; a nota geral é a média ponderada pelos pesos.
+- **✦** ao lado do microfone: a IA pesquisa na web e propõe um texto para o campo. A Anthropic cobra as buscas à parte dos tokens, e elas não entram na estimativa de custo do app.
+- O projeto tem três visualizações: **Cards**, **Lista** (arraste as linhas para ordenar; a ordem é salva na hora) e **Calendário** (arraste um roteiro para um dia; uma data por roteiro).
+- A IA cria, altera, ordena, agenda e exclui roteiros, categorias e projetos. Exclusões pedem confirmação na tela e não podem ser desfeitas.
+- **Gerar prompt** (dentro do roteiro): escreve e copia um prompt pronto para outra IA gerar uma única imagem, a capa do YouTube ou do Reels. O design prompt do projeto serve de referência de estilo e não é colado no texto. O design prompt fica em Configurar projeto (coluna `roadmap_projetos.design_prompt`).
+- **Exportar PDF** (modo Visualizar): abre a impressão do navegador com um documento limpo; escolha "Salvar como PDF".
+- **Painel de funcionalidades** (aba na borda direita): ideias com título, descrição, importância e feito/não feito, filtro por nível e botão que copia a explicação para IA. Só o master marca. Tabela `roadmap_funcionalidades`; a carga inicial está em `lib/roadmap-funcionalidades*.js` e só inclui títulos que ainda não existem.
+- Código: `lib/roadmap*.js`, `app/api/roadmap/`, `components/roadmap/`. Tabelas `roadmap_*`; arquivos em `uploads/roadmap/`.
+
 ## API
 
 | Método e rota | Função |
