@@ -48,7 +48,8 @@ export default function Notifications({ onAccepted }) {
       const d = await r.json().catch(() => ({}));
       if (!r.ok) { setErr(d.error || 'Não foi possível responder ao convite'); await load(); return; }
       setItems(a => a.filter(x => x.id !== id));
-      if (acao === 'aceitar') onAccepted?.(d);
+      if (acao !== 'aceitar') return;
+      if (d.tipo === 'quadro') window.location.href = d.url; else onAccepted?.(d);   // quadro do Kanban abre na ferramenta dele
     } catch { setErr('Falha de conexão'); }
     finally { setBusy(0); }
   };
@@ -69,7 +70,7 @@ export default function Notifications({ onAccepted }) {
               {items.map(n => (
                 <li key={n.id}>
                   <div className="notif-txt">
-                    <span><b>{n.convidadoPor}</b> convidou você para o projeto <b>{n.projeto}</b></span>
+                    <span><b>{n.convidadoPor}</b> convidou você para o {n.alvo} <b>{n.projeto}</b></span>
                     <small>Você entra como <b>leitor</b> (o dono pode liberar a edição) · vale até {fmtExp(n.expira)}</small>
                   </div>
                   <div className="notif-acts">

@@ -5,13 +5,14 @@ import AiField from './AiField';
 
 export const FORMATOS = ['Reels / TikTok / Shorts', 'YouTube', 'Stories', 'Anúncio', 'VSL (vídeo de vendas)', 'Live', 'Podcast', 'Aula / Webinar'];
 
-export function Modal({ title, onClose, busy, wide, className = '', children }) {
+// onKey: teclas próprias da janela (as demais não passam para a página)
+export function Modal({ title, onClose, busy, wide, className = '', onKey, children }) {
   const box = useRef(null);
   useEffect(() => { if (!box.current?.contains(document.activeElement)) box.current?.focus(); }, []);
   return (
     <div className="modal-bg ui" onPointerDown={e => e.target === e.currentTarget && !busy && onClose()}>
       <div ref={box} tabIndex={-1} className={`modal rm-modal${wide ? ' wide' : ''} ${className}`} role="dialog" aria-modal="true" aria-label={title}
-        onKeyDown={e => { if (e.key === 'Escape' && !busy) onClose(); e.stopPropagation(); }}>
+        onKeyDown={e => { if (e.key === 'Escape' && !busy) onClose(); else onKey?.(e); e.stopPropagation(); }}>
         <div className="rm-modal-h"><h3>{title}</h3><button type="button" className="ct-x" title="Fechar" disabled={busy} onClick={onClose}>×</button></div>
         {children}
       </div>

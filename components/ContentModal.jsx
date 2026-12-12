@@ -20,7 +20,16 @@ export const RICH_TOOLS = [
 // aplica um comando da barra no editor (contentEditable)
 export function richExec(el, cmd) {
   el?.focus();
-  const block = { h2: 'h2', h3: 'h3', quote: 'blockquote' }[cmd];
+  if (cmd === 'link') {
+    const url = window.prompt('Endereço do link (deixe vazio para remover):', 'https://');
+    if (url === null) return;
+    const u = url.trim().replace(/^(?!https?:|mailto:)/i, 'https://');
+    if (!url.trim() || url.trim() === 'https://') document.execCommand('unlink');
+    else if (getSelection().isCollapsed) document.execCommand('insertHTML', false, clean(`<a href="${u.replace(/"/g, '%22')}">${u.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</a>`));
+    else document.execCommand('createLink', false, u);
+    return;
+  }
+  const block = { h2: 'h2', h3: 'h3', quote: 'blockquote', pre: 'pre' }[cmd];
   if (block) document.execCommand('formatBlock', false, document.queryCommandValue('formatBlock').toLowerCase() === block ? 'p' : block);
   else document.execCommand(cmd, false, null);
 }

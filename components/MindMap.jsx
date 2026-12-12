@@ -8,6 +8,7 @@ import AiAssistant from './AiAssistant';
 import FeaturesPanel from './FeaturesPanel';
 import ToolsBar from './ToolsBar';
 import AppMenu from './AppMenu';
+import EnviarKanban, { KanbanIcone, SeloKanban, useVinculos } from './kanban/Envio';
 import { makeExecutor, describeMap } from './ai/executor';
 import { renderShot } from './ai/screenshot';
 import { PALETTE, COLORS, GX, GAP, uid, kidsOf, descendants, topOf, visibleSet, effColor, layoutAll, edgeGeom, edgeHitsRect, placeChild, resolveOverlaps, copySelection, pasteClip, branchBottom as cBranchBottom } from '@/lib/mm-core';
@@ -104,6 +105,8 @@ export default function MindMap({ user, current, initialData, initialToolsOpen =
   const [contents, setContents] = useState({});          // node_id → { titulo, arquivos }
   const [ctDlg, setCtDlg] = useState(null);              // { kind: 'edit' | 'view', nid }
   const [ctVersion, setCtVersion] = useState(0);         // muda quando a IA altera um conteúdo (recarrega a visualização aberta)
+  const [vinculos, relerVinculos] = useVinculos('node_id', `?mapa=${current.id}`);   // cards do Kanban ligados a cada bloco
+  const [envio, setEnvio] = useState(null);              // id do bloco na janela "Enviar para o Kanban"
   const contentsRef = useRef(contents); contentsRef.current = contents;
   const ctDlgRef = useRef(ctDlg); ctDlgRef.current = ctDlg;
   const loadContents = useCallback(async id => {
@@ -112,6 +115,8 @@ export default function MindMap({ user, current, initialData, initialToolsOpen =
   useEffect(() => { setContents({}); loadContents(current.id); }, [current.id, loadContents]);
   useEffect(() => { if (!helpOpen) return; const k = e => { if (e.key === 'Escape') setHelpOpen(false); }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, [helpOpen]);
   const pendingFit = useRef(false);
+  const focar = useRef(null);                  // bloco pedido pelo endereço (/p/<uuid>?n=<id>): link de um card do Kanban para a origem
+  useEffect(() => { focar.current = new URLSearchParams(window.location.search).get('n'); }, []);
   const pushPending = useRef(false);           // após redimensionar: reajustar o espaço entre os blocos assim que forem medidos
   const syncAfterPush = useRef(false);         // ...e, no fim do arrasto, salvar já com as posições reajustadas
   const resizeBase = useRef(null);             // posições de antes do arrasto (id → {x,y,group}): estreitar e alargar de novo devolve cada bloco ao lugar
@@ -252,6 +257,24 @@ export default function MindMap({ user, current, initialData, initialToolsOpen =
     viewRef.current = v; setView(v); scheduleSave();
   }
 
+  // seleciona e centraliza um bloco, abrindo na tela os ramos recolhidos acima dele (abrir não conta como edição do mapa)
+  function irPara(id) {
+    const ns = nodesRef.current, n = ns.find(x => x.id === id);
+    if (n && !visibleSet(ns).has(id)) {
+      const acima = new Set(); for (let c = n; c?.parent && !acima.has(c.parent); c = ns.find(x => x.id === c.parent)) acima.add(c.parent);
+      const abrir = x => (acima.has(x.id) && x.collapsed ? { ...x, collapsed: false } : x), todos = ns.map(abrir);
+      syncedRef.current = syncedRef.current === ns ? todos : syncedRef.current.map(abrir);
+      nodesRef.current = todos; setNodes(todos);
+      return;                                  // o bloco ainda vai ser medido: volta aqui na próxima renderização
+    }
+    focar.current = null;
+    window.history.replaceState(window.history.state, '', window.location.pathname);
+    if (!n) return setStatus('O tópico vinculado não está mais neste mapa');
+    const livre = aiBridge.current.free(), b = aiBridge.current.stageBox(), sz = sizesRef.current[id], s = Math.max(0.8, viewRef.current.s);
+    const v = { s, x: (livre.r > livre.l ? (livre.l + livre.r) / 2 : b.w / 2) - (n.x + sz.w / 2) * s, y: (livre.t + livre.b) / 2 - (n.y + sz.h / 2) * s };
+    viewRef.current = v; setView(v); setMsel([]); setSel(id);
+  }
+
   useLayoutEffect(() => {
     const vis = visibleSet(nodesRef.current);
     const next = {}; let changed = false, all = true;
@@ -285,6 +308,7 @@ export default function MindMap({ user, current, initialData, initialToolsOpen =
       if (syncAfterPush.current) { syncAfterPush.current = false; resizeBase.current = null; sync(); }
     }
     if (pendingFit.current) { pendingFit.current = false; fit(); }
+    if (focar.current && nodesRef.current.length) irPara(focar.current);
   });
 
   /* ----- zoom (roda) ----- */
@@ -1001,6 +1025,7 @@ export default function MindMap({ user, current, initialData, initialToolsOpen =
                 ))}
                 {contents[n.id] && <button className="ct-badge" title={`Ver conteúdo${contents[n.id].titulo ? ': ' + contents[n.id].titulo : ''}`} onPointerDown={e => e.stopPropagation()} onDoubleClick={e => e.stopPropagation()}
                   onClick={e => { e.stopPropagation(); setCtDlg({ kind: 'view', nid: n.id }); }}>📝{contents[n.id].arquivos > 0 && <small>{contents[n.id].arquivos}</small>}</button>}
+                <SeloKanban links={vinculos[n.id]} onPointerDown={e => e.stopPropagation()} onDoubleClick={e => e.stopPropagation()} onClick={e => { e.stopPropagation(); setEnvio(n.id); }} />
                 {n.collapsed && nk > 0 && <button className="badge" style={{ background: color }} onClick={() => toggleCollapse(n.id)}>+{descendants(nodes, n.id).size - 1}</button>}
               </div>
             );
@@ -1073,6 +1098,7 @@ export default function MindMap({ user, current, initialData, initialToolsOpen =
             <button title="Copiar o bloco (Ctrl+C); depois Ctrl+V cola solto perto do mouse" onClick={copySel}>⧉</button>
             {clipN > 0 && <button title="Colar perto do mouse (Ctrl+V)" onClick={() => pasteSel()}>Colar</button>}
             <button title="Conteúdo do bloco: título, texto formatado e arquivos" className={contents[sn.id] ? 'act' : ''} onClick={() => setCtDlg({ kind: 'edit', nid: sn.id })}>📝</button>
+            <button title={vinculos[sn.id] ? 'Kanban: ver o card vinculado ou enviar para outro quadro' : 'Enviar o tópico para o Kanban'} aria-label="Enviar para o Kanban" className={vinculos[sn.id] ? 'act' : ''} onClick={() => setEnvio(sn.id)}><KanbanIcone size={15} /></button>
             {kidsOf(nodes, sn.id).length > 0 && <button title="Recolher/expandir (Espaço)" onClick={() => toggleCollapse(sn.id)}>{sn.collapsed ? '⊞' : '⊟'}</button>}
             {(sn.parent || topCount > 1) && <button title="Excluir (Del)" onClick={() => remove(sn.id)}>🗑</button>}
           </div>
@@ -1133,6 +1159,14 @@ export default function MindMap({ user, current, initialData, initialToolsOpen =
           ? <ContentEditor project={project} node={node} onClose={() => setCtDlg(null)}
               onSaved={d => { loadContents(current.id); setCtDlg(d ? { kind: 'view', nid: nd.id } : null); }} />
           : <ContentViewer key={`${nd.id}:${ctVersion}`} project={project} node={node} canEdit={!readOnly} onEdit={() => setCtDlg({ kind: 'edit', nid: nd.id })} onClose={() => setCtDlg(null)} />;
+      })()}
+
+      {envio && (() => {
+        const nd = nodes.find(m => m.id === envio); if (!nd) return null;
+        const filhos = descendants(nodes, nd.id).size - 1, arq = contents[nd.id]?.arquivos || 0;
+        return <EnviarKanban key={nd.id} soVer={readOnly} origem={{ tipo: 'mapa', projeto: current.id, no: nd.id }} oque="Tópico" nome={nd.text || 'Sem texto'} links={vinculos[nd.id]}
+          opcoes={[filhos > 0 && ['subtopicos', `Incluir os subtópicos como lista (${filhos})`], arq > 0 && ['anexos', `Copiar os anexos (${arq})`]].filter(Boolean)}
+          antes={() => aiBridge.current.saved()} onMudou={relerVinculos} onClose={() => setEnvio(null)} />;
       })()}
 
       {projDlg?.kind === 'edit' && (
@@ -1199,7 +1233,7 @@ export default function MindMap({ user, current, initialData, initialToolsOpen =
         </div>
       )}
       {ctx && (
-        <div className="ctx ui" style={{ left: Math.min(ctx.x, window.innerWidth - 230), top: Math.min(ctx.y, window.innerHeight - 140) }}
+        <div className="ctx ui" style={{ left: Math.min(ctx.x, window.innerWidth - 230), top: Math.min(ctx.y, window.innerHeight - 180) }}
           onContextMenu={e => e.preventDefault()}>
           <button disabled={!(msel.length || sel || selEdges.length)} onClick={copySel} title="Copia os blocos e linhas selecionados (Ctrl+C)">Copiar</button>
           <button disabled={!clipN} onClick={() => pasteSel({ x: ctx.x, y: ctx.y })} title="Cola a cópia aqui, solta: arraste e ligue a outro bloco (Ctrl+V)">Colar aqui{clipN > 0 && <small>{clipN} {clipN === 1 ? 'bloco' : 'blocos'}</small>}</button>
@@ -1207,6 +1241,7 @@ export default function MindMap({ user, current, initialData, initialToolsOpen =
             title={msel.length < 2 ? 'Selecione 2 ou mais blocos (ferramenta Selecionar / Shift+clique)' : 'Repete a menor distância entre os blocos selecionados em todos eles e centraliza em relação ao bloco pai'}>
             Padrão vertical{msel.length > 1 && <small>{msel.length} blocos</small>}
           </button>
+          <button disabled={!sel} onClick={() => { setEnvio(sel); setCtx(null); }} title={sel ? 'Cria um card vinculado a este tópico' : 'Selecione um único bloco'}>Enviar para o Kanban</button>
         </div>
       )}
       {dbOpen && <DbViewer onClose={() => setDbOpen(false)} />}
