@@ -11,6 +11,7 @@ const D = {
   grafico: 'M4 20V10M10 20V4M16 20v-7M21 20H3', clipe: 'M20 11.5l-8 8a5 5 0 0 1-7-7l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7L10 17a1.7 1.7 0 0 1-2.4-2.4L15 7.3',
   trocar: 'M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4', grade: 'M4 4h6.5v6.5H4zM13.5 4H20v6.5h-6.5zM4 13.5h6.5V20H4zM13.5 13.5H20V20h-6.5z',
   email: 'M3 5h18v14H3zM3.5 6l8.5 7 8.5-7', etiqueta: 'M4 4h8l8.5 8.5-7.5 7.5L4 12zM8.2 8.2h.01',
+  enviar: 'M12 16V4M7 9l5-5 5 5M4 15v5h16v-5', video: 'M3 6h12v12H3zM15 10.5l6-3.5v10l-6-3.5', alerta: 'M12 3.5 2.5 20h19zM12 10v4.5M12 17.2h.01',
   play: 'M7 4.5v15l13-7.5z', pausa: 'M7 5h3.6v14H7zM13.4 5H17v14h-3.6z',
 };
 export default function Icone({ n, t = 18, cheio = n === 'play' || n === 'pausa', className }) {

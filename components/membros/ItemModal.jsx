@@ -10,8 +10,11 @@ import { VoiceField } from '../Voice';
 import AiField, { useProposta } from '../roadmap/AiField';
 import { Modal } from '../roadmap/Modals';
 import Capa from './Capa';
+import Icone from './Icone';
 import { arquivo } from './Pecas';
 import { useMembros } from './Shell';
+import { ACEITA, adicionar, cancelar, useEnvios } from './envios';
+import { Envio, NaoFeche, Previa, situacaoDe, useBiblioteca } from './Videos';
 import { criarVideo } from './video';
 
 export const MAX_ARQ = 25 * 1024 * 1024, tagsTexto = l => (l?.length ? `#${l.join(' #')}` : '');
@@ -36,7 +39,7 @@ function Formulario({ x, nivel, id, pai, area, formato, onSalvo, onClose }) {
   const [f, setF] = useState(() => ({ ...VAZIO, ...Object.fromEntries(Object.keys(VAZIO).filter(k => k in x).map(k => [k, x[k]])), hashtags: tagsTexto(x.hashtags) }));
   const [capas, setCapas] = useState({});   // undefined = como está · null = tirar · File = nova
   const [novos, setNovos] = useState([]), [fora, setFora] = useState(new Set()), [rev, setRev] = useState(0), [duracao, setDuracao] = useState(x.duracao ? relogio(x.duracao) : '');
-  const [busy, setBusy] = useState(false), [err, setErr] = useState(''), [sair, setSair] = useState(false), mudou = useRef(false), fileIn = useRef(null);
+  const [busy, setBusy] = useState(false), [err, setErr] = useState(''), [sair, setSair] = useState(false), [subindo, setSubindo] = useState(false), mudou = useRef(false), fileIn = useRef(null);
   const set = k => v => { mudou.current = true; setF(o => ({ ...o, [k]: v })); };
   const n = NIVEIS[nivel], rico = nivel === 'modulo' || nivel === 'aula', [exTitulo, exResumo] = EXEMPLO[nivel], prop = nivel === 'modulo' ? formato || '3:4' : f.formato;
   const antigos = x.arquivos || [], total = antigos.length - fora.size + novos.length;
@@ -101,7 +104,7 @@ function Formulario({ x, nivel, id, pai, area, formato, onSalvo, onClose }) {
         {campo('resumo', 'Resumo', { multiline: true, rows: 2, placeholder: exResumo })}
         {campo('descricao', 'Descrição', { multiline: true, rows: 4, placeholder: 'Apresente com mais detalhes: do que trata e para quem é' })}
 
-        {nivel === 'aula' && <VideoField url={f.video_url} onUrl={v => { set('video_url')(v); setDuracao(''); }} duracao={duracao} onDuracao={v => { mudou.current = true; setDuracao(v); }} disabled={busy} />}
+        {nivel === 'aula' && <VideoField url={f.video_url} onUrl={v => { set('video_url')(v); setDuracao(''); }} duracao={duracao} onDuracao={v => { mudou.current = true; setDuracao(v); }} disabled={busy} modulo={pai ?? x.pai_id} onSubindo={setSubindo} />}
         {rico && <div className="rm-lbl">Conteúdo<RichText html={f.conteudo} rev={rev} action={iaTexto.botao} locked={busy} tools={BARRA} label="Conteúdo" placeholder="Texto de apoio, passo a passo, links…" onChange={v => { iaTexto.mexeu(); set('conteudo')(v); }} />{iaTexto.painel}</div>}
         {(rico || nivel === 'curso') && campo('hashtags', <span>Hashtags <small>separe com espaço, até {MAX.hashtags}</small></span>, { maxLength: 500, placeholder: '#atendimento #roteiro' })}
 
@@ -133,14 +136,44 @@ function Formulario({ x, nivel, id, pai, area, formato, onSalvo, onClose }) {
       {err && <p className="warn" role="alert">{err}</p>}
       <div className="modal-actions">
         {sair ? <><span className="msg bad">Sair sem salvar as alterações?</span><button type="button" autoFocus onClick={() => setSair(false)}>Continuar editando</button><button type="button" className="danger" onClick={onClose}>Descartar</button></>
-          : <><button type="button" disabled={busy} onClick={fechar}>Cancelar</button><button type="button" className="primary" disabled={busy || !f.titulo.trim()} onClick={salvar}>{busy ? 'Salvando…' : 'Salvar'}</button></>}
+          : <><button type="button" disabled={busy} onClick={fechar}>Cancelar</button><button type="button" className="primary" disabled={busy || subindo || !f.titulo.trim()} onClick={salvar}>{busy ? 'Salvando…' : subindo ? 'Preparando o vídeo…' : 'Salvar'}</button></>}
       </div>
     </Modal>
   );
 }
 
-// link do vídeo com prévia. A duração vem do próprio player; se ele não disser, o master digita
-function VideoField({ url, onUrl, duracao, onDuracao, disabled }) {
+// o vídeo da aula: enviar um arquivo, escolher da biblioteca ou colar um link do YouTube. onSubindo(true): o arquivo ainda não tem link, e salvar agora deixaria a aula sem ele
+function VideoField({ url, onUrl, duracao, onDuracao, disabled, modulo, onSubindo }) {
+  const { area, base } = useMembros(), { biblioteca, envios } = useBiblioteca(area.id), [chave, setChave] = useState(0), [erro, setErro] = useState(''), entrada = useRef(null);
+  const envio = envios.find(x => x.k === chave), v = lerVideo(url), daBunny = v?.provedor === 'bunny', video = daBunny && biblioteca?.videos.find(x => x.link === url.trim()), prontos = (biblioteca?.videos || []).filter(x => ['pronto', 'processando'].includes(x.situacao));
+  const usar = useRef(); useEffect(() => { usar.current = { url, duracao, onUrl, onDuracao, onSubindo }; });
+  const link = envio?.link, medida = envio?.duracao || 0, semLink = !!envio && !link && envio.estado !== 'erro';
+  useEffect(() => { if (link && usar.current.url !== link) { usar.current.onUrl(link); if (medida) usar.current.onDuracao(relogio(medida)); } }, [link, medida]);
+  useEffect(() => { usar.current.onSubindo(semLink); }, [semLink]);
+  // a duração certa chega com a conversão
+  const certa = video?.duracao || 0; useEffect(() => { if (certa && relogio(certa) !== usar.current.duracao) usar.current.onDuracao(relogio(certa)); }, [certa]);
+  const enviar = f => { setErro(''); const { chaves, recusados } = adicionar([f], { modulo }, { ja: true, base: `${base}?filtro=videos` }); if (recusados.length) setErro(recusados[0]); else setChave(chaves[0]); };
+  const tirar = () => { setChave(0); onUrl(''); }, parar = async () => { const l = envio.link; setChave(0); await cancelar(chave); if (l && usar.current.url === l) usar.current.onUrl(''); };
+  const subindo = envio && envio.estado !== 'feito';
+  return (
+    <div className="mb-videof">
+      {biblioteca?.ligada && <div className="rm-lbl">Vídeo da aula
+        <div className="mb-vescolha"><button type="button" className="mb-btn fino" disabled={disabled || subindo} onClick={() => entrada.current.click()}><Icone n="enviar" t={15} /> Enviar {url.trim() ? 'outro vídeo' : 'um vídeo'}</button>
+          {prontos.length > 0 && <select aria-label="Escolher da biblioteca" disabled={disabled || subindo} value={video?.link || ''} onChange={e => { setChave(0); onUrl(e.target.value); }}><option value="">Escolher da biblioteca…</option>{[...prontos].sort((a, b) => a.titulo.localeCompare(b.titulo, 'pt-BR', { numeric: true })).map(x => <option key={x.id} value={x.link}>{x.titulo}{x.aulas.length ? ' · já em uso' : ''}</option>)}</select>}
+          <input ref={entrada} type="file" hidden accept={ACEITA} onChange={e => { const f = e.target.files[0]; e.target.value = ''; if (f) enviar(f); }} /></div></div>}
+      {erro && <p className="warn" role="alert">{erro}</p>}
+      {subindo && <section className="mb-envios"><NaoFeche /><ul><Envio x={envio} onCancelar={parar} /></ul><small>Pode salvar a aula e continuar trabalhando: o envio segue sozinho.</small></section>}
+      {daBunny ? (!subindo || (video && !video.duracao)) && <div className="mb-videof-l mb-vnosso">{video?.situacao === 'pronto' ? <div><Previa id={video.id} /></div> : <div className="mb-vmini grande"><Icone n="video" t={34} /></div>}
+        <div><b>{video?.titulo || (biblioteca ? 'Vídeo da biblioteca' : 'Carregando…')}</b>{video && <small className={`mb-vsit ${video.situacao}`}>{situacaoDe(video)}{video.erro && `: ${video.erro}`}</small>}
+          {video && !video.duracao && <label>Duração (min:s)<VoiceField disabled={disabled} maxLength={8} value={duracao} onChange={onDuracao} placeholder="12:30" /><small>Este formato não informa a duração antes de ser processado. Digite, ou espere ficar pronto.</small></label>}
+          {!subindo && <button type="button" className="mb-btn fino" disabled={disabled} onClick={tirar}>Tirar da aula</button>}<small>Tirar da aula não apaga o vídeo: ele continua em Vídeos.</small></div></div>
+        : !subindo && <Externo {...{ url, onUrl, duracao, onDuracao, disabled }} />}
+    </div>
+  );
+}
+
+// link do YouTube com prévia. A duração vem do próprio player; se ele não disser, o master digita
+function Externo({ url, onUrl, duracao, onDuracao, disabled }) {
   const v = lerVideo(url), ok = v && PROVEDORES_ATIVOS.includes(v.provedor), caixa = useRef(null), [erro, setErro] = useState('');
   const dur = useRef(); useEffect(() => { dur.current = { duracao, onDuracao }; });
   const provedor = ok ? v.provedor : '', vid = ok ? v.id : '';
@@ -153,14 +186,14 @@ function VideoField({ url, onUrl, duracao, onDuracao, disabled }) {
     return () => { clearTimeout(t); p.destruir(); };
   }, [provedor, vid]);
   return (
-    <div className="mb-videof">
-      <label>Link do vídeo<VoiceField disabled={disabled} maxLength={MAX.link} inputMode="url" value={url} onChange={onUrl} placeholder="https://www.youtube.com/watch?v=…" />
+    <>
+      <label>Link do YouTube<VoiceField disabled={disabled} maxLength={MAX.link} inputMode="url" value={url} onChange={onUrl} placeholder="https://www.youtube.com/watch?v=…" />
         {url.trim() && !v && <small className="rm-cheio">Link não reconhecido. Cole o endereço de um vídeo do YouTube.</small>}
         {v && !ok && <small className="rm-cheio">Vídeos do {PROVEDORES[v.provedor]} ainda não são aceitos. Por enquanto, use o YouTube.</small>}
-        {!url.trim() && <small>Opcional. Sem vídeo, a aula mostra só o conteúdo e os anexos. O vídeo pode ser “não listado”, mas não “privado”.</small>}</label>
+        {!url.trim() && <small>Opcional, no lugar do envio. Sem vídeo, a aula mostra só o conteúdo e os anexos. O vídeo pode ser “não listado”, mas não “privado”.</small>}</label>
       {ok && <div className="mb-videof-l"><div ref={caixa} className="mb-video" /><div>
         <label>Duração (min:s)<VoiceField disabled={disabled} maxLength={8} value={duracao} onChange={onDuracao} placeholder="12:30" /><small>{duracao ? 'O aluno precisa assistir 80% deste tempo.' : 'Lendo do vídeo… Se não aparecer, digite.'}</small></label>
         {erro && <p className="warn" role="alert">{erro}</p>}</div></div>}
-    </div>
+    </>
   );
 }

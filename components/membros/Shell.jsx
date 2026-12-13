@@ -12,6 +12,7 @@ import FeaturesPanel, { usePainel } from '../FeaturesPanel';
 import { call } from '../api';
 import Assistente from './Assistente';
 import Icone from './Icone';
+import Andamento from './Andamento';
 import '../roadmap/roadmap.css';
 import './membros.css';
 
@@ -41,7 +42,7 @@ export default function Shell({ user, areas, projetos, fonte, temaInicial, modoI
       <div ref={setMoldura} className={`mb-app ${fonte}${user.master && panel ? ' panel-open' : ''}`} data-tema={tema}>
         <Suspense><Barra /></Suspense>
         {children}
-        {areas.some(a => a.gere) && <Assistente />}
+        {areas.some(a => a.gere) && <><Andamento /><Assistente /></>}
         {user.master && <FeaturesPanel title="Funcionalidades da Academy" url="/api/funcionalidades/membros" levelKey="mm:mb:level" open={panel} onToggle={togglePanel} master editavel />}
         {suporte && !editar && <a className="mb-suporte" href={suporte} target="_blank" rel="noopener noreferrer" title="Falar com o suporte" aria-label="Falar com o suporte"><Icone n="suporte" t={24} /><i /></a>}
       </div>
@@ -84,7 +85,7 @@ function Barra() {
   const { user, areas, area, base, editar, moldura, tema, setTema, editando, setEditando } = useMembros(), [trocar, setTrocar] = useState(false), [smtp, setSmtp] = useState(false);
   const rota = usePathname(), q = useSearchParams(), [menu, setMenu, menuRef] = useMenu();
   const sair = async () => { try { await fetch('/api/auth/logout', { method: 'POST' }); } catch {} window.location.href = '/login'; };
-  const links = onde => [...LINKS, ...(editar ? [['Produtos', 'produtos'], ['Alunos', 'alunos']] : [])].map(([t, f]) => <Link key={t} className={onde} href={f ? `${base}?filtro=${f}` : base} aria-current={(rota === base || (rota === '/membros' && area?.minha)) && !q.get('q') && q.get('filtro') === f ? 'page' : undefined} onClick={() => setMenu(false)}>{t}</Link>);
+  const links = onde => [...LINKS, ...(editar ? [['Vídeos', 'videos'], ['Produtos', 'produtos'], ['Alunos', 'alunos']] : [])].map(([t, f]) => <Link key={t} className={onde} href={f ? `${base}?filtro=${f}` : base} aria-current={(rota === base || (rota === '/membros' && area?.minha)) && !q.get('q') && q.get('filtro') === f ? 'page' : undefined} onClick={() => setMenu(false)}>{t}</Link>);
   return (
     <header className="mb-nav">
       <div className="mb-nav-e">
