@@ -129,12 +129,15 @@ button { font: inherit; cursor: pointer; border: 0; background: none; color: inh
 
 /* painel de funcionalidades (direita, recolhido por padrão) */
 .rpanel { position: absolute; top: 0; right: 0; bottom: 0; width: 350px; background: #fff; box-shadow: -4px 0 18px #0002; z-index: 8; display: flex; flex-direction: column; cursor: default; transform: translateX(100%); }
-.panel-open .rpanel { transform: none; }
+.panel-open .rpanel.on { transform: none; } .rpanel:not(.on) { box-shadow: none; }
 .rpanel-h { padding: 16px 18px; font-weight: 600; border-bottom: 1px solid #eee; }
 .rpanel-b { flex: 1; overflow: auto; padding: 14px 18px; }
 .rpanel-empty { color: #999; font-size: 13px; margin: 0; }
 .rtab { position: absolute; top: 14px; right: 0; width: 22px; height: 46px; z-index: 9; background: #fff; border-radius: 10px 0 0 10px; box-shadow: -2px 2px 10px #0002; font-size: 20px; line-height: 1; color: #555; cursor: pointer; }
 .rtab:hover { background: #f0f0f0; }
+/* painel de segurança (só o master): aba vermelha, acima da outra */
+.rtab.prot { background: #c62828; color: #fff; } .rtab.prot:hover { background: #a91f1f; } .stage > .rtab.prot ~ .rtab { top: 68px; }
+.rpanel.prot .rpanel-h { border-top: 3px solid #c62828; color: #b02020; }
 .panel-open .rtab { right: 350px; }
 .panel-open .zoom { right: 364px; }
 
@@ -142,13 +145,13 @@ button { font: inherit; cursor: pointer; border: 0; background: none; color: inh
 .rpanel-f { padding: 10px 18px; border-bottom: 1px solid #eee; display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #777; }
 .rpanel-f select { font: inherit; font-size: 13px; padding: 6px 8px; border: 1px solid #ddd; border-radius: 8px; background: #fff; color: #222; }
 .rpanel-b { padding: 6px 12px 14px; }
-.rpanel-f.tres { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } .rpanel-f.tres label { display: flex; flex-direction: column; gap: 4px; min-width: 0; } .rpanel-f.tres select { width: 100%; } .rpanel-f.tres > span { grid-column: 1 / -1; }
+.rpanel-f.tres { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } .rpanel-f.tres label { display: flex; flex-direction: column; gap: 4px; min-width: 0; } .rpanel-f.tres select { width: 100%; } .rpanel-f.tres > :is(span, .toda) { grid-column: 1 / -1; }
 .feat { display: grid; grid-template-columns: 20px 1fr; column-gap: 8px; padding: 9px 6px; border-bottom: 1px solid #f0f0f0; cursor: pointer; }
 .feat input { grid-row: 1 / 3; margin-top: 3px; accent-color: #3fbf8f; cursor: pointer; }
 .feat-t { font-size: 13px; font-weight: 600; display: flex; justify-content: space-between; gap: 8px; }
 .feat-t em { font-style: normal; font-weight: 600; font-size: 11px; background: #eef1ff; color: #2c55c9; border-radius: 10px; padding: 1px 7px; height: fit-content; }
 .feat-t em { white-space: nowrap; } .feat-t em.urg { background: #fdeee0; color: #94460a; }
-.feat-d { font-size: 12px; color: #777; line-height: 1.4; margin-top: 2px; }
+.feat-d { font-size: 12px; color: #777; line-height: 1.4; margin-top: 2px; } .feat-d small { display: block; font-size: 11px; color: #b02020; margin-top: 3px; }
 .feat.done .feat-t span, .feat.done .feat-t { color: #3a8f6c; }
 .feat.done .feat-d { color: #9aa; }
 

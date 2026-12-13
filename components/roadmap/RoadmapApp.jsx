@@ -40,7 +40,7 @@ export default function RoadmapApp({ user, initial, initialItem, initialProject,
   const [save, setSave] = useState('');                    // '' | 'pendente' | 'salvando' | 'salvo' | mensagem de erro
   const [notice, setNotice] = useState('');
   const [dbOpen, setDbOpen] = useState(false);
-  const [panel, togglePanel] = usePainel('mm:rm:panel');   // painel de funcionalidades (direita), fechado por padrão
+  const [panel, togglePanel] = usePainel('mm:rm:panel', user.master);   // painel de funcionalidades (direita), fechado por padrão
   const [busy, setBusy] = useState(false);                 // IA trabalhando: o editor fica travado
   const [chat, setChat] = useState({ open: false, wide: false });
   const [pendente, setPendente] = useState(null);          // pedido a enviar quando o roadmap recém-criado estiver na tela
@@ -251,7 +251,7 @@ export default function RoadmapApp({ user, initial, initialItem, initialProject,
         <button className="rm-crumb" disabled={busy} title="Ver todos os roadmaps do projeto" onClick={() => nav(pid)}>‹ {projeto.nome}</button>
         <span className={`rm-save${saveTxt || !save ? '' : ' bad'}`} role="status">{saveTxt || (save && `Não salvou: ${save}`)}{!saveTxt && save && <button onClick={() => flush().catch(() => {})}>Tentar de novo</button>}</span>
         <div className="rm-tools">
-          <CoverPrompt key={item.id} itemId={item.id} call={call} antes={flush} disabled={busy} onError={setNotice} onConfig={() => setDlg({ k: 'projeto', projeto })} />
+          <CoverPrompt key={`capa${item.id}`} itemId={item.id} call={call} antes={flush} disabled={busy} onError={setNotice} onConfig={() => setDlg({ k: 'projeto', projeto })} />
           {vistas}
           <span className="rm-seg" role="group" aria-label="Interface">
             <button className={modo === 'editar' ? 'on' : ''} aria-pressed={modo === 'editar'} onClick={() => setModo('editar')}>Editar</button>
@@ -272,7 +272,7 @@ export default function RoadmapApp({ user, initial, initialItem, initialProject,
               <DateField className="rm-date" value={item.data} disabled={busy} aria-label="Data no calendário" title="Data no calendário" onChange={v => edit({ data: v })} /></>}
       </div>
       <div className="rm-grid">
-        <Notepad key={item.id} ai={campoAi} item={item} rev={rev} modo={modo} locked={busy} edit={edit} call={call}
+        <Notepad key={`np${item.id}`} ai={campoAi} item={item} rev={rev} modo={modo} locked={busy} edit={edit} call={call}
           onItem={i => { if (itemRef.current?.id === i.id) putItem({ ...itemRef.current, arquivos: i.arquivos, links: i.links }); }} />
         <DirectivesPanel item={item} diretivas={projeto.diretivas} busy={busy} vazio={vazio} ask={ask} onEdit={() => setDlg({ k: 'diretivas' })} />
       </div>
@@ -290,13 +290,13 @@ export default function RoadmapApp({ user, initial, initialItem, initialProject,
       </main>
       <FeaturesPanel title="Funcionalidades do Roadmap" url="/api/funcionalidades/roadmap" levelKey="mm:rm:level" open={panel} onToggle={togglePanel} master={user.master} editavel />
 
-      {projeto && <AiAssistant key={projeto.id} api={api} scope="roadmap" storageKey={`mm:ai:rm:${projeto.id}`} panelOpen={panel} onExpandedChange={onChat}
+      {projeto && <AiAssistant key={`ia${projeto.id}`} api={api} scope="roadmap" storageKey={`mm:ai:rm:${projeto.id}`} panelOpen={panel} onExpandedChange={onChat}
         roadmap={{ projeto: projeto.id, vendo: item ? { tipo: 'Vendo o roteiro:', nome: item.titulo || 'Sem título' } : { tipo: 'Vendo o projeto:', nome: projeto.nome }, temChave: projeto.temChave, onSetup: () => setDlg({ k: 'projeto', projeto }), onBusy: setBusy, sendRef }} />}
 
       {dlg?.k === 'projeto' && <ProjectModal {...common} projeto={dlg.projeto} opcoes={data.opcoes} temChaveUsuario={data.temChaveUsuario} podeModelo={data.podeModelo} onSaved={(p, novo) => { if (novo) nav(p.id); }} onClose={() => setDlg(null)} />}
       {dlg?.k === 'importar' && <ImportProject call={call} onDone={async id => { await reload(); await nav(id); }} onClose={() => setDlg(null)} />}
       {dlg?.k === 'item' && projeto && <ItemModal {...common} projeto={projeto} data={dlg.data} onCreated={created} onClose={() => setDlg(null)} />}
-      {dlg?.k === 'kanban' && item && <EnviarKanban key={item.id} origem={{ tipo: 'roadmap', item: item.id }} oque="Roadmap" nome={item.titulo || 'Sem título'} links={vinculos[item.id]}
+      {dlg?.k === 'kanban' && item && <EnviarKanban key={`kb${item.id}`} origem={{ tipo: 'roadmap', item: item.id }} oque="Roadmap" nome={item.titulo || 'Sem título'} links={vinculos[item.id]}
         opcoes={[!vazio && ['roteiro', 'Incluir o roteiro completo'], item.arquivos.length > 0 && ['anexos', `Copiar os anexos (${item.arquivos.length})`]].filter(Boolean)}
         antes={flush} onMudou={relerVinculos} onClose={() => setDlg(null)} />}
       {dlg?.k === 'diretivas' && projeto && <DirectivesModal call={call} projeto={projeto} onChanged={directivesSaved} onClose={() => setDlg(null)} />}

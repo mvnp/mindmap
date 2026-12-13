@@ -315,8 +315,8 @@ a.rm-btn { text-decoration: none; color: #222; }
 .ai-ctx span { flex: none; }
 
 /* painel de funcionalidades: empurra a página e a IA; em telas menores fica por cima */
-.rm-app .rtab { top: 50%; margin-top: -23px; z-index: 13; }
-.rm-app .rpanel { z-index: 13; } .rm-app:not(.panel-open) .rpanel { box-shadow: none; }
+.rm-app .rtab { top: 50%; margin-top: -23px; z-index: 13; } .rm-app .rtab.prot { top: 25%; }
+.rm-app .rpanel { z-index: 13; }
 .rm-app .feat input { accent-color: var(--rm); }
 @media (min-width: 1200px) {
   .panel-open .rm-main { margin-right: 350px; }

@@ -5,7 +5,7 @@ import ShareModal from './ShareModal';
 import Notifications from './Notifications';
 import { ContentEditor, ContentViewer } from './ContentModal';
 import AiAssistant from './AiAssistant';
-import FeaturesPanel from './FeaturesPanel';
+import FeaturesPanel, { usePainel } from './FeaturesPanel';
 import ToolsBar from './ToolsBar';
 import AdminMenu from './AdminMenu';
 import AppMenu from './AppMenu';
@@ -81,7 +81,7 @@ export default function MindMap({ user, current, initialData, initialToolsOpen =
   const [selEdges, setSelEdges] = useState([]);   // linhas selecionadas (ids dos filhos)
   const [link, setLink] = useState(null);          // linha provisória enquanto se liga/religa: { x1, y1, x2, y2 }
   const selEdgesRef = useRef([]); selEdgesRef.current = selEdges;
-  const [panel, setPanel] = useState(false);       // painel de funcionalidades (direita), fechado por padrão
+  const [panel, togglePanel] = usePainel('mm:panel', user.master);   // painel de funcionalidades (direita), fechado por padrão
   const [anim, setAnim] = useState(false);          // transições só depois do 1º render (sem animar ao restaurar o estado)
   const [shareOpen, setShareOpen] = useState(false);  // modal de compartilhamento (dono)
   const [usersOpen, setUsersOpen] = useState(false);  // usuários (master)
@@ -231,7 +231,6 @@ export default function MindMap({ user, current, initialData, initialToolsOpen =
   useEffect(() => {
     (async () => {
       try { setGuides(localStorage.getItem('mm:guides') !== '0'); } catch {}
-      try { setPanel(localStorage.getItem('mm:panel') === '1'); } catch {}
       requestAnimationFrame(() => requestAnimationFrame(() => setAnim(true)));
       refreshProjects().catch(() => {});
       if (readOnly) applyData(initialData, current.id); else loadProject(current.id);
@@ -1129,8 +1128,7 @@ export default function MindMap({ user, current, initialData, initialToolsOpen =
             <div className="guide-h" ref={gH} /><div className="guide-v" ref={gV} /><div className="guide-lbl" ref={gL} />
           </div>
         )}
-        <FeaturesPanel title="Funcionalidades do Miro" url="/api/features" levelKey="mm:level" open={panel} master={user.master}
-          onToggle={() => setPanel(o => { try { localStorage.setItem('mm:panel', o ? '0' : '1'); } catch {} return !o; })} />
+        <FeaturesPanel title="Funcionalidades do Miro" url="/api/features" levelKey="mm:level" open={panel} onToggle={togglePanel} master={user.master} />
         <div className="topbar ui">
           <span className="title">{curName || '—'}</span>
           <span className="seg">
