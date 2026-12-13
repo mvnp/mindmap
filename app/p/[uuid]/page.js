@@ -5,6 +5,7 @@ import MindMap from '@/components/MindMap';
 import SemFerramenta from '@/components/SemFerramenta';
 import { pode } from '@/lib/ferramentas';
 import { userFromToken, COOKIE } from '@/lib/auth';
+import { barrarAluno } from '@/lib/aluno';
 import { getProjectByUuid, projectRole, getProject } from '@/lib/db';
 
 export const dynamic = 'force-dynamic';
@@ -16,6 +17,7 @@ export default async function ProjectPage({ params }) {
   const jar = await cookies();
   const user = userFromToken(jar.get(COOKIE)?.value);
   if (!user) redirect(`/login?next=${encodeURIComponent(`/p/${uuid}`)}`);
+  await barrarAluno(user, `/p/${uuid}`);
   if (!pode(user, 'mindmap')) return <SemFerramenta user={user} nome="Mindmap" />;
 
   const proj = getProjectByUuid(uuid);

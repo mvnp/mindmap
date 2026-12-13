@@ -1,0 +1,40 @@
+/* Catalog: a moldura e os botões vêm de roadmap/roadmap.css e as janelas, de membros/membros.css. Aqui, o azul da ferramenta e as duas listas. */
+.cat-app { --rm: #1d5fbf; --rm-d: #174c99; --rm-l: #eaf2fd; --rm-ink: #143f80; }
+.mb-app.cat-janela { position: static; height: auto; overflow: visible; background: none; --cor: #1d5fbf; --cor-h: #174c99; --cor-t: #174c99; --rm: #1d5fbf; --rm-d: #174c99; --rm-l: #eaf2fd; --rm-ink: #143f80; }
+.cat-filtros { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 0 18px; }
+.cat-filtros :is(select, input) { padding: 8px 10px; border: 1px solid #d8d8d8; border-radius: 8px; background: #fff; font: inherit; font-size: 14px; }
+.cat-filtros input { width: min(300px, 100%); }
+.cat-filtros :is(select, input):focus-visible { outline: 2px solid var(--rm); outline-offset: 0; }
+.cat-vazio { padding: 30px 0; color: #555; }
+
+.cat-prods { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap: 14px; }
+.cat-prods > section { display: flex; flex-direction: column; gap: 10px; padding: 16px; background: #fff; border: 1px solid #e2e2e2; border-radius: 12px; }
+.cat-prods > section.off :is(h2, p, ul, .cat-preco) { opacity: .6; }
+.cat-prods header { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.cat-prods header .cmp-sit { margin-left: auto; }
+.cat-prods h2 { margin: 0; font-size: 18px; line-height: 1.3; overflow-wrap: anywhere; }
+.cat-prods p { margin: 0; font-size: 14px; line-height: 1.5; color: #555; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.cat-prods ul { margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.6; color: #333; }
+.cat-prods b { font-weight: 600; }
+.cat-preco { margin-top: auto; padding-top: 4px; }
+.cat-preco strong { font-size: 22px; }
+.cat-preco s { color: #777; }
+.cat-preco small { display: block; font-size: 13px; color: #666; }
+.cat-prods footer { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.cat-tag { padding: 3px 9px; border-radius: 6px; background: #ececec; color: #444; font-style: normal; font-size: 12.5px; font-weight: 600; }
+.cat-tag.membros { background: #ffe9ee; color: #a3123a; }
+.cat-tag.mindmap { background: #f1ecff; color: #5b34c9; }
+.cat-tag.roadmap { background: #fff0f0; color: #a81e2a; }
+.cat-tag.kanban { background: #e8f5ef; color: #0f6546; }
+.cat-tag.landing { background: #fdf3e4; color: #8a3f06; }
+
+.cat-tab { overflow: auto; background: #fff; border: 1px solid #e2e2e2; border-radius: 12px; }
+.cat-tab table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.cat-tab :is(th, td) { padding: 11px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid #eee; }
+.cat-tab tr:last-child td { border-bottom: 0; }
+.cat-tab th { font-size: 13px; color: #666; font-weight: 600; white-space: nowrap; }
+.cat-tab small { display: block; margin-top: 2px; font-size: 13px; color: #666; overflow-wrap: anywhere; }
+.cat-tab td:nth-child(n+3):not(.cat-ac) { white-space: nowrap; }
+.cat-tab .cat-ac { text-align: right; white-space: nowrap; }
+.cat-ac button + button { margin-left: 6px; }

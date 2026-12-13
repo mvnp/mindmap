@@ -43,6 +43,7 @@ export function Oferta({ p, previa }) {
       <div className="mb-oferta-c">
         <h3>{p.titulo}</h3>{p.resumo && <p>{p.resumo}</p>}
         {p.itens.length > 1 && <ul aria-label="O que está incluído">{p.itens.map(c => <li key={c.id}><Icone n="certo" t={16} /> {c.titulo}{!previa && c.liberado && <small> (você já tem)</small>}</li>)}</ul>}
+        {p.caracteristicas?.length > 0 && <ul aria-label="Características">{p.caracteristicas.map((c, i) => <li key={i}><Icone n="certo" t={16} /> {c.valor ? <span>{c.nome}: {c.valor}</span> : c.nome}</li>)}</ul>}
         {p.descricao && <details><summary>Mais detalhes</summary><p className="mb-texto">{p.descricao}</p></details>}
         <Preco p={p} />
         <small>{acessoTexto(p.acesso_dias)}{p.garantia_dias > 0 && ` · Garantia de ${p.garantia_dias} ${p.garantia_dias === 1 ? 'dia' : 'dias'}`}</small>
@@ -58,7 +59,7 @@ export function Oferta({ p, previa }) {
 export default function Produtos({ produtos, acoes }) {
   return (
     <main className="mb-edicao">
-      <div className="mb-ed-topo"><div><h1>Produtos</h1><p>O que está à venda aparece para o aluno na página do curso que ele ainda não tem. Depois da compra, libere o acesso em Alunos: ao escolher o produto, os cursos e o prazo entram sozinhos.</p></div>
+      <div className="mb-ed-topo"><div><h1>Produtos</h1><p>O que está à venda aparece para o aluno na página do curso que ele ainda não tem. Depois da venda, registre a compra em Alunos: os cursos e o prazo entram sozinhos. Para mostrar um produto numa landing page, use o botão Produtos, no editor da página.</p></div>
         <button type="button" className="mb-btn cor" onClick={() => acoes.novo('produto')}><Icone n="mais" t={16} /> Novo produto</button></div>
       {!produtos.length && <p className="mb-vazio">Nenhum produto ainda. Crie um aqui ou use “Criar produto” ao lado de um curso, que já traz os textos e as capas dele.</p>}
       <div className="mb-prods">

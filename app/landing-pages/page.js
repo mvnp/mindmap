@@ -4,6 +4,7 @@ import LandingApp from '@/components/landing/LandingApp';
 import SemFerramenta from '@/components/SemFerramenta';
 import { pode } from '@/lib/ferramentas';
 import { userFromToken, COOKIE } from '@/lib/auth';
+import { barrarAluno } from '@/lib/aluno';
 import { overview, getPage } from '@/lib/landing';
 
 export const dynamic = 'force-dynamic';
@@ -13,6 +14,7 @@ export const metadata = { title: 'Landing Pages' };
 export default async function LandingPages({ searchParams }) {
   const user = userFromToken((await cookies()).get(COOKIE)?.value), sp = await searchParams;
   if (!user) redirect('/login?next=/landing-pages');
+  await barrarAluno(user, '/landing-pages');
   if (!pode(user, 'landing')) return <SemFerramenta user={user} nome="Landing Pages" />;
   let pagina = null;
   if (sp.l) { try { pagina = getPage(user.id, sp.l); } catch {} }   // não existe ou é de outra pessoa: abre a lista
