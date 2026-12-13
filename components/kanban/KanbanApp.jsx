@@ -35,7 +35,7 @@ export default function KanbanApp({ user, initial, initialId, initialSideOpen, i
   const [texto, setTexto] = useState(''), [resp, setResp] = useState('');   // resp: '' (todos) | 'sem' | id
   const [ordem, setOrdem] = useState({}), [tagsAbertas, setTagsAbertas] = useState(false), [impedimentos, setImpedimentos] = useState(false);
   const [side, setSide] = useState(initialSideOpen), [dbOpen, setDbOpen] = useState(false);
-  const [panel, togglePanel] = usePainel('mm:kb:panel');   // painel de funcionalidades
+  const [panel, togglePanel] = usePainel('mm:kb:panel', user.master);   // painel de funcionalidades
   const [dlg, setDlg] = useState(initialCard ? { k: 'ver', id: initialCard, ids: [initialCard] } : null);                    // { k: 'quadro' | 'del' | 'share' | 'ver' | 'editar', ... }
   useEffect(() => { setPeriodo(padrao()); setTagsAbertas(guardado.ler('mm:kb:tags') === '1'); setImpedimentos(guardado.ler('mm:kb:imp') === '1'); }, []);
   useEffect(() => { if (initialCard) window.history.replaceState(null, '', window.location.href.replace(/&card=[^&]*/, '')); }, [initialCard]);   // recarregar não reabre o card

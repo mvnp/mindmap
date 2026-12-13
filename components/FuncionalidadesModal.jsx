@@ -26,7 +26,7 @@ export default function FuncionalidadesModal({ onClose }) {
   return (
     <Solta onEsc={() => !busy && onClose()}>
       <Janela titulo="Funcionalidades" busy={busy} onClose={onClose}>
-        <p>As listas que aparecem no painel da direita de cada ferramenta.</p>
+        <p>As listas que aparecem no painel da direita de cada ferramenta. A de segurança é uma só para o sistema inteiro, e só o master vê.</p>
         {!lista && !erro && <p>Carregando…</p>}
         {lista && <table className="fnc"><thead><tr><th>Ferramenta</th>{conta ? <><th>Novas</th><th>Atualizadas</th><th>Sem mudança</th><th>Repetidas</th></> : <><th>Futuras</th><th>Feitas</th><th>Total</th></>}</tr></thead>
           <tbody>{(conta || lista).map(f => <tr key={f.id}><td>{f.nome}</td>{(conta ? [f.novas, f.atualizadas, f.iguais, f.repetidas.length] : [f.total - f.feitas, f.feitas, f.total]).map((n, i) => <td key={i}>{n}</td>)}</tr>)}</tbody></table>}
@@ -38,7 +38,7 @@ export default function FuncionalidadesModal({ onClose }) {
         <input ref={input} type="file" accept=".json,application/json" hidden onChange={escolher} />
         <div className="modal-actions">
           {arq?.previa ? <><button type="button" disabled={busy} onClick={() => setArq(null)}>Cancelar</button><button type="button" className="primary" disabled={busy || !muda} onClick={importar}>{busy ? 'Importando…' : 'Importar'}</button></>
-            : <><a className="btn" href={`${API}?arquivo=1`} download>⬇ Exportar</a><button type="button" disabled={busy} onClick={() => input.current.click()}>{busy ? 'Lendo…' : '⬆ Importar arquivo'}</button><button type="button" className="primary" disabled={busy} onClick={onClose}>Fechar</button></>}
+            : <><a className="btn" href={`${API}?arquivo=1`} download>⬇ Exportar</a><a className="btn" href={`${API}?arquivo=seguranca`} download title="Sai num arquivo à parte: ele diz o que ainda falta proteger. Não publique.">⬇ Exportar segurança</a><button type="button" disabled={busy} onClick={() => input.current.click()}>{busy ? 'Lendo…' : '⬆ Importar arquivo'}</button><button type="button" className="primary" disabled={busy} onClick={onClose}>Fechar</button></>}
         </div>
       </Janela>
     </Solta>
