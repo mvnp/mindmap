@@ -1,7 +1,8 @@
 // Adaptadores dos serviços de vídeo. Todos oferecem o mesmo contrato, e o Player não sabe de quem é o vídeo:
-//   criar(caixa, { id, inicio, onPronto, onEstado, onErro }) → { tocar, pausar, ir, tempo, duracao, titulo, velocidade, mudo, legenda, destruir }
+//   criar(caixa, { id, url, inicio, onPronto, onEstado, onErro }) → { tocar, pausar, ir, tempo, duracao, titulo, velocidade, mudo, legenda, destruir }
 //   onEstado: 'tocando' | 'pausado' | 'carregando' | 'fim' · legenda(liga): começa desligada, porque o serviço escolhe o idioma sozinho
-// Para entrar Vimeo, Panda ou Bunny: um adaptador novo aqui e o nome dele em PROVEDORES_ATIVOS (lib/membros-core.js).
+//   url(): só a Bunny usa; busca no servidor { url } assinada, que dá o acesso ao vídeo
+// Para entrar Vimeo ou Panda: um adaptador novo aqui e o nome dele em PROVEDORES_ATIVOS (lib/membros-core.js).
 let api;
 const apiYoutube = () => (api ??= new Promise((ok, falha) => {
   if (window.YT?.Player) return ok(window.YT);
@@ -45,7 +46,36 @@ function youtube(caixa, { id, inicio = 0, onPronto, onEstado, onErro, tocar = tr
     destruir: () => { vivo = false; try { p?.destroy(); } catch {} p = null; caixa.replaceChildren(); },
   };
 }
-const ADAPTADORES = { youtube };
+// Bunny: player em iframe, acompanhado pela biblioteca Player.js dela. Os controles são os do próprio player: não há como escondê-los, nem comando para qualidade e legendas
+export const COM_CONTROLES = ['bunny'];
+let apiB;
+const apiBunny = () => (apiB ??= new Promise((ok, falha) => {
+  if (window.playerjs) return ok(window.playerjs);
+  const s = document.createElement('script'), erro = () => { apiB = null; clearTimeout(prazo); s.remove(); falha(new Error('Não foi possível carregar o player. Confira a conexão ou o bloqueador de anúncios.')); }, prazo = setTimeout(erro, 15000);
+  s.src = 'https://assets.mediadelivery.net/playerjs/playerjs-latest.min.js'; s.onerror = erro; s.onload = () => { clearTimeout(prazo); if (window.playerjs) ok(window.playerjs); else erro(); };
+  document.head.append(s);
+}));
+function bunny(caixa, { url, inicio = 0, onPronto, onEstado, onErro, tocar = true }) {
+  let p, vivo = true, tempo = inicio, duracao = 0, prazo = 0;
+  Promise.all([apiBunny(), url()]).then(([js, r]) => {
+    if (!vivo) return;
+    const el = document.createElement('iframe');
+    el.allow = 'autoplay; fullscreen; encrypted-media; picture-in-picture'; el.title = 'Vídeo'; el.referrerPolicy = 'strict-origin-when-cross-origin';
+    el.src = `${r.url}&autoplay=${tocar}&preload=true&rememberPosition=false${inicio >= 1 ? `&t=${Math.floor(inicio)}` : ''}`;
+    caixa.append(el);
+    const novo = new js.Player(el), quando = (e, fn) => novo.on(e, d => { if (vivo) fn(d); });
+    prazo = setTimeout(() => { if (vivo) onErro?.('O vídeo não respondeu. Recarregue a página e tente de novo.'); }, 25000);
+    quando('ready', () => { if (p) return; clearTimeout(prazo); p = novo; p.getDuration(d => { if (!vivo) return; duracao = d || duracao; onPronto?.(); }); });
+    quando('timeupdate', d => { tempo = d.seconds; duracao = d.duration || duracao; });
+    quando('play', () => onEstado?.('tocando')); quando('pause', () => onEstado?.('pausado')); quando('ended', () => onEstado?.('fim'));
+  }).catch(e => vivo && onErro?.(e.message));
+  return {
+    tocar: () => p?.play(), pausar: () => p?.pause(), ir: s => { tempo = s; p?.setCurrentTime(s); }, tempo: () => tempo, duracao: () => duracao, titulo: () => '',
+    velocidade: v => p?.setPlaybackRate(v), mudo: sim => (sim ? p?.mute() : p?.unmute()), legenda: () => {},
+    destruir: () => { vivo = false; clearTimeout(prazo); p = null; caixa.replaceChildren(); },
+  };
+}
+const ADAPTADORES = { youtube, bunny };
 export const criarVideo = (provedor, ...resto) => ADAPTADORES[provedor](...resto);
 
 // título e duração de um vídeo sem mostrá-lo: abre o player fora da tela, espera os dados e fecha. duracao 0 = não deu para ler

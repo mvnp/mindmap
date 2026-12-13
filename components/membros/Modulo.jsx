@@ -91,7 +91,8 @@ export default function Modulo({ arvore, onde, editar, acoes }) {
           {atual && <>
             {erroAula && <div className="mb-sem-video" role="alert"><b>{erroAula}</b></div>}
             {!aula && !erroAula && <div className="mb-player"><div className="mb-tela">{imagem && <img src={arquivo(imagem)} alt="" />}<span className="mb-tela-s" /><div className="mb-tela-i"><small>Carregando…</small><strong>{atual.titulo}</strong></div></div></div>}
-            {aula?.video && <Player key={`${aula.id}/${aula.video.id}`} aula={aula} info={`${modulo.titulo} · Aula ${modulo.aulas.indexOf(atual) + 1} de ${modulo.aulas.length}`} imagem={imagem} parte={atual.parte} iniciar={play.id === aula.id ? play.n : 0} onProgresso={p => progresso(aula.id, p)} />}
+            {aula?.video?.pronto && <Player key={`${aula.id}/${aula.video.id}`} aula={aula} info={`${modulo.titulo} · Aula ${modulo.aulas.indexOf(atual) + 1} de ${modulo.aulas.length}`} imagem={imagem} parte={atual.parte} iniciar={play.id === aula.id ? play.n : 0} onProgresso={p => progresso(aula.id, p)} />}
+            {aula?.video && !aula.video.pronto && <div className="mb-sem-video" role="status"><small>{modulo.titulo} · Aula {modulo.aulas.indexOf(atual) + 1} de {modulo.aulas.length}</small><b>{atual.titulo}</b><span>O vídeo desta aula está sendo preparado. Volte em alguns minutos.</span></div>}
             {aula && !aula.video && <div className="mb-sem-video"><small>{modulo.titulo} · Aula {modulo.aulas.indexOf(atual) + 1} de {modulo.aulas.length}</small><b>{atual.titulo}</b><span>Esta aula não tem vídeo. O material está logo abaixo.</span></div>}
             <div className="mb-passos">
               <button type="button" className="mb-btn" disabled={k < 1} onClick={() => ir(aulas[k - 1])}><Icone n="esq" t={17} /> Anterior</button>

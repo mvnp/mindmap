@@ -1,11 +1,12 @@
 'use client';
 // Player das aulas. Antes do play, a capa; depois, o vídeo com os nossos controles numa barra logo abaixo
-// (as regras do YouTube não permitem nada na frente da imagem). Conta só o que tocou com a aba à vista.
+// (as regras do YouTube não permitem nada na frente da imagem). O player da Bunny já traz os dele, com qualidade e legendas. Conta só o que tocou com a aba à vista.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { MINIMO, PROVEDORES, relogio } from '@/lib/membros-core';
 import Icone from './Icone';
 import { arquivo } from './Pecas';
-import { criarVideo } from './video';
+import { call } from '../api';
+import { COM_CONTROLES, criarVideo } from './video';
 
 const TICK = 500, ENVIO = 10000, VELOCIDADES = [0.75, 1, 1.25, 1.5, 1.75, 2];
 
@@ -49,7 +50,7 @@ export default function Player({ aula, info, imagem, iniciar, parte, onProgresso
     const fim = aula.duracao && agora.current > aula.duracao - 5, inicio = fim ? 0 : agora.current;
     agora.current = inicio;
     const v = criarVideo(aula.video.provedor, caixa.current, {
-      id: aula.video.id, inicio,
+      id: aula.video.id, url: () => call(`/api/membros/aulas/${aula.id}/video`), inicio,
       onPronto: () => { setPronto(true); setDuracao(v.duracao() || aula.duracao); if (document.hidden) v.pausar(); },
       onErro: m => { setErro(m); setLigado(false); },
       onEstado: e => {
@@ -94,14 +95,14 @@ export default function Player({ aula, info, imagem, iniciar, parte, onProgresso
     <div className="mb-player-q">
       <div ref={quadro} className={`mb-player${ligado ? ' ligado' : ''}`}>
         <div className="mb-tela">
-          {ligado ? <div ref={caixa} className="mb-video" title={`Vídeo do ${PROVEDORES[aula.video.provedor]}`} /> : <>
+          {ligado ? <div ref={caixa} className="mb-video" title={aula.video.provedor === 'youtube' ? `Vídeo do ${PROVEDORES.youtube}` : aula.titulo} /> : <>
             {imagem && <img src={arquivo(imagem)} alt="" />}<span className="mb-tela-s" />
             <button type="button" className="mb-play" aria-label={`${rotulo}: ${aula.titulo}`} title={rotulo} onClick={tocar}><Icone n="play" t={40} /></button>
             <div className="mb-tela-i"><small>{info}</small><strong>{aula.titulo}</strong></div>
             <div className="mb-tela-b"><span className="mb-pct"><span style={{ width: `${duracao ? tempo / duracao * 100 : 0}%` }} /></span><small>{relogio(tempo)} / {relogio(duracao)}</small></div>
           </>}
         </div>
-        {ligado && <div className="mb-ctrl" role="group" aria-label="Controles do vídeo">
+        {ligado && !COM_CONTROLES.includes(aula.video.provedor) && <div className="mb-ctrl" role="group" aria-label="Controles do vídeo">
           <button type="button" disabled={!pronto} aria-label={tocando ? 'Pausar' : 'Reproduzir'} title={tocando ? 'Pausar' : 'Reproduzir'} onClick={() => (tocando ? video.current?.pausar() : tocar())}><Icone n={tocando ? 'pausa' : 'play'} t={20} /></button>
           <small>{relogio(tempo)}</small>
           <input type="range" min={0} max={Math.floor(duracao) || 1} step={1} value={Math.floor(tempo)} disabled={!pronto} aria-label="Posição do vídeo" aria-valuetext={relogio(tempo)} style={{ '--p': `${duracao ? tempo / duracao * 100 : 0}%` }}
