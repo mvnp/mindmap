@@ -1,9 +1,10 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AuthShell, Field, AuthLink, useSubmit } from '@/components/AuthShell';
 
 export default function RecuperarSenhaPage() {
   const [email, setEmail] = useState('');
+  useEffect(() => { setEmail(e => e || new URLSearchParams(window.location.search).get('email') || ''); }, []);   // convite de um professor já traz o e-mail
   const [enviado, setEnviado] = useState(false);
   const { submit, busy, error } = useSubmit('/api/auth/forgot', () => setEnviado(true));
 

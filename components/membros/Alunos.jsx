@@ -8,6 +8,7 @@ import Icone from './Icone';
 import Matriculas, { paraEnviar } from './Matriculas';
 import { NaMoldura, useMembros } from './Shell';
 
+const SEM_ENVIO = 'O convite não foi por e-mail, porque a sua conta não envia e-mails. Configure o seu SMTP no menu da conta, em “Meu e-mail de envio”, ou peça à pessoa para usar “Esqueci a senha” na tela de entrada.';
 const API = '/api/membros/alunos', semAcento = s => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
 export default function Alunos({ arvore, produtos }) {
@@ -18,7 +19,7 @@ export default function Alunos({ arvore, produtos }) {
   const salvo = msg => { setDlg(null); setAviso(msg); ler(); };
   const convidar = async u => {
     setEnviando(u.id); setErro(''); setAviso('');
-    try { const r = await call(`${API}/${u.id}/convite`, 'POST', { area: area.id }); if (r.convite) setAviso(`Convite enviado de novo para ${u.email}.`); else setErro('O e-mail não saiu. Tente de novo mais tarde.'); } catch (e) { setErro(e.message); }
+    try { const r = await call(`${API}/${u.id}/convite`, 'POST', { area: area.id }); if (r.convite) setAviso(`Convite enviado de novo para ${u.email}.`); else setErro(r.semEnvio ? SEM_ENVIO : 'O e-mail não saiu. Tente de novo mais tarde.'); } catch (e) { setErro(e.message); }
     setEnviando(0);
   };
   return (
@@ -56,7 +57,7 @@ function Formulario({ u, area, arvore, produtos, onSalvo, onClose }) {
     try {
       if (u) { await call(`${API}/${u.id}`, 'PATCH', { area: area.id, cursos: paraEnviar(f) }); return onSalvo(`Cursos de ${u.nome} atualizados.`); }
       const r = await call(API, 'POST', { ...f, area: area.id, cursos: paraEnviar(f) }), quem = r.aluno.nome;
-      onSalvo(r.convite ? `${quem} foi cadastrado(a) e recebeu um e-mail para criar a senha.` : r.convite === false ? `${quem} foi cadastrado(a), mas o e-mail com o convite não saiu. Use “Reenviar o convite”.` : `${quem} já tinha conta: os cursos já estão liberados no login de sempre.`);
+      onSalvo(r.convite ? `${quem} foi cadastrado(a) e recebeu um e-mail para criar a senha.` : r.semEnvio ? `${quem} foi cadastrado(a). ${SEM_ENVIO}` : r.convite === false ? `${quem} foi cadastrado(a), mas o e-mail com o convite não saiu. Use “Reenviar o convite”.` : `${quem} já tinha conta: os cursos já estão liberados no login de sempre.`);
     } catch (x) { setErro(x.message); setBusy(false); }
   };
   return (

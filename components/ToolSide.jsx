@@ -6,12 +6,13 @@ import AppMenu from './AppMenu';
 import Notifications from './Notifications';
 import AreasPanel from './AreasPanel';
 import FuncionalidadesModal from './FuncionalidadesModal';
+import SmtpModal, { BotaoSmtp } from './SmtpModal';
 import SaldoPanel from './SaldoPanel';
 import UsersPanel from './UsersPanel';
 
 // nome: ['road', 'map'] (a segunda parte leva a cor da ferramenta) · children: o que aparece abaixo da conta, só com a sidebar aberta
 export default function ToolSide({ current, nome, rotulo, user, open, onToggle, onDb, onLogout, children }) {
-  const [painel, setPainel] = useState(''), admin = { usuarios: () => setPainel('usuarios'), areas: () => setPainel('areas'), funcionalidades: () => setPainel('funcionalidades'), saldo: () => setPainel('saldo'), banco: onDb };
+  const [painel, setPainel] = useState(''), admin = { usuarios: () => setPainel('usuarios'), areas: () => setPainel('areas'), funcionalidades: () => setPainel('funcionalidades'), smtp: () => setPainel('smtp'), saldo: () => setPainel('saldo'), banco: onDb };
   return (
     <aside className="rm-side" aria-label={`Menu do ${rotulo}`}>
       <div className="logo">
@@ -24,7 +25,7 @@ export default function ToolSide({ current, nome, rotulo, user, open, onToggle, 
       <div className={open ? 'userbox' : 'rm-rail'}>
         {open && <><div className="u-name">{user.nome} {user.sobrenome}{user.master && <em>master</em>}</div><div className="u-mail" title={user.email}>{user.email}</div></>}
         <div className="u-actions">
-          <Notifications onAccepted={d => { window.location.href = `/p/${d.uuid}`; }} />
+          <Notifications onAccepted={d => { window.location.href = `/p/${d.uuid}`; }} /><BotaoSmtp />
         </div>
         {!open && <AdminMenu trilho user={user} acoes={admin} />}
       </div>
@@ -32,6 +33,7 @@ export default function ToolSide({ current, nome, rotulo, user, open, onToggle, 
       {painel === 'usuarios' && <UsersPanel user={user} onClose={() => setPainel('')} />}
       {painel === 'areas' && <AreasPanel onClose={() => setPainel('')} />}
       {painel === 'funcionalidades' && <FuncionalidadesModal onClose={() => setPainel('')} />}
+      {painel === 'smtp' && <SmtpModal sistema onClose={() => setPainel('')} />}
       {painel === 'saldo' && <SaldoPanel onClose={() => setPainel('')} />}
     </aside>
   );

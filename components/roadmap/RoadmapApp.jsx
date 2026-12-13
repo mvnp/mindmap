@@ -288,7 +288,7 @@ export default function RoadmapApp({ user, initial, initialItem, initialProject,
         {projectPage}
         {itemPage}
       </main>
-      <FeaturesPanel title="Funcionalidades do Roadmap" url="/api/funcionalidades/roadmap" levelKey="mm:rm:level" open={panel} onToggle={togglePanel} master={user.master} />
+      <FeaturesPanel title="Funcionalidades do Roadmap" url="/api/funcionalidades/roadmap" levelKey="mm:rm:level" open={panel} onToggle={togglePanel} master={user.master} editavel />
 
       {projeto && <AiAssistant key={projeto.id} api={api} scope="roadmap" storageKey={`mm:ai:rm:${projeto.id}`} panelOpen={panel} onExpandedChange={onChat}
         roadmap={{ projeto: projeto.id, vendo: item ? { tipo: 'Vendo o roteiro:', nome: item.titulo || 'Sem título' } : { tipo: 'Vendo o projeto:', nome: projeto.nome }, temChave: projeto.temChave, onSetup: () => setDlg({ k: 'projeto', projeto }), onBusy: setBusy, sendRef }} />}

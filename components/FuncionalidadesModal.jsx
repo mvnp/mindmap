@@ -1,23 +1,17 @@
 'use client';
 // Funções admin › Funcionalidades: exportar e importar as listas de funcionalidades futuras de cada ferramenta.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
-import { Janela } from './AdminTela';
+import { Janela, Solta } from './AdminTela';
 import { call } from './api';
 
-const API = '/api/admin/funcionalidades', pare = e => e.stopPropagation();   // nada do que acontece aqui chega ao mapa, que está por baixo
+const API = '/api/admin/funcionalidades';
 export const MUDOU = 'mm:funcionalidades';   // avisa os painéis abertos para reler a lista
 
 export default function FuncionalidadesModal({ onClose }) {
   const [lista, setLista] = useState(null), [arq, setArq] = useState(null);   // arq: { nome, texto, previa, feito }
-  const [erro, setErro] = useState(''), [busy, setBusy] = useState(false), input = useRef(null), caixa = useRef(null);
+  const [erro, setErro] = useState(''), [busy, setBusy] = useState(false), input = useRef(null);
   const ler = useCallback(() => call(API).then(setLista, e => setErro(e.message)), []);
   useEffect(() => { ler(); }, [ler]);
-  const sair = useRef(null); sair.current = () => !busy && onClose();
-  useEffect(() => {   // com o foco fora da janela, nenhuma tecla chega à página de baixo
-    const k = e => { if (caixa.current?.contains(e.target)) return; e.stopPropagation(); if (e.key === 'Escape') sair.current(); };
-    window.addEventListener('keydown', k, true); return () => window.removeEventListener('keydown', k, true);
-  }, []);
 
   const enviar = async (texto, previa) => {
     const r = await fetch(`${API}${previa ? '?previa=1' : ''}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: texto }), d = await r.json().catch(() => ({}));
@@ -29,8 +23,8 @@ export default function FuncionalidadesModal({ onClose }) {
   const soma = (l, k) => l.reduce((s, x) => s + x[k], 0), conta = arq?.previa || arq?.feito, muda = conta ? soma(conta, 'novas') + soma(conta, 'atualizadas') : 0;
   const repetidas = conta ? conta.flatMap(c => c.repetidas.map(x => ({ ...x, onde: c.nome }))) : [];
 
-  return createPortal(
-    <div ref={caixa} onPointerDown={pare} onPointerMove={pare} onPointerUp={pare} onClick={pare} onDoubleClick={pare} onContextMenu={pare} onWheel={pare} onPaste={pare} onCopy={pare} onKeyDown={pare}>
+  return (
+    <Solta onEsc={() => !busy && onClose()}>
       <Janela titulo="Funcionalidades" busy={busy} onClose={onClose}>
         <p>As listas que aparecem no painel da direita de cada ferramenta.</p>
         {!lista && !erro && <p>Carregando…</p>}
@@ -47,5 +41,6 @@ export default function FuncionalidadesModal({ onClose }) {
             : <><a className="btn" href={`${API}?arquivo=1`} download>⬇ Exportar</a><button type="button" disabled={busy} onClick={() => input.current.click()}>{busy ? 'Lendo…' : '⬆ Importar arquivo'}</button><button type="button" className="primary" disabled={busy} onClick={onClose}>Fechar</button></>}
         </div>
       </Janela>
-    </div>, document.body);
+    </Solta>
+  );
 }
