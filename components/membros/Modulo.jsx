@@ -116,7 +116,7 @@ export default function Modulo({ arvore, onde, editar, acoes }) {
             const trancado = m.bloqueado && !editar, on = aberto === m.id && !trancado, p = andamento(m.aulas);
             return (
               <section key={m.id} className={`${on ? 'on' : ''}${m.bloqueado ? ' off' : ''}`}>
-                <button type="button" className="mb-lado-h" aria-expanded={on} disabled={trancado} title={trancado ? 'Indisponível no momento' : undefined} onClick={() => setAberto(m.id)}>
+                <button type="button" className="mb-lado-h" aria-expanded={on} disabled={trancado} title={trancado ? 'Indisponível no momento' : undefined} onClick={() => setAberto(on ? null : m.id)}>
                   <span><small>Módulo {i + 1}</small><b>{m.titulo}</b></span>
                   {m.bloqueado ? <Icone n="cadeado" t={16} /> : <em>{p.total > 0 && p.feitas === p.total && <Icone n="certo" t={14} />}{p.feitas}/{p.total}</em>}{!trancado && <Icone n="baixo" t={18} className={on ? 'vira' : ''} />}
                 </button>
