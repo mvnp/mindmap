@@ -155,6 +155,13 @@ const TEXTOS = {
     ola: <p><b>Diga o que você quer e eu opero o roteiro na sua frente.</b> Eu crio, avalio em cada diretiva, proponho e altero qualquer parte. Você pode digitar ou falar.</p>,
     ideias: ['Crie um roteiro de 60 segundos para Reels sobre…', 'Crie um roteiro para uma aula no YouTube', 'Proponha 3 ganchos diferentes para este roteiro', 'Avalie este roteiro em todas as diretivas', 'Melhore o que está com a nota mais baixa'],
   },
+  landing: {
+    nome: 'IA da página', botao: 'IA', caixa: 'Peça algo à página… (Enter envia · Shift+Enter quebra linha)', soArquivos: 'Use os arquivos anexados na página.', destino: 'anexado à página', desfeitos: 'página', desfazer: 'Desfazer',
+    dicaDesfazer: 'Volta o conteúdo, o estilo, as notas e os dados que a IA alterou neste pedido (arquivos e requisitos não)',
+    avisoDesfeito: '(O usuário desfez as suas alterações do pedido anterior: as seções, o estilo, as notas e os dados voltaram ao que eram.)',
+    ola: <p><b>Diga o que você quer e eu construo a página na sua frente.</b> Eu escrevo cada seção, mudo o estilo, avalio nos requisitos e altero só o que você pedir. Você pode digitar ou falar.</p>,
+    ideias: ['Construa a página completa com as seções escolhidas', 'Troque as cores para…', 'Reescreva a headline com 3 opções para eu escolher', 'Avalie a página em todos os requisitos', 'Melhore o que está com a nota mais baixa'],
+  },
   membros: {
     nome: 'Assistente de cursos', caixa: 'Peça em massa: crie, edite, clone… (Enter envia · Shift+Enter quebra linha)', soArquivos: 'Monte a estrutura do curso a partir dos arquivos anexados.', destino: 'anexado a uma aula', desfazer: 'Desfazer',
     dicaDesfazer: 'Volta o que a IA criou, editou, clonou e organizou neste pedido (exclusões e arquivos não)',
@@ -163,14 +170,14 @@ const TEXTOS = {
     ideias: ['Crie um curso completo sobre… com 4 categorias, 3 módulos em cada e 5 aulas por módulo', 'Preencha os resumos, as descrições e as hashtags que faltam neste curso', 'Crie uma aula para cada um destes vídeos do YouTube:', 'Clone este curso e adapte os textos para…', 'Deixe inativos todos os módulos sem aulas'],
   },
 };
-// scope: 'map' (mapa) | 'db' (banco, master) | 'membros' (gestão dos cursos, master) | 'roadmap' (gerador de roteiros, em vermelho: chave, modelo e prompt vêm do projeto)
-// roadmap: { projeto: id, vendo: { tipo, nome } (o que está aberto e vai junto do pedido), temChave, onSetup(), onBusy(bool), sendRef } · sendRef.current(texto) envia um pedido pelos botões da tela
+// scope: 'landing' (landing pages: como o roadmap, com `roadmap.projeto` = id da página) | 'map' (mapa) | 'db' (banco, master) | 'membros' (gestão dos cursos, master) | 'roadmap' (gerador de roteiros, em vermelho: chave, modelo e prompt vêm do projeto)
+// roadmap: { projeto: id, vendo: { tipo, nome, limpar?() } (o que está aberto e vai junto do pedido), temChave, onSetup(), onBusy(bool), sendRef } · sendRef.current(texto) envia um pedido pelos botões da tela
 // api: ref para { readOnly, context(), screenshot(full), exec(name,input,rt), begin(), end(), reset() } (fornecido pelo MindMap)
 export default function AiAssistant({ api, storageKey, panelOpen, onExpandedChange, scope = 'map', roadmap = null, onBusy }) {
   const isDb = scope === 'db';                       // chat do banco de dados (master): mesmas regras, ferramentas e tela diferentes
-  const isRm = scope === 'roadmap';
+  const isLp = scope === 'landing', isRm = scope === 'roadmap' || isLp;   // as duas têm chave, modelo e prompt próprios, fora do Setup do assistente
   const isMb = scope === 'membros', isMap = scope === 'map', txt = TEXTOS[scope];
-  const K = isMb ? 'mm:ai:mb:' : isDb ? 'mm:ai:db:' : isRm ? 'mm:ai:rm:' : 'mm:ai:';
+  const K = isMb ? 'mm:ai:mb:' : isDb ? 'mm:ai:db:' : isLp ? 'mm:ai:lp:' : isRm ? 'mm:ai:rm:' : 'mm:ai:';
   const theme = isRm ? ' rm' : isMb ? ' mb' : '';
   const [undoable, setUndoable] = useState(false);   // o pedido atual alterou o banco (ou o conteúdo de blocos) e ainda pode ser desfeito
   const [open, setOpen] = useState(false);           // aberto/fechado fica no sessionStorage: sobrevive ao recarregar, por aba
@@ -276,7 +283,7 @@ export default function AiAssistant({ api, storageKey, panelOpen, onExpandedChan
     else messages.current.push({ role: 'user', content: blocks });
 
     if (resume) push({ k: 'note', t: '▶ Retomando…' });
-    else { acts.current = []; setUndoable(false); runRef.current = { id: crypto.randomUUID(), prompt: t }; push({ k: 'user', t, imgs: [shotUrl && { url: shotUrl, label: 'tela' }, ...atts.map(a => ({ url: a.url, label: 'anexo' }))].filter(Boolean), files: [...docs, ...bins].map(d => d.name) }); setInput(''); setAtts([]); setDocs([]); setBins([]); setAttMsg(''); api.current.begin(); }
+    else { acts.current = []; setUndoable(false); runRef.current = { id: crypto.randomUUID(), prompt: t }; push({ k: 'user', t, imgs: [shotUrl && { url: shotUrl, label: 'tela' }, ...atts.map(a => ({ url: a.url, label: 'anexo' }))].filter(Boolean), files: [...docs, ...bins].map(d => d.name) }); setInput(''); setAtts([]); setDocs([]); setBins([]); setAttMsg(''); api.current.begin(t); }
 
     stoppedRef.current = false; pausedRef.current = false;
     const ac = new AbortController(); abortRef.current = ac;
@@ -285,7 +292,7 @@ export default function AiAssistant({ api, storageKey, panelOpen, onExpandedChan
     const rt = { run: runRef.current.id, gate, attachments: attached.current, speed: () => SPEEDS.find(s => s.id === speedRef.current).m };
     const res = await runAgent({
       scope: isMap ? undefined : scope,
-      messages: messages.current, signal: ac.signal, gate, run: { id: runRef.current.id, project: storageKey.replace(/^mm:ai:/, ''), prompt: runRef.current.prompt, roadmap: roadmap?.projeto },
+      messages: messages.current, signal: ac.signal, gate, run: { id: runRef.current.id, project: storageKey.replace(/^mm:ai:/, ''), prompt: runRef.current.prompt, [scope]: roadmap?.projeto },
       exec: (name, inp) => api.current.exec(name, inp, rt),
       onText: appendAi, onTextReset: closeAi, onThinking: setThinking,
       onAction: (label, r) => { if (r.undoable) setUndoable(true); acts.current.push(label); push({ k: 'act', t: label, err: !!r.isError }); },
@@ -375,7 +382,7 @@ export default function AiAssistant({ api, storageKey, panelOpen, onExpandedChan
   const running = status !== 'idle';
   const avisar = onBusy || roadmap?.onBusy, sendRef = roadmap?.sendRef;
   useEffect(() => { avisar?.(running); }, [running, avisar]);
-  useEffect(() => { if (sendRef) sendRef.current = t => { setOpen(true); send(t); }; });
+  useEffect(() => { if (sendRef) sendRef.current = t => { setOpen(true); if (t) send(t); };   /* sem texto: só abre o chat */ });
 
   if (api.current?.readOnly) return null;
   const controls = (
@@ -437,7 +444,7 @@ export default function AiAssistant({ api, storageKey, panelOpen, onExpandedChan
           </div>
 
           <div className="ai-foot">
-            {roadmap?.vendo && <div className="ai-ctx" title={`A IA recebe junto com o pedido: ${roadmap.vendo.nome}`}><span>{roadmap.vendo.tipo}</span> <b>{roadmap.vendo.nome}</b></div>}
+            {roadmap?.vendo && <div className="ai-ctx" title={`A IA recebe junto com o pedido: ${roadmap.vendo.nome}`}><span>{roadmap.vendo.tipo}</span> <b>{roadmap.vendo.nome}</b>{roadmap.vendo.limpar && <button type="button" aria-label="Tirar o foco" title="Tirar o foco" disabled={running} onClick={roadmap.vendo.limpar}>×</button>}</div>}
             <div className="ai-ctl">
               {controls}
               <span className="ai-sp" />

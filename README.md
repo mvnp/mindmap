@@ -50,9 +50,9 @@ Todas as rotas exigem login, exceto **login, cadastro, recuperar/redefinir senha
 - **Cadastro:** nome, sobrenome, e-mail, telefone (máscara brasileira na tela; no banco vai só com dígitos) e senha (mín. 8 caracteres, guardada com hash scrypt).
 - **Verificação de e-mail e "esqueci a senha":** usam links especiais de uso único (`/verificar?token=…`, `/redefinir-senha?token=…`). Ainda não há envio de e-mail: os links aparecem no log do servidor (`docker logs mindmap`). A conta nasce com `verificado = 0` e **não consegue entrar** até clicar no link de confirmação (que então redireciona para o login). O login oferece "Reenviar e-mail de confirmação".
 - **Sair:** botão na barra lateral.
-- **Master:** coluna `master` (padrão 0). Só o master vê, nas sidebars das três ferramentas, a seção recolhível **Funções admin**, com **Usuários**, **Área de membros** (cria, edita, desativa e exclui áreas e vincula usuários a elas), **Saldo de IA** e **Banco de dados** (tela cheia, com as tabelas e seus dados; hashes ficam ocultos). Ele também é o único que marca funcionalidades como desenvolvidas.
-- **Usuários (master):** lista, cria, edita, bloqueia e exclui contas e escolhe **quais ferramentas** cada uma acessa (coluna `ferramentas`; padrão: Mindmap, Roadmap e Kanban; o master acessa sempre todas). **Membros** abre também a lista dos cursos a liberar para o aluno. **Professor** é um perfil à parte, que se soma às ferramentas escolhidas e sempre inclui Membros. Senha em branco na edição não muda a senha; trocar a senha ou bloquear encerra as sessões da pessoa. Conta criada pelo master já nasce com o e-mail confirmado. Bloquear (coluna `bloqueado`) impede a entrada e não apaga nada; excluir apaga também os mapas, roadmaps, quadros e anexos da pessoa. O master não pode bloquear, rebaixar nem excluir a própria conta. Excluir quem administra sozinho uma área de membros passa a área para o master que excluiu, e os alunos não perdem nada. O acesso é conferido no servidor: as rotas de cada ferramenta estão em `lib/ferramentas.js`.
-- **Ao entrar:** a conta vai para a primeira ferramenta liberada, nesta ordem: Mindmap, Roadmap, Kanban, Membros. As outras liberadas ficam no menu. Quem chegou por um link específico (`?next=`) volta para ele.
+- **Master:** coluna `master` (padrão 0). Só o master vê, nas sidebars das ferramentas, a seção recolhível **Funções admin**, com **Usuários**, **Área de membros** (cria, edita, desativa e exclui áreas e vincula usuários a elas), **Saldo de IA** e **Banco de dados** (tela cheia, com as tabelas e seus dados; hashes ficam ocultos). Ele também é o único que marca funcionalidades como desenvolvidas.
+- **Usuários (master):** lista, cria, edita, bloqueia e exclui contas e escolhe **quais ferramentas** cada uma acessa (coluna `ferramentas`; padrão: Mindmap, Roadmap e Kanban; o master acessa sempre todas). **Membros** abre também a lista dos cursos a liberar para o aluno. **Professor** é um perfil à parte, que se soma às ferramentas escolhidas e sempre inclui Membros. Nas sidebars, as ferramentas sem acesso aparecem desabilitadas, com um cadeado (a área de membros não tem esse menu). Senha em branco na edição não muda a senha; trocar a senha ou bloquear encerra as sessões da pessoa. Conta criada pelo master já nasce com o e-mail confirmado. Bloquear (coluna `bloqueado`) impede a entrada e não apaga nada; excluir apaga também os mapas, roadmaps, quadros, landing pages (com os contatos recebidos) e anexos da pessoa. O master não pode bloquear, rebaixar nem excluir a própria conta. Excluir quem administra sozinho uma área de membros passa a área para o master que excluiu, e os alunos não perdem nada. O acesso é conferido no servidor: as rotas de cada ferramenta estão em `lib/ferramentas.js`.
+- **Ao entrar:** a conta vai para a primeira ferramenta liberada, nesta ordem: Mindmap, Roadmap, Kanban, Membros, Landing Pages. As outras liberadas ficam no menu. Quem chegou por um link específico (`?next=`) volta para ele.
 
 Criar (ou atualizar) o usuário master, vinculando a ele os projetos que ainda não têm dono:
 
@@ -174,7 +174,7 @@ Terceira ferramenta, em `/kanban` (menu em todas as sidebars), trazida do `siste
 
 Quarta ferramenta, em `/membros`: cursos e mentorias em vídeo, com visual de streaming, tema escuro (padrão) ou claro.
 
-- **Áreas:** usuário professor → área de membros → projetos. Cada área tem nome, endereço (`/membros/area/<endereço>`), projetos, produtos e alunos próprios, e nada passa de uma para outra. Um professor pode administrar várias áreas, uma área pode ter vários professores, e a mesma pessoa pode ser aluna de várias: em `/membros` ela vê uma linha de cursos para cada. O master entra em todas: o botão **Membros** pergunta qual abrir. Só ele cria, desativa e exclui áreas e vincula usuários (**Funções admin › Área de membros**). O perfil decide o papel: professor vinculado é **gerente**, com o mesmo poder dos outros gerentes; qualquer outro entra como **aluno**, com os cursos bloqueados até alguém liberar. Aluno que depois vira professor continua aluno até ser vinculado de novo, e gerente que perde o perfil passa a aluno. Área sem professor é gerida só pelo master. Área inativa some para os alunos, e quem administra continua editando; excluir apaga tudo o que há dentro. O conteúdo de antes das áreas fica na do primeiro master, a LUMEN.
+- **Áreas:** usuário professor → área de membros → projetos. Cada área tem nome, endereço (`/membros/area/<endereço>`), projetos, produtos e alunos próprios, e nada passa de uma para outra. A **headline** da página inicial (título, categoria, resumo, descrição e capa, com microfone e ✦) é preenchida pelo master no cadastro da área ou pelo professor em **Editar › Editar área**; em branco, a página destaca a próxima aula de cada aluno. Quem tem várias áreas vê a headline ao abrir cada uma. Um professor pode administrar várias áreas, uma área pode ter vários professores, e a mesma pessoa pode ser aluna de várias: em `/membros` ela vê uma linha de cursos para cada. O master entra em todas: o botão **Membros** pergunta qual abrir. Só ele cria, desativa e exclui áreas e vincula usuários (**Funções admin › Área de membros**). O perfil decide o papel: professor vinculado é **gerente**, com o mesmo poder dos outros gerentes; qualquer outro entra como **aluno**, com os cursos bloqueados até alguém liberar. Aluno que depois vira professor continua aluno até ser vinculado de novo, e gerente que perde o perfil passa a aluno. Área sem professor é gerida só pelo master. Área inativa some para os alunos, e quem administra continua editando; excluir apaga tudo o que há dentro. O conteúdo de antes das áreas fica na do primeiro master, a LUMEN.
 - **Alunos (modo Editar):** quem administra cadastra pelo e-mail da compra e libera os cursos. Conta nova recebe um link de 7 dias para criar a senha; conta que já existe só ganha os cursos. O professor nunca vê nem define senhas, nem o que a pessoa tem em outras áreas.
 - **Estrutura:** projeto → curso ou mentoria → categoria → módulo → aula. A página inicial mostra só os cursos e as mentorias; ao abrir um deles, cada categoria é uma linha, com os cards dos módulos. Capas em 3:4 ou 9:16 (a escolha na categoria vale para os módulos dela); o módulo tem ainda a capa da headline, deitada, e o curso, a headline e as artes de Instagram (feed 4:5 e story 9:16). O projeto só organiza o modo Editar: o aluno não o vê.
 - **Visualizar | Editar (professor, nas áreas dele, e master):** no modo Editar a mesma página ganha os botões de criar, editar, ordenar, ativar e excluir. Tudo é feito por modais, com microfone em todos os campos de texto e ✦ em título, resumo, descrição, conteúdo e hashtags.
@@ -189,6 +189,47 @@ Quarta ferramenta, em `/membros`: cursos e mentorias em vídeo, com visual de st
 - **80%:** contam segundos diferentes do vídeo (pular ou rever não soma), limitados pelo tempo real a até 2x. Ao chegar a 80% a aula é concluída sozinha; antes disso não dá para marcar. Sair da aba pausa o vídeo e a contagem. O botão **Alunos** de cada curso mostra quanto cada um assistiu. Nenhum player embutido impede por completo que alguém simule o tempo com um programa.
 - **Anexos da aula:** texto, Markdown, CSV, PDF, planilhas, documentos e áudio, até 25 MB cada. **Comentários:** dois níveis, com áudio, texto ou PDF; as respostas aparecem no sino.
 - Código: `lib/membros*.js`, `app/api/membros/`, `app/membros/`, `components/membros/`. Tabelas `membros_*`; arquivos em `uploads/membros/`.
+
+## Landing Pages (gerador com IA)
+
+Quinta ferramenta, em `/landing-pages`: a pessoa cadastra a oferta, escolhe as seções e constrói a página conversando com a IA. É um produto à parte: ninguém tem acesso até o master liberar em **Usuários**. Cada um vê só as suas páginas.
+
+- **Cadastro:** título, descrição, briefing, informações extras, hashtags, seções, vídeo do YouTube, anexos (imagem, PDF e texto, 25 MB cada), endereço, prompt e design prompt. São 11 seções prontas (headline, CTAVSL, benefícios, como funciona, depoimentos, preços, quem somos, perguntas frequentes, garantia, formulário e chamada final), e dá para criar outras.
+- **Briefing:** modal próprio, aberto no cadastro ou na barra da página, com dez perguntas (produto, público, problema, oferta, ação única, origem do tráfego, provas reais, objeções, marca e onde vai rodar). Todos os campos são opcionais, com microfone e ✦. Só os preenchidos entram no prompt da IA daquela página, em todo pedido; “nenhuma” em provas impede depoimentos e números.
+- **O que vai para a IA:** em ordem de importância, o pedido no chat, o **briefing**, os **dados da página** (cadastro, vídeo, seções, anexos, notepad e prompts da página) e o **prompt padrão** (regras do sistema e prompts gerais). Em conflito vale o de cima, e nada disso libera inventar preços, depoimentos ou garantias. Numa página nova, as ferramentas de escrita recusam até a IA abrir todos os anexos. **Ver o que vai para a IA**, no cadastro, mostra os blocos como serão enviados. Sem produto, público ou ação única no briefing, a tela avisa, mas não impede de gerar.
+- **Vídeo (HVLS e CTAVSL):** o link do YouTube fica no cadastro. **HVLS** mostra o texto da Headline à esquerda e o vídeo à direita, no lugar da imagem (desligar traz a imagem de volta). **CTAVSL** é uma seção com o vídeo e um botão abaixo, com texto, link, cores e momento: ativo na hora ou só no fim do vídeo. Nada disso usa a IA. O visitante vê a capa e um play; o vídeo toca sem os comandos do YouTube, clicar nele pausa, e ao pausar ou terminar volta a capa, para não aparecerem título e sugestões. A **barra de avanço** (opcional) não é linear: anda mais rápido no começo e completa no fim, sem mostrar tempo. Aceita vídeo público ou não listado, e Shorts na vertical. O player entra onde o HTML tiver `<div data-lp-video></div>`.
+- **Tela:** ao abrir uma página, a sidebar recolhe (o ☰ reabre a lista) e ela aparece renderizada, em tamanho de computador ou celular, com um botão para abrir em nova aba. **✦ IA** abre o chat; o ícone acima dele abre o **notepad** flutuante, com anotações (a IA as lê em todo pedido), requisitos com nota e ranking, e o HTML por seção, que pode ser editado, copiado e baixado.
+- **Refinar:** o botão ao lado de **Publicar** põe um lápis em cada texto da prévia, no fim do bloco; num parágrafo com dois textos, são dois lápis lado a lado. Clicar abre um modal com microfone e ✦, e **Salvar** troca só aquele texto, sem usar a IA. Em branco, o texto sai da página. Desligar o botão tira os lápis. A página de antes fica em **Versões**.
+- **Editar uma parte:** em **Seções**, “Editar com IA” põe aquela seção em foco no chat. Ali também se ordena, oculta e exclui.
+- **Versões:** a página é guardada antes de cada pedido à IA e de cada edição no código (últimas 30). **Desfazer** no chat volta o último pedido.
+- **Situação:** rascunho (só quem criou vê), privada (link e senha) ou pública. Toda página nasce rascunho. Conta bloqueada ou sem a ferramenta tira as páginas do ar, sem apagar nada.
+- **Formulários:** os envios ficam em **Contatos**, com exportação em CSV. Há limite por IP e um campo-armadilha contra robôs.
+- **IA (⚙ Configurar IA):** usa a chave cadastrada na ferramenta; sem ela, a do assistente da pessoa; sem nenhuma, **a do assistente do master mais antigo, que paga o consumo** (registrado por pessoa em Saldo de IA). O modelo é o Haiku 5.5; só o master ou quem tem chave própria troca. A IA não publica nem muda senha, endereço ou domínio, e deixa marcadores como `[inserir depoimento]` no lugar do que não sabe. A tela avisa se sobrou algum antes de publicar.
+- **Segurança:** a página sai no mesmo domínio do sistema, então o HTML dela nunca executa JavaScript: o CSP só libera o script do próprio sistema (menu, contador, carrossel e animações, por atributos `data-lp-*`). Formulários só enviam para o endereço da própria página e vídeos só vêm do YouTube e do Vimeo. Visitantes recebem apenas as imagens usadas na página; PDFs e textos, nunca.
+- Código: `lib/landing*.js`, `app/landing-pages/`, `app/landingpage/[slug]/`, `app/api/landing/`, `components/landing/`. Tabelas `landing_*`; arquivos em `uploads/landing/`.
+
+### Domínio próprio de uma landing page
+
+Preencher o domínio em **Publicação** faz o sistema responder por ele, mas cada domínio precisa ser ativado uma vez no servidor:
+
+1. No DNS do domínio, crie um registro `A` (e outro para `www`, se quiser) apontando para o IP do servidor.
+2. No nginx, crie um `server` para ele, com o mesmo `proxy_pass` do sistema. O cabeçalho `Host` é obrigatório: é por ele que a página é encontrada.
+
+   ```nginx
+   server {
+     listen 80;
+     server_name minhamarca.com.br www.minhamarca.com.br;
+     location / {
+       proxy_pass http://127.0.0.1:3000;   # a mesma porta usada no server do sistema
+       proxy_set_header Host $host;
+       proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+       proxy_set_header X-Forwarded-Proto $scheme;
+     }
+   }
+   ```
+3. `sudo nginx -t && sudo systemctl reload nginx`, e depois `sudo certbot --nginx -d minhamarca.com.br -d www.minhamarca.com.br` para o HTTPS.
+
+Nesse domínio só existe a landing page: login, API e as páginas de outras pessoas respondem 404. A página continua abrindo também em `/landingpage/<endereço>`.
 
 ## API
 
@@ -221,11 +262,17 @@ Quarta ferramenta, em `/membros`: cursos e mentorias em vídeo, com visual de st
 | `GET/POST /api/membros/aulas/:id/comentarios` · `DELETE /api/membros/comentarios/:id` · `GET/POST /api/membros/avisos` | (Membros) comentários e sino |
 | `POST /api/membros/itens/:nivel` · `GET/PATCH/DELETE …/:id` · `POST …/:id/mover` · `POST …/:id/clonar` | (Membros, professor) cadastro; multipart: `dados` (JSON, com `area` em projeto e produto novos), `capa`, `headline`, `feed`, `story` e `arquivos`. `:nivel` também pode ser `produto` |
 | `GET /api/membros/produtos` | (Membros, professor) os produtos das áreas que administra |
-| `GET /api/membros/areas` · `PATCH …/:id` | (Membros) as áreas que a pessoa abre; nome e endereço, para quem administra |
+| `GET /api/membros/areas` · `PATCH …/:id` | (Membros) as áreas que a pessoa abre; nome, endereço e headline, para quem administra (JSON, ou multipart `dados` + `headline` com a capa) |
 | `GET/POST /api/membros/alunos` · `PATCH/DELETE …/:id` · `POST …/:id/convite` | (Membros, professor) alunos de uma área (`area`) |
-| `GET/POST /api/admin/areas` · `PATCH/DELETE …/:id` | (master) áreas: `{ nome, slug, ativo, vincular: [ids], desvincular: [ids] }` |
+| `GET/POST /api/admin/areas` · `PATCH/DELETE …/:id` | (master) áreas: `{ nome, slug, ativo, titulo, categoria, resumo, descricao, vincular: [ids], desvincular: [ids] }`; com a capa, multipart `dados` + `headline` |
 | `GET/POST /api/membros/ia` · `POST /api/membros/ia/desfazer` | (Membros, professor) assistente: estado para a IA, ferramentas em lote `{ name, input, run, area, medidas }` e desfazer `{ run }` |
 | `GET /api/membros/relatorio/:curso` · `POST /api/membros/sugerir` | (Membros, professor) quanto cada aluno assistiu; proposta da IA |
+| `GET /api/landing` · `GET/PUT /api/landing/config` · `POST /api/landing/config/testar` · `POST /api/landing/sugerir` | (Landing) lista e configuração; IA da ferramenta (a chave nunca é devolvida); proposta para um campo |
+| `POST /api/landing/paginas` · `GET/PATCH/DELETE /api/landing/paginas/:id` | (Landing) páginas: dados, situação, senha, endereço, domínio, CSS e anotações |
+| `POST/PUT …/:id/secoes` · `PATCH/DELETE …/secoes/:sid` · `PUT …/requisitos` · `PUT …/avaliacao` | (Landing) seções e ordem; requisitos e notas |
+| `GET/POST …/:id/versoes` · `POST …/versoes/:vid` · `POST …/arquivos` · `GET/DELETE …/arquivos/:fid` | (Landing) versões (guardar e restaurar) e anexos |
+| `GET/PUT …/:id/contatos` · `DELETE …/contatos/:cid` · `GET …/contatos/csv` | (Landing) contatos recebidos: ler, marcar como lidos, excluir e exportar |
+| `GET /landingpage/:slug` · `POST …/contato` · `POST …/senha` · `GET …/arquivo/:id` | (público) a página publicada, o envio do formulário, a senha e as imagens |
 | `GET /api/ai/usage` · `POST /api/ai/run-end` | (IA) consumo de tokens do usuário · aviso de como o prompt terminou |
 
 ## Estrutura

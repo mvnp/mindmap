@@ -1,15 +1,35 @@
+import path from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { NextResponse } from 'next/server';
 
 // Primeira barreira: tudo exige sessão, exceto a landing page (/ e /landingpage), login, cadastro, recuperação/redefinição de senha e verificação.
 // (A validação real da sessão é feita no banco, nas rotas de API e na página inicial.)
 const PUBLIC_PAGES = ['/', '/landingpage', '/login', '/cadastro', '/recuperar-senha', '/redefinir-senha', '/verificar', '/convite'];
 // /api/invites: convite por token (o aceite exige login na própria rota). /p/<uuid> exige login (cadastro na ferramenta)
-const PUBLIC_PREFIXES = ['/api/invites/'];
+const PUBLIC_PREFIXES = ['/api/invites/', '/landingpage/'];
+// domínio próprio de uma landing page: só os que estão cadastrados numa delas. Qualquer outro host segue como sempre, então um APP_URL errado não tira o site do ar
+function dominioProprio(req) {
+  const h = (req.headers.get('x-forwarded-host') || req.headers.get('host') || '').toLowerCase().replace(/:\d+$/, '').replace(/^www\./, '');
+  let sistema; try { sistema = new URL(process.env.APP_URL).hostname.toLowerCase().replace(/^www\./, ''); } catch {}
+  if (h === sistema || !/[a-z]/.test(h) || !h.includes('.')) return null;   // o próprio sistema, IP ou localhost: nem consulta
+  try {
+    const db = (globalThis.__lpdb ??= new DatabaseSync(process.env.MINDMAP_DB || path.join(process.cwd(), 'mindmap.db'), { readOnly: true }));
+    return db.prepare('SELECT 1 FROM landing_paginas WHERE dominio = ?').get(h) ? h : null;
+  } catch { return null; }
+}
 const PUBLIC_API = ['/api/auth/login', '/api/auth/register', '/api/auth/forgot', '/api/auth/reset', '/api/auth/verify', '/api/auth/resend', '/api/auth/logout'];
 
 export function proxy(req) {
   const { pathname } = req.nextUrl;
   const isApi = pathname.startsWith('/api/');
+
+  // num domínio próprio só existe a landing page cadastrada nele: nem login, nem API, nem as páginas dos outros
+  const dominio = dominioProprio(req);
+  if (dominio) {
+    const url = req.nextUrl.clone();
+    url.pathname = /^\/$|^\/(?:contato|senha)$|^\/arquivo\/\d+$/.test(pathname) ? `/landingpage/~${dominio}${pathname === '/' ? '' : pathname}` : '/landingpage/~';
+    return NextResponse.rewrite(url);
+  }
 
   // proteção CSRF: requisições que alteram dados só valem do mesmo site
   if (isApi && !['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
