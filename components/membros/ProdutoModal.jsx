@@ -1,5 +1,5 @@
 'use client';
-// Cadastro de produto: cursos que libera, preço, oferta, links, prazo de acesso e as capas de divulgação. Textos e capas podem vir de um curso.
+// Cadastro de produto: o que libera (cursos, na Academy; uma ferramenta, no Catalog), características, preço, oferta, links, prazo de acesso e as capas de divulgação. Textos e capas podem vir de um curso.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { IMAGENS, MAX, TIPOS_CURSO, acessoTexto, centavosDe, diaBR, hoje, precoDe, produtoNoForm, reais } from '@/lib/membros-core';
 import { call } from '../api';
@@ -8,12 +8,14 @@ import AiField from '../roadmap/AiField';
 import { Modal } from '../roadmap/Modals';
 import Capa from './Capa';
 import { MAX_ARQ, tagsTexto } from './ItemModal';
+import { FERRAMENTAS } from '@/lib/ferramentas';
 import { useMembros } from './Shell';
 
-const VAZIO = { titulo: '', resumo: '', descricao: '', hashtags: '', cursos: [], preco: '', desconto_tipo: 'percentual', desconto: '', oferta_fim: '', condicao: '', checkout: '', landing: '', acesso_dias: 0, garantia_dias: '', selo: '', ativo: 1 };
+const VAZIO = { titulo: '', resumo: '', descricao: '', hashtags: '', cursos: [], preco: '', desconto_tipo: 'percentual', desconto: '', oferta_fim: '', condicao: '', checkout: '', landing: '', acesso_dias: 0, garantia_dias: '', selo: '', caracteristicas: [], ativo: 1 };
+const SISTEMAS = FERRAMENTAS.filter(s => s.id !== 'membros');
 const PRAZOS = [0, 30, 90, 180, 365, 730], API = '/api/membros/itens/produto';
 
-// p: { id?, area? (do produto novo), curso? (id do curso que vira produto), cursos: todos os da Academy, onSalvo, onClose }
+// p: { id?, area? (do produto novo), curso? (id do curso que vira produto), cursos: todos os da Academy, catalogo? (produto do Catalog: libera uma ferramenta), onSalvo, onClose }
 export default function ProdutoModal(p) {
   const [x, setX] = useState(p.id ? null : VAZIO), [erro, setErro] = useState('');
   useEffect(() => { if (p.id) call(`${API}/${p.id}`).then(setX, e => setErro(e.message)); }, [p.id]);
@@ -21,8 +23,8 @@ export default function ProdutoModal(p) {
   return <Formulario x={x} {...p} />;
 }
 
-function Formulario({ x, id, area, curso, cursos, onSalvo, onClose }) {
-  const [f, setF] = useState(() => (id ? { ...produtoNoForm(x), hashtags: tagsTexto(x.hashtags) } : { ...VAZIO, cursos: curso ? [curso] : [] }));
+function Formulario({ x, id, area, curso, cursos = [], catalogo, onSalvo, onClose }) {
+  const [f, setF] = useState(() => (id ? { ...produtoNoForm(x), hashtags: tagsTexto(x.hashtags), ...(catalogo && { sistema: x.sistema }) } : { ...VAZIO, ...(catalogo && { sistema: '' }), cursos: curso ? [curso] : [] }));
   const [capas, setCapas] = useState({});   // undefined = como está · null = tirar · File = nova · { reusar: id } = a do curso
   const [outro, setOutro] = useState(!PRAZOS.includes(x.acesso_dias)), [nota, setNota] = useState('');
   const [busy, setBusy] = useState(false), [err, setErr] = useState(''), [sair, setSair] = useState(false), mudou = useRef(false);
@@ -44,7 +46,7 @@ function Formulario({ x, id, area, curso, cursos, onSalvo, onClose }) {
   useEffect(() => { if (curso && !id) aproveitar(curso); }, [curso, id, aproveitar]);
 
   // o assistente de IA lê e preenche este formulário
-  const { formulario } = useMembros(), ponte = useRef();
+  const formulario = useMembros()?.formulario, ponte = useRef();   // no Catalog não há assistente
   useEffect(() => {
     ponte.current = { valores: () => f, aplicar: (d, salvo) => {
       const c = { ...d }, emReais = n => String(n).replace('.', ',');
@@ -57,15 +59,17 @@ function Formulario({ x, id, area, curso, cursos, onSalvo, onClose }) {
     } };
   });
   useEffect(() => {
+    if (!formulario) return;
     const eu = formulario.current = { nivel: 'produto', id, valores: () => ponte.current.valores(), aplicar: (...a) => ponte.current.aplicar(...a) };
     return () => { if (formulario.current === eu) formulario.current = null; };
   }, [formulario, id]);
 
   const ai = { url: '/api/membros/sugerir', semPesquisa: true, call, extra: { nivel: 'produto' },
-    contexto: () => ({ 'Título': f.titulo, Resumo: f.resumo, 'Descrição': f.descricao, Hashtags: f.hashtags, 'Cursos que o produto libera': cursos.filter(c => f.cursos.includes(c.id)).map(c => [c.titulo, c.resumo].filter(Boolean).join(': ')).join('\n') }) };
+    contexto: () => ({ 'Título': f.titulo, Resumo: f.resumo, 'Descrição': f.descricao, Hashtags: f.hashtags, 'Características': f.caracteristicas.map(c => [c.nome, c.valor].filter(Boolean).join(': ')).join('\n'), ...(catalogo && { 'O que o produto libera': f.sistema && `acesso à ferramenta ${SISTEMAS.find(s => s.id === f.sistema).nome}` }), 'Cursos que o produto libera': cursos.filter(c => f.cursos.includes(c.id)).map(c => [c.titulo, c.resumo].filter(Boolean).join(': ')).join('\n') }) };
   const campo = (k, rotulo, extra) => <label>{rotulo}<AiField ai={ai} campo={k} disabled={busy} maxLength={MAX[k]} value={f[k]} onChange={set(k)} {...extra} /></label>;
   const simples = (k, rotulo, extra, dica) => <label>{rotulo}<VoiceField disabled={busy} value={f[k]} onChange={set(k)} {...extra} />{dica && <small>{dica}</small>}</label>;
   const entrada = (k, rotulo, extra, dica) => <label>{rotulo}<input disabled={busy} value={f[k]} onChange={e => set(k)(e.target.value)} {...extra} />{dica && <small>{dica}</small>}</label>;
+  const caract = (i, d) => set('caracteristicas')(d ? f.caracteristicas.map((c, j) => (j === i ? { ...c, ...d } : c)) : f.caracteristicas.filter((c, j) => j !== i));
   const alternar = c => set('cursos')(f.cursos.includes(c) ? f.cursos.filter(y => y !== c) : [...f.cursos, c]);
   const trocarCapa = (k, v) => { mudou.current = true; setErr(''); if (v?.size > MAX_ARQ) return setErr(`“${v.name}” passa de 25 MB.`); setCapas(c => ({ ...c, [k]: v })); };
 
@@ -79,7 +83,7 @@ function Formulario({ x, id, area, curso, cursos, onSalvo, onClose }) {
     setErr(''); setBusy(true);
     try {
       const fd = new FormData(), k = Object.keys(IMAGENS);
-      fd.append('dados', JSON.stringify({ ...f, ...(id ? {} : { area }), oferta_fim: temDesconto ? f.oferta_fim : '', tirar: k.filter(p => capas[p] === null), reusar: Object.fromEntries(k.filter(p => capas[p]?.reusar).map(p => [p, capas[p].reusar])) }));
+      fd.append('dados', JSON.stringify({ ...f, ...(id || catalogo ? {} : { area }), oferta_fim: temDesconto ? f.oferta_fim : '', tirar: k.filter(p => capas[p] === null), reusar: Object.fromEntries(k.filter(p => capas[p]?.reusar).map(p => [p, capas[p].reusar])) }));
       for (const p of k) if (capas[p] instanceof File) fd.append(p, capas[p], capas[p].name);
       onSalvo(await call(id ? `${API}/${id}` : API, id ? 'PATCH' : 'POST', fd));
     } catch (e) { setErr(e.message); setBusy(false); }
@@ -88,18 +92,24 @@ function Formulario({ x, id, area, curso, cursos, onSalvo, onClose }) {
   return (
     <Modal title={id ? 'Editar produto' : 'Novo produto'} onClose={fechar} busy={busy} wide className="mb-modal">
       <div className="rm-form mb-form" onDragOver={e => { if (e.dataTransfer.types.includes('Files')) e.preventDefault(); }} onDrop={e => { if (e.dataTransfer.files.length) e.preventDefault(); }}>
-        <div className="rm-lbl" role="group" aria-label="Cursos e mentorias que este produto libera"><span>Cursos e mentorias que este produto libera</span>
+        {catalogo && <label>Sistema que este produto libera<select required autoFocus={!id} disabled={busy} value={f.sistema} onChange={e => set('sistema')(e.target.value)}><option value="" disabled>Escolha o sistema</option>{SISTEMAS.map(s => <option key={s.id} value={s.id}>{s.nome}</option>)}</select><small>Tipo: software. Quem compra ganha o acesso na própria conta. Cursos são vendidos em Produtos, dentro da Academy.</small></label>}
+        {!catalogo && <div className="rm-lbl" role="group" aria-label="Cursos e mentorias que este produto libera"><span>Cursos e mentorias que este produto libera</span>
           {!cursos.length && <small>Nenhum curso cadastrado ainda. Crie um em Início, no modo Editar.</small>}
           <div className="mb-escolha">{cursos.map(c => { const on = f.cursos.includes(c.id); return (
             <div key={c.id} className={on ? 'on' : ''}><label><input type="checkbox" checked={on} disabled={busy} onChange={() => alternar(c.id)} /><span>{c.titulo}<small>{TIPOS_CURSO[c.tipo]}</small></span></label>
               {on && <button type="button" disabled={busy} aria-label={`Aproveitar textos e capas de ${c.titulo}`} onClick={() => aproveitar(c.id)}>Aproveitar textos e capas</button>}</div>); })}</div>
           {nota && <small role="status">{nota}</small>}
-        </div>
+        </div>}
 
-        {campo('titulo', 'Título', { autoFocus: !id && !curso, placeholder: 'Ex.: Formação completa em Atendimento' })}
+        {campo('titulo', 'Título', { autoFocus: !id && !curso && !catalogo, placeholder: catalogo ? 'Ex.: Kanban para equipes' : 'Ex.: Formação completa em Atendimento' })}
         {campo('resumo', 'Resumo', { multiline: true, rows: 2, placeholder: 'A promessa da oferta, em uma ou duas frases' })}
         {campo('descricao', 'Descrição', { multiline: true, rows: 4, placeholder: 'O que está incluído, para quem é e o que a pessoa leva' })}
         {campo('hashtags', <span>Hashtags <small>separe com espaço, até {MAX.hashtags}</small></span>, { maxLength: 500, placeholder: '#atendimento #vendas' })}
+
+        <div className="rm-lbl mb-carac" role="group" aria-label="Características"><span>Características <small>o que o produto entrega, em pares</small></span>
+          {f.caracteristicas.map((c, i) => <div key={i}><input aria-label={`Característica ${i + 1}`} maxLength={MAX.caracteristica} disabled={busy} value={c.nome} placeholder={catalogo ? 'Quadros' : 'Carga horária'} onChange={e => caract(i, { nome: e.target.value })} /><input aria-label={`Valor da característica ${i + 1}`} maxLength={MAX.caracteristica_valor} disabled={busy} value={c.valor} placeholder={catalogo ? 'ilimitados' : '40 horas'} onChange={e => caract(i, { valor: e.target.value })} /><button type="button" disabled={busy} aria-label={`Tirar a característica ${i + 1}`} title="Tirar" onClick={() => caract(i)}>×</button></div>)}
+          {f.caracteristicas.length < MAX.caracteristicas && <button type="button" className="mb-carac-n" disabled={busy} onClick={() => set('caracteristicas')([...f.caracteristicas, { nome: '', valor: '' }])}>＋ Adicionar característica</button>}
+        </div>
 
         <div className="mb-cols3">
           {entrada('preco', 'Valor (R$)', { inputMode: 'decimal', maxLength: 16, placeholder: '497,00' })}
@@ -126,7 +136,7 @@ function Formulario({ x, id, area, curso, cursos, onSalvo, onClose }) {
       {err && <p className="warn" role="alert">{err}</p>}
       <div className="modal-actions">
         {sair ? <><span className="msg bad">Sair sem salvar as alterações?</span><button type="button" autoFocus onClick={() => setSair(false)}>Continuar editando</button><button type="button" className="danger" onClick={onClose}>Descartar</button></>
-          : <><button type="button" disabled={busy} onClick={fechar}>Cancelar</button><button type="button" className="primary" disabled={busy || !f.titulo.trim()} onClick={salvar}>{busy ? 'Salvando…' : 'Salvar'}</button></>}
+          : <><button type="button" disabled={busy} onClick={fechar}>Cancelar</button><button type="button" className="primary" disabled={busy || !f.titulo.trim() || (catalogo && !f.sistema)} onClick={salvar}>{busy ? 'Salvando…' : 'Salvar'}</button></>}
       </div>
     </Modal>
   );

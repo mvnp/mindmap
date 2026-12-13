@@ -1,11 +1,31 @@
 'use client';
-// Perfil do aluno: conta, números, de onde continuar e o tema.
+// Perfil do aluno: conta, dados cadastrais, números, de onde continuar e o tema.
 import Link from 'next/link';
-import { andamento, diaBR, duracaoCurta, retomar } from '@/lib/membros-core';
+import { useRouter } from 'next/navigation';
+import { useState } from 'react';
+import { andamento, diaBR, duracaoCurta, hoje, retomar } from '@/lib/membros-core';
+import { maskPhone } from '../AuthShell';
+import { call } from '../api';
 import { Barrinha, arquivo } from './Pecas';
 import { iniciais, useMembros } from './Shell';
 
-export default function Perfil({ arvore }) {
+function MeusDados({ dados }) {
+  const router = useRouter(), [f, setF] = useState({ ...dados, telefone: maskPhone(dados.telefone), whatsapp: maskPhone(dados.whatsapp) }), [busy, setBusy] = useState(false), [msg, setMsg] = useState(null);
+  const campo = (k, rotulo, extra) => <label>{rotulo}<input disabled={busy} value={f[k]} onChange={e => { setMsg(null); setF(s => ({ ...s, [k]: k === 'telefone' || k === 'whatsapp' ? maskPhone(e.target.value) : e.target.value })); }} {...extra} /></label>;
+  const salvar = async e => { e.preventDefault(); setBusy(true); setMsg(null); try { await call('/api/membros/perfil', 'PATCH', f); setMsg({ t: 'Dados salvos.' }); router.refresh(); } catch (x) { setMsg({ t: x.message, bad: true }); } setBusy(false); };
+  const fone = { type: 'tel', inputMode: 'numeric', placeholder: '(11) 91234-5678' };
+  return (
+    <section className="mb-painel"><h2>Meus dados</h2>
+      <form className="mb-dados" onSubmit={salvar}>
+        <div className="mb-cols2">{campo('nome', 'Nome', { required: true, maxLength: 60, autoComplete: 'given-name' })}{campo('sobrenome', 'Sobrenome', { required: true, maxLength: 60, autoComplete: 'family-name' })}</div>
+        <div className="mb-cols3">{campo('telefone', 'Telefone', { ...fone, autoComplete: 'tel' })}{campo('whatsapp', 'WhatsApp', fone)}{campo('aniversario', 'Aniversário', { type: 'date', min: '1900-01-01', max: hoje() })}</div>
+        <div><button className="mb-btn cor" disabled={busy}>{busy ? 'Salvando…' : 'Salvar'}</button>{msg && <p role={msg.bad ? 'alert' : 'status'} className={msg.bad ? 'bad' : ''}>{msg.t}</p>}</div>
+      </form>
+    </section>
+  );
+}
+
+export default function Perfil({ arvore, dados }) {
   const { user, base, tema, setTema } = useMembros();
   const meus = arvore.flatMap(p => p.cursos).filter(c => c.liberado), modulos = meus.flatMap(c => c.categorias.flatMap(g => g.modulos.filter(m => !m.bloqueado).map(m => ({ ...m, curso: c }))));
   const aulas = modulos.flatMap(m => m.aulas), geral = andamento(aulas), visto = aulas.reduce((s, a) => s + a.parte * a.duracao, 0);
@@ -20,6 +40,7 @@ export default function Perfil({ arvore }) {
         {andando.map(m => <Link key={m.id} className="mb-segue" href={`${retomar(m.aulas).url}#assistir`}><span>{(m.headline || m.capa) && <img src={arquivo(m.headline || m.capa)} alt="" />}</span><div><b>{m.titulo}</b><small>{m.curso.titulo} · {retomar(m.aulas).titulo}</small><Barrinha pct={m.a.pct} /></div><em>{m.a.pct}%</em></Link>)}
       </section>
       {meus.some(c => c.ate) && <section className="mb-painel"><h2>Prazo de acesso</h2><ul className="mb-prazos">{meus.filter(c => c.ate).map(c => <li key={c.id}><Link href={c.url}>{c.titulo}</Link><span>até {diaBR(c.ate)}</span></li>)}</ul></section>}
+      <MeusDados dados={dados} />
       <section className="mb-painel"><h2>Tema</h2><div className="mb-modo" role="group" aria-label="Tema">{[['escuro', 'Escuro'], ['claro', 'Claro']].map(([k, t]) => <button key={k} type="button" aria-pressed={tema === k} onClick={() => setTema(k)}>{t}</button>)}</div></section>
     </main>
   );

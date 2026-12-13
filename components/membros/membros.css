@@ -242,3 +242,34 @@
 .mb-vatr { display: grid; } .mb-vatr h4 { margin: 8px 0 4px; font-size: 14px; } .mb-app .mb-form .mb-vatr label { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 6px 16px; padding: 8px 0; border-top: 1px solid var(--borda); color: var(--texto); font-size: 14px; } .mb-vatr label small { display: block; margin-top: 2px; } .mb-app .mb-vatr select.on { border-color: var(--verde); }
 @media (max-width: 900px) { .mb-vlista li { grid-template-columns: 104px minmax(0, 1fr); } .mb-vaulas { grid-column: 2; } .mb-vlista .mb-ferr { grid-column: 2; } .mb-app .mb-andamento { left: 16px; bottom: 84px; } }
 @media (max-width: 600px) { .mb-vinc-t { display: none; } .mb-vinc li { grid-template-columns: 1fr; } .mb-app .mb-form .mb-vatr label { grid-template-columns: 1fr; } }
+
+/* ---------- compras, características do produto e aluno inativo ---------- */
+.mb-alunos > section.off { border-style: dashed; }
+.mb-alunos .cmp-sit { margin-left: 6px; }
+.mb-app:not([data-tema=claro]) .cmp-sit.ok { background: #22c55e26; color: #6ee7a0; }
+.mb-app:not([data-tema=claro]) .cmp-sit.bad { background: #ffffff14; color: #d4d4d8; }
+.mb-app:not([data-tema=claro]) .cmp-sit.pend { background: #f5b83d26; color: #f7cf7d; }
+.cmp-lista { display: grid; gap: 10px; min-height: 0; overflow: auto; }
+.mb-app .cmp-lista p { color: var(--suave); font-size: 14.5px; }
+.cmp-lista section { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 10px 16px; padding: 12px 14px; border: 1px solid var(--borda); border-radius: 10px; }
+.cmp-lista section > div { flex: 1; min-width: min(260px, 100%); }
+.cmp-lista b { font-weight: 600; }
+.cmp-lista small { display: block; margin-top: 4px; font-size: 13.5px; line-height: 1.5; color: var(--suave); }
+.cmp-lista section > span { display: flex; gap: 6px; }
+.mb-app .cmp-lista button { padding: 7px 12px; border-radius: 8px; background: var(--botao); color: var(--texto); font-size: 13.5px; font-weight: 600; }
+.mb-app .cmp-lista button:hover:not(:disabled) { background: var(--botao-h); }
+.mb-carac > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) 38px; gap: 8px; }
+.mb-app .mb-carac > div button { border-radius: 8px; background: var(--botao); color: var(--texto); font-size: 18px; }
+.mb-app .mb-carac > div button:hover:not(:disabled) { background: var(--botao-h); }
+.mb-app .mb-carac-n { align-self: flex-start; padding: 8px 12px; border: 1px dashed var(--borda); border-radius: 8px; color: var(--rm-d); font-size: 13.5px; font-weight: 600; }
+.mb-app .mb-carac-n:hover:not(:disabled) { border-color: var(--cor); }
+
+/* ---------- perfil: meus dados ---------- */
+.mb-dados { display: grid; gap: 14px; max-width: 720px; }
+.mb-dados label { display: grid; gap: 6px; font-size: 14px; color: var(--corrido); }
+.mb-dados input { width: 100%; padding: 10px 12px; border: 1px solid var(--borda); border-radius: 10px; background: var(--campo); color: var(--texto); font: inherit; font-size: 15px; }
+.mb-dados input:focus-visible { outline: 2px solid var(--cor); outline-offset: 0; }
+.mb-dados input:disabled { opacity: .6; }
+.mb-dados > div:last-child { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+.mb-dados p { font-size: 14px; color: var(--suave); }
+.mb-dados p.bad { color: var(--alerta); }

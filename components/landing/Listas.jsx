@@ -1,6 +1,7 @@
 'use client';
-// Janelas de lista da landing page aberta: seções, versões e contatos recebidos.
+// Janelas de lista da landing page aberta: seções, produtos do catálogo, versões e contatos recebidos.
 import { useCallback, useEffect, useState } from 'react';
+import { htmlProduto, LUGAR_PRODUTO } from '@/lib/landing-core';
 import { call } from '../api';
 import { Modal } from '../roadmap/Modals';
 import { API } from './Modais';
@@ -33,6 +34,24 @@ export function SecoesModal({ pagina, travado, onPagina, onEditar, onClose }) {
         ))}
       </ol>
       {!l.length && <p className="ct-hint">Nenhuma seção ainda. Marque as que você quer em “Editar”.</p>}
+      {err && <p className="warn" role="alert">{err}</p>}
+    </Modal>
+  );
+}
+
+// cada produto entra como uma seção nova, com o cartão montado pelo sistema: o preço e a oferta acompanham o cadastro
+export function ProdutosModal({ pagina, onPagina, onClose }) {
+  const { busy, err, run, setErr } = useAcao(), [l, setL] = useState(null), url = `${API}/${pagina.id}/secoes`;
+  useEffect(() => { call('/api/landing/produtos').then(setL, e => setErr(e.message)); }, [setErr]);
+  const naPagina = id => pagina.secoes.find(s => s.ativo && [...s.html.matchAll(LUGAR_PRODUTO)].some(m => Number(m[1]) === id));
+  const inserir = p => run(async () => { const n = await call(url, 'POST', { nome: p.titulo.slice(0, 80), html: htmlProduto(p.id) }); onPagina(n, n.secoes.find(s => s.id === n.nova)?.ancora); onClose(); });
+  return (
+    <Modal title="Produtos do catálogo" onClose={onClose} busy={busy} wide>
+      <p className="ct-hint">O produto entra no fim da página, como uma seção nova. Para mudar de lugar ou ocultar, use “Seções”. Preço, oferta e link de compra acompanham o cadastro do produto.</p>
+      <ol className="lp-secs">{l?.map(p => { const s = naPagina(p.id); return (
+        <li key={p.id} className={p.ativo ? '' : 'off'}><span className="nm"><b>{p.titulo}</b><small>{p.sistema} · {p.preco}{p.cheio && ` (de ${p.cheio})`}{p.ativo ? '' : ' · inativo: os visitantes não veem'}{s && ` · já está em “${s.nome}”`}</small></span>
+          <button type="button" className="rm-btn" disabled={busy} aria-label={`Inserir ${p.titulo} na página`} onClick={() => inserir(p)}>{s ? 'Inserir de novo' : 'Inserir na página'}</button></li>); })}</ol>
+      {l && !l.length && <p className="ct-hint">Nenhum produto ainda. Os cursos são cadastrados na Academy, em Produtos, e o acesso às ferramentas, no Catalog.</p>}
       {err && <p className="warn" role="alert">{err}</p>}
     </Modal>
   );

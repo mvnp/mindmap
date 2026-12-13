@@ -176,6 +176,7 @@ button { font: inherit; cursor: pointer; border: 0; background: none; color: inh
 .appmenu a.kanban svg { color: #16805a; }
 .appmenu a.membros svg { color: #e11d48; }
 .appmenu a.landing svg { color: #b45309; }
+.appmenu a.catalog svg { color: #1d5fbf; }
 .u-name { font-weight: 600; display: flex; align-items: center; gap: 6px; }
 .u-name em { font-style: normal; font-size: 10px; background: #ffe9e9; color: #c04040; border-radius: 8px; padding: 1px 6px; text-transform: uppercase; letter-spacing: .04em; }
 .u-mail { color: #888; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-bottom: 8px; }
@@ -673,3 +674,9 @@ button { font: inherit; cursor: pointer; border: 0; background: none; color: inh
 .dbv.usr .sld table { min-width: 0; } .usr .sld :is(th, td):first-child { padding-left: 0; } .usr .sld .n { text-align: right; font-variant-numeric: tabular-nums; }
 .usr-modal input[type="radio"] { margin: 0; accent-color: #4f7cf7; }
 @media (max-width: 760px) { .sld { padding: 8px 16px 28px; } .usr .sld .n { text-align: left; } }
+
+/* ---------- situação de uma compra ou de um aluno ---------- */
+.cmp-sit { display: inline-block; padding: 2px 9px; border-radius: 99px; font-style: normal; font-size: 12.5px; font-weight: 600; white-space: nowrap; background: #ececec; color: #444; }
+.cmp-sit.ok { background: #dff3e6; color: #17633a; }
+.cmp-sit.bad { background: #fde8e4; color: #97301d; }
+.cmp-sit.pend { background: #fdf1d3; color: #6f4e00; }
