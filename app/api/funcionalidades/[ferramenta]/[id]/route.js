@@ -1,6 +1,10 @@
-import { marcar } from '@/lib/funcionalidades';
+import { editar, marcar } from '@/lib/funcionalidades';
 import { route } from '@/lib/roadmap';
 export const dynamic = 'force-dynamic';
 
-// PATCH { checked: boolean }: só o master marca ou desmarca como desenvolvida
-export const PATCH = route(async ({ params, body }) => { const { checked } = await body(); marcar(params.ferramenta, params.id, checked === true); }, { master: true });
+// PATCH, só o master: { checked } marca ou desmarca como desenvolvida; { titulo, descricao, ajuda, importancia, urgencia, complexidade } edita e devolve a funcionalidade
+export const PATCH = route(async ({ params: { ferramenta, id }, body }) => {
+  const b = await body();
+  if (typeof b?.checked === 'boolean') return marcar(ferramenta, id, b.checked);
+  return editar(ferramenta, id, b);
+}, { master: true });

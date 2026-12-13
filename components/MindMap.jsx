@@ -11,6 +11,7 @@ import AdminMenu from './AdminMenu';
 import AppMenu from './AppMenu';
 import AreasPanel from './AreasPanel';
 import FuncionalidadesModal from './FuncionalidadesModal';
+import SmtpModal, { BotaoSmtp } from './SmtpModal';
 import SaldoPanel from './SaldoPanel';
 import UsersPanel from './UsersPanel';
 import { pode } from '@/lib/ferramentas';
@@ -86,6 +87,7 @@ export default function MindMap({ user, current, initialData, initialToolsOpen =
   const [usersOpen, setUsersOpen] = useState(false);  // usuários (master)
   const [areasOpen, setAreasOpen] = useState(false);  // Academies (master)
   const [saldoOpen, setSaldoOpen] = useState(false);  // saldo de IA (master)
+  const [smtpOpen, setSmtpOpen] = useState(false);    // SMTP do sistema (master)
   const [funcOpen, setFuncOpen] = useState(false);    // exportar e importar funcionalidades (master)
   const [dbOpen, setDbOpen] = useState(false);       // visualizador do banco (master)
   const [ctx, setCtx] = useState(null);           // menu de clique direito {x,y}
@@ -972,7 +974,7 @@ export default function MindMap({ user, current, initialData, initialToolsOpen =
             <div className="u-name">{user.nome} {user.sobrenome}{user.master && <em>master</em>}</div>
             <div className="u-mail" title={user.email}>{user.email}</div>
             <div className="u-actions">
-              <Notifications onAccepted={d => goProject({ id: -1, uuid: d.uuid })} />
+              <Notifications onAccepted={d => goProject({ id: -1, uuid: d.uuid })} /><BotaoSmtp />
             </div>
           </div>
           <div className="side-h">Projetos <span className="side-btns"><button className="icon help-btn" title="Atalhos e ajuda" aria-label="Ajuda: atalhos" onClick={() => setHelpOpen(true)}>?</button>{<button className="icon" title="Novo projeto" onClick={newProject}>＋</button>}</span></div>
@@ -997,7 +999,7 @@ export default function MindMap({ user, current, initialData, initialToolsOpen =
               </li>
             ))}
           </ul>
-          <AdminMenu user={user} acoes={{ usuarios: () => setUsersOpen(true), areas: () => setAreasOpen(true), funcionalidades: () => setFuncOpen(true), saldo: () => setSaldoOpen(true), banco: () => setDbOpen(true) }} />
+          <AdminMenu user={user} acoes={{ usuarios: () => setUsersOpen(true), areas: () => setAreasOpen(true), funcionalidades: () => setFuncOpen(true), smtp: () => setSmtpOpen(true), saldo: () => setSaldoOpen(true), banco: () => setDbOpen(true) }} />
           <div className="side-foot"><button className="u-out" onClick={logout}>Sair</button></div>
         </aside>
         <div className="world" style={{ transform: `translate(${view.x}px,${view.y}px) scale(${view.s})` }}>
@@ -1258,6 +1260,7 @@ export default function MindMap({ user, current, initialData, initialToolsOpen =
       {usersOpen && <UsersPanel user={user} onClose={() => setUsersOpen(false)} />}
       {areasOpen && <AreasPanel onClose={() => setAreasOpen(false)} />}
       {funcOpen && <FuncionalidadesModal onClose={() => setFuncOpen(false)} />}
+      {smtpOpen && <SmtpModal sistema onClose={() => setSmtpOpen(false)} />}
       {saldoOpen && <SaldoPanel onClose={() => setSaldoOpen(false)} />}
       {dbOpen && <DbViewer onClose={() => setDbOpen(false)} />}
       {shareOpen && <ShareModal projectId={current.id} onClose={() => setShareOpen(false)} />}

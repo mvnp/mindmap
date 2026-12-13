@@ -178,7 +178,7 @@ export default function KanbanApp({ user, initial, initialId, initialSideOpen, i
           </div>
         )}
       </main>
-      <FeaturesPanel title="Funcionalidades do Kanban" url="/api/funcionalidades/kanban" levelKey="mm:kb:level" open={panel} onToggle={togglePanel} master={user.master} />
+      <FeaturesPanel title="Funcionalidades do Kanban" url="/api/funcionalidades/kanban" levelKey="mm:kb:level" open={panel} onToggle={togglePanel} master={user.master} editavel />
 
       {dlg?.k === 'quadro' && <BoardModal quadro={dlg.quadro} call={call} onSaved={quadroSalvo} onClose={() => setDlg(null)} />}
       {dlg?.k === 'share' && <ShareModal api={`/api/kanban/quadros/${quadro.id}`} caminho="/kanban?q=" alvo="quadro" onClose={fecharShare} />}

@@ -14,10 +14,11 @@ const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
 
 // u vazio = usuário novo · eu: está editando a própria conta
 function Formulario({ u, eu, onSaved, onClose }) {
-  const [f, setF] = useState(() => ({ nome: u?.nome || '', sobrenome: u?.sobrenome || '', email: u?.email || '', telefone: maskPhone(u?.telefone || ''), senha: '', confirmar: '', master: !!u?.master, bloqueado: !!u?.bloqueado, verificado: false, ferramentas: u?.ferramentas || PADRAO, cursos: u?.cursos || [], prazos: u?.prazos || {} }));
+  const [f, setF] = useState(() => ({ nome: u?.nome || '', sobrenome: u?.sobrenome || '', email: u?.email || '', telefone: maskPhone(u?.telefone || ''), senha: '', confirmar: '', master: !!u?.master, bloqueado: !!u?.bloqueado, verificado: false, ferramentas: u?.ferramentas || PADRAO, cursos: u?.cursos || [], prazos: u?.prazos || {}, smtp: u ? u.smtp : null }));   // smtp nulo: vale a opção das contas novas
   const [busy, setBusy] = useState(false), [err, setErr] = useState('');
   const set = k => e => setF(s => ({ ...s, [k]: e.target.type === 'checkbox' ? e.target.checked : k === 'telefone' ? maskPhone(e.target.value) : e.target.value }));
   const alterna = id => setF(s => ({ ...s, ferramentas: s.ferramentas.includes(id) ? s.ferramentas.filter(x => x !== id) : [...new Set([...s.ferramentas, id, ...(id === 'professor' ? ['membros'] : [])])] })), professor = f.ferramentas.includes('professor');
+  const [novas, setNovas] = useState(true); useEffect(() => { if (!u) call('/api/admin/smtp').then(s => setNovas(s.novasContas), () => {}); }, [u]);
   // cursos da Academy, para matricular o aluno
   const aluno = !f.master && f.ferramentas.includes('membros'), [projetos, setProjetos] = useState(null), [produtos, setProdutos] = useState([]);
   useEffect(() => { if (aluno && !projetos) Promise.all([call('/api/membros'), call('/api/membros/produtos'), call('/api/membros/areas')]).then(([a, b, areas]) => {
@@ -58,6 +59,7 @@ function Formulario({ u, eu, onSaved, onClose }) {
         {professor && !f.master && <p className="usr-nota">Para escolher as Academies que esta pessoa gerencia, use <b>Funções admin › Academy</b>.</p>}
         <label className="usr-op"><input type="checkbox" checked={f.master} disabled={eu} onChange={set('master')} /><span><b>Master</b><small>Administra os usuários e o banco de dados</small></span></label>
         <label className="usr-op"><input type="checkbox" checked={f.bloqueado} disabled={eu} onChange={set('bloqueado')} /><span><b>Bloqueado</b><small>Não consegue entrar; nada do que é dele é apagado</small></span></label>
+        <label className="usr-op"><input type="checkbox" checked={f.master || (f.smtp ?? novas)} disabled={f.master} onChange={set('smtp')} /><span><b>Usar o SMTP do sistema</b><small>{u?.smtpProprio ? 'Esta pessoa tem um SMTP próprio, que vale no lugar do sistema' : 'Os convites que esta pessoa envia saem pelo e-mail do sistema, enquanto ela não configurar um SMTP próprio'}</small></span></label>
         {u && !u.verificado && <label className="usr-op"><input type="checkbox" checked={f.verificado} onChange={set('verificado')} /><span><b>Confirmar o e-mail</b><small>Esta pessoa ainda não confirmou o e-mail e por isso não consegue entrar</small></span></label>}
       </fieldset>
       {err && <p className="warn" role="alert">{err}</p>}

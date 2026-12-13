@@ -48,10 +48,14 @@ O banco é criado em `./mindmap.db`. Para usar outro caminho: `MINDMAP_DB=/camin
 Todas as rotas exigem login, exceto **login, cadastro, recuperar/redefinir senha e verificação**. Cada projeto pertence a um usuário.
 
 - **Cadastro:** nome, sobrenome, e-mail, telefone (máscara brasileira na tela; no banco vai só com dígitos) e senha (mín. 8 caracteres, guardada com hash scrypt).
-- **Verificação de e-mail e "esqueci a senha":** usam links especiais de uso único (`/verificar?token=…`, `/redefinir-senha?token=…`). Ainda não há envio de e-mail: os links aparecem no log do servidor (`docker logs mindmap`). A conta nasce com `verificado = 0` e **não consegue entrar** até clicar no link de confirmação (que então redireciona para o login). O login oferece "Reenviar e-mail de confirmação".
+- **Verificação de e-mail e "esqueci a senha":** usam links especiais de uso único (`/verificar?token=…`, `/redefinir-senha?token=…`). Saem pelo SMTP do sistema; sem nenhum configurado, os links aparecem no log do servidor (`docker logs mindmap`). A conta nasce com `verificado = 0` e **não consegue entrar** até clicar no link de confirmação (que então redireciona para o login). O login oferece "Reenviar e-mail de confirmação".
 - **Sair:** botão na barra lateral.
-- **Master:** coluna `master` (padrão 0). Só o master vê, nas sidebars das ferramentas, a seção recolhível **Funções admin**, com **Usuários**, **Academy** (cria, edita, desativa e exclui Academies e vincula usuários a elas), **Funcionalidades** (importa e exporta as listas do painel da direita), **Saldo de IA** e **Banco de dados** (tela cheia, com as tabelas e seus dados; hashes ficam ocultos). Ele também é o único que marca funcionalidades como desenvolvidas.
+- **Master:** coluna `master` (padrão 0). Só o master vê, nas sidebars das ferramentas, a seção recolhível **Funções admin**, com **Usuários**, **Academy** (cria, edita, desativa e exclui Academies e vincula usuários a elas), **Funcionalidades** (importa e exporta as listas do painel da direita), **E-mail (SMTP)**, **Saldo de IA** e **Banco de dados** (tela cheia, com as tabelas e seus dados; hashes ficam ocultos). Ele também é o único que marca funcionalidades como desenvolvidas.
 - **Usuários (master):** lista, cria, edita, bloqueia e exclui contas e escolhe **quais ferramentas** cada uma acessa (coluna `ferramentas`; padrão: Mindmap, Roadmap e Kanban; o master acessa sempre todas). **Academy** abre também a lista dos cursos a liberar para o aluno. **Professor** é um perfil à parte, que se soma às ferramentas escolhidas e sempre inclui a Academy. Nas sidebars, as ferramentas sem acesso aparecem desabilitadas, com um cadeado (a Academy não tem esse menu). Senha em branco na edição não muda a senha; trocar a senha ou bloquear encerra as sessões da pessoa. Conta criada pelo master já nasce com o e-mail confirmado. Bloquear (coluna `bloqueado`) impede a entrada e não apaga nada; excluir apaga também os mapas, roadmaps, quadros, landing pages (com os contatos recebidos) e anexos da pessoa. O master não pode bloquear, rebaixar nem excluir a própria conta. Excluir quem administra sozinho uma Academy passa a Academy para o master que excluiu, e os alunos não perdem nada. O acesso é conferido no servidor: as rotas de cada ferramenta estão em `lib/ferramentas.js`.
+- **E-mail (SMTP):** em **Funções admin › E-mail (SMTP)** o master edita a conta de envio do sistema; enquanto nada for salvo ali, vale o `.env` (`SMTP_*` e `MAIL_FROM`). Cada usuário pode ter a própria, no ícone de envelope ao lado das notificações (na Academy, em **Meu e-mail de envio**).
+  - *Convites* de mapas, quadros e alunos saem pelo SMTP de quem convida. Sem um próprio, saem pelo do sistema se a conta tiver **Usar o SMTP do sistema** (coluna `users.smtp_sistema`, no formulário do usuário); senão, não são enviados, e a tela avisa. Contas novas seguem a opção **Contas novas usam o SMTP do sistema**. Se o SMTP próprio falhar, o do sistema não entra no lugar.
+  - *Confirmação de cadastro e recuperação de senha* saem sempre pelo sistema. Por isso o convite de aluno enviado pelo SMTP de um professor leva à página que pede o link da senha, e não ao link em si.
+  - A senha é criptografada (`senha_enc`, com `AI_ENC_SECRET`) e nunca volta à tela; trocar o servidor exige digitá-la de novo. Quem não é master só usa portas de e-mail e servidores públicos. Código: `lib/smtp.js`, `lib/mailer.js`, `components/SmtpModal.jsx`.
 - **Ao entrar:** a conta vai para a primeira ferramenta liberada, nesta ordem: Mindmap, Roadmap, Kanban, Academy, Landing Pages. As outras liberadas ficam no menu. Quem chegou por um link específico (`?next=`) volta para ele.
 
 Criar (ou atualizar) o usuário master, vinculando a ele os projetos que ainda não têm dono:
@@ -125,13 +129,13 @@ No topo de **Banco de dados**:
 
 ## Funcionalidades futuras de cada ferramenta
 
-Roadmap, Kanban, Academy e Landing Pages têm um painel na borda direita com ideias para as próximas versões: título, descrição, importância e urgência (1 a 10) e feito/não feito. Há filtros pelos três, e um botão copia a explicação para colar numa IA. Só o master marca como feita. Na Academy, só o master vê o painel. O Mindmap tem a lista própria dele (tabela `features`).
+Roadmap, Kanban, Academy e Landing Pages têm um painel na borda direita com ideias para as próximas versões: título, descrição, importância e urgência (1 a 10) e feito/não feito. Há filtros pelos três, e um botão copia a explicação para colar numa IA. Só o master marca como feita e edita: o lápis ✎ de cada uma abre um modal com título, descrição, como ajuda, importância, urgência e complexidade, com microfone e ✦ IA nos textos. Não deixa salvar título ou descrição igual à de outra da mesma ferramenta. Na Academy, só o master vê o painel. O Mindmap tem a lista própria dele (tabela `features`).
 
 - **Importar:** as listas não vêm com o código. Numa instalação nova, abra **Funções admin › Funcionalidades › Importar arquivo** e escolha `exportacoes/funcionalidades.json`. A tela mostra quantas são novas, atualizadas e iguais antes de gravar.
-- Importar nunca apaga nem desmarca: a que já existe é atualizada, e o que está feito continua feito. Pode ser repetido.
+- Importar nunca apaga nem desmarca: a que já existe é atualizada, e o que está feito continua feito. Pode ser repetido. O que foi editado no painel volta ao texto do arquivo se ele for mais antigo: exporte antes para guardar as edições.
 - **Sem repetição:** dentro de cada ferramenta, título ou descrição igual (sem contar maiúsculas, acentos e pontuação) é a mesma funcionalidade. Por isso, mudar só o título no arquivo renomeia a que existe. Uma nova com título e descrição muito parecidos com os de outra fica de fora. A tela lista as repetidas e o motivo antes de gravar. Ferramentas diferentes podem ter o mesmo título.
 - **Exportar** baixa a lista atual no mesmo formato, um item por linha.
-- Código: `lib/funcionalidades.js`, `components/FeaturesPanel.jsx`, `components/FuncionalidadesModal.jsx`. Tabela `funcionalidades`; o que havia em `roadmap_funcionalidades` passa para ela sozinho.
+- Código: `lib/funcionalidades.js`, `lib/funcionalidades-sugestao.js` (✦), `components/FeaturesPanel.jsx`, `components/FuncionalidadeModal.jsx` (edição), `components/FuncionalidadesModal.jsx`. Tabela `funcionalidades`; o que havia em `roadmap_funcionalidades` passa para ela sozinho.
 
 ## Assistente de IA do banco de dados (master)
 
@@ -247,7 +251,10 @@ Nesse domínio só existe a landing page: login, API e as páginas de outras pes
 | `POST /api/auth/register · login · logout · forgot · reset · verify`, `GET /api/auth/me` | autenticação |
 | `GET/POST /api/admin/usuarios` · `PATCH/DELETE /api/admin/usuarios/:id` | (master) usuários: listar, criar, editar ou bloquear (`{ bloqueado }`) e excluir |
 | `GET/POST /api/admin/saldo` · `DELETE /api/admin/saldo/:id` | (master) saldo de IA: resumo, informar saldo ou lançamento (`{ provedor, tipo, valor, observacao?, desde? }`) e apagar um registro |
-| `GET /api/funcionalidades/:ferramenta` · `PATCH …/:id` | funcionalidades futuras de uma ferramenta (`roadmap`, `kanban`, `membros` ou `landing`); marcar como feita `{ checked }` (master) |
+| `GET /api/funcionalidades/:ferramenta` · `PATCH …/:id` | funcionalidades futuras de uma ferramenta (`roadmap`, `kanban`, `membros` ou `landing`); marcar como feita `{ checked }` ou editar os campos (master) |
+| `POST /api/funcionalidades/:ferramenta/sugerir` | (master) proposta da IA para um campo do modal de edição `{ campo, valor, contexto }` |
+| `GET/PUT/DELETE /api/smtp` · `POST …/teste` | SMTP próprio de quem está logado; o teste vai para o e-mail da própria pessoa |
+| `GET/PUT/DELETE /api/admin/smtp` · `POST …/teste` | (master) SMTP do sistema; DELETE volta ao `.env` |
 | `GET/POST /api/admin/funcionalidades` | (master) totais, ou o arquivo com `?arquivo=1`; importar o arquivo, ou só contar com `?previa=1` |
 | `GET /api/admin/tables[/nome]` | (master) tabelas do banco e seus dados |
 | `GET/POST /api/projects` | listar / criar projetos do usuário logado |

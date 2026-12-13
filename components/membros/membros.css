@@ -4,12 +4,12 @@
   --cor: #e11d48; --cor-h: #f43f5e; --cor-t: #fb7185; --verde: #22c55e; --realce: #ffffff0f; --nav: #0a0a0cf5; --botao: #6d6d7866; --botao-h: #6d6d7899; --trilho: #ffffff33; --campo: #121012; --sombra: #0009; --alerta: #fda4af; --alerta-f: #e11d4824;
   --pad: clamp(16px, 4vw, 60px); --nav-h: 68px; --r: 6px; --rg: 14px; --suaviza: cubic-bezier(.2, .8, .2, 1);
   --rm: #e11d48; --rm-d: #fb7185; --rm-l: #e11d4824; --rm-ink: #fda4af;
-  position: relative; height: 100vh; height: 100dvh; overflow: hidden auto; background: var(--bg); color: var(--texto); color-scheme: dark; font-family: var(--mb-fonte), system-ui, 'Segoe UI', sans-serif; -webkit-font-smoothing: antialiased; scrollbar-color: #3a3a44 transparent;
+  position: relative; height: 100vh; height: 100dvh; overflow: hidden auto; background: var(--bg); color: var(--texto); color-scheme: dark; font-family: var(--mb-fonte), system-ui, 'Segoe UI', sans-serif; -webkit-font-smoothing: antialiased; --rolagem: #ffffff2b; --rolagem-on: #ffffff5c;
 }
 .mb-app[data-tema=claro] {
   --bg: #f7f6f7; --elev: #fff; --elev2: #f1eff1; --borda: #e2dfe3; --texto: #18161a; --suave: #5c5963; --fraco: #716d79; --corrido: #3b3840;
   --cor-t: #be123c; --verde: #15803d; --realce: #0000000d; --nav: #fffffff5; --botao: #0000000f; --botao-h: #0000001c; --trilho: #00000021; --campo: #fff; --sombra: #0002; --alerta: #b3261e; --alerta-f: #ffeceb;
-  --rm-d: #be123c; --rm-l: #fff0f3; --rm-ink: #9f1239; color-scheme: light; scrollbar-color: #c9c6cc transparent;
+  --rm-d: #be123c; --rm-l: #fff0f3; --rm-ink: #9f1239; color-scheme: light; --rolagem: #00000024; --rolagem-on: #00000061;
 }
 .mb-app :is(h1, h2, h3, p, ul, dl, dd) { margin: 0; } .mb-app :is(h1, h2, h3) { line-height: 1.15; }
 .mb-app main ul, .mb-app .mb-drop ul { list-style: none; padding: 0; }
@@ -115,7 +115,7 @@
 .mb-temas { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px !important; } .mb-app .mb-temas a { padding: 4px 11px; border-radius: 999px; background: var(--rm-l); color: var(--rm-ink); font-size: 13px; }
 .mb-anexos { display: flex; flex-direction: column; gap: 8px; } .mb-anexos li { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 12px; padding: 10px 14px; border-radius: 8px; background: var(--elev2); } .mb-anexos li > svg { color: var(--suave); } .mb-anexos li > span { flex: 1 1 180px; min-width: 0; } .mb-anexos :is(b, small) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .mb-anexos b { font-weight: 500; font-size: 14px; } .mb-anexos small { font-size: 12px; color: var(--fraco); } .mb-anexos audio { flex: 1 1 260px; height: 34px; } .mb-app .mb-anexos a { color: var(--cor-t); font-size: 14px; font-weight: 600; } .mb-app .mb-anexos a:hover { text-decoration: underline; }
 
-.mb-lado { align-self: start; position: sticky; top: calc(var(--nav-h) + 16px); max-height: calc(100vh - var(--nav-h) - 32px); overflow-y: auto; background: var(--elev); border: 1px solid var(--borda); border-radius: var(--rg); scrollbar-width: thin; }
+.mb-lado { align-self: start; position: sticky; top: calc(var(--nav-h) + 16px); max-height: calc(100vh - var(--nav-h) - 32px); overflow-y: auto; background: var(--elev); border: 1px solid var(--borda); border-radius: var(--rg); }
 .mb-lado > h2 { position: sticky; top: 0; z-index: 1; padding: 18px 20px; font-size: 17px; background: var(--elev); border-bottom: 1px solid var(--borda); } .mb-lado section + section { border-top: 1px solid var(--borda); }
 .mb-lado-h { display: flex; align-items: center; gap: 12px; width: 100%; padding: 16px 20px; text-align: left; } .mb-lado-h:hover:not(:disabled) { background: var(--realce); } .mb-lado-h:focus-visible, .mb-aula:focus-visible { outline-offset: -2px !important; } .mb-lado-h > span { flex: 1; min-width: 0; } .mb-lado-h small { display: block; margin-bottom: 2px; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--fraco); } .mb-lado-h b { font-size: 15px; overflow-wrap: anywhere; } .mb-lado-h em { display: inline-flex; align-items: center; gap: 4px; font-style: normal; font-size: 12px; color: var(--suave); font-variant-numeric: tabular-nums; } .mb-lado-h > svg { color: var(--suave); transition: transform .25s; } .mb-lado .off .mb-lado-h { opacity: .6; }
 .mb-app .mb-lado ul { list-style: none; padding: 0 8px 10px; } .mb-lado li { display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
