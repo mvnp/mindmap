@@ -6,6 +6,8 @@ import { ehProfessor } from '@/lib/membros-areas';
 import { MEMBROS_TOOLS, membrosPrompt } from '@/lib/membros-ia';
 import { ROADMAP_TOOLS, roadmapPrompt } from '@/lib/roadmap-ai';
 import { projectClient } from '@/lib/roadmap';
+import { clienteDe } from '@/lib/landing';
+import { LANDING_TOOLS, landingPrompt } from '@/lib/landing-ai';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 300;
 
@@ -24,13 +26,14 @@ export const POST = withAuth(async (req, _ctx, user) => {
     const mbScope = scope === 'membros';   // gestão da área de membros: o professor, na área dele, ou o master
     if (dbScope && !user.master) return Response.json({ error: 'acesso restrito ao master' }, { status: 403 });
     if (mbScope && !ehProfessor(user)) return Response.json({ error: 'acesso restrito a professores' }, { status: 403 });
-    if (!dbScope && !mbScope) exigeFerramenta(user, scope === 'roadmap' ? 'roadmap' : 'mindmap');
+    if (!dbScope && !mbScope) exigeFerramenta(user, scope === 'roadmap' || scope === 'landing' ? scope : 'mindmap');
     if (!Array.isArray(messages) || !messages.length || messages.length > MAX_MESSAGES
       || !messages.every(m => m && (m.role === 'user' || m.role === 'assistant') && (typeof m.content === 'string' || Array.isArray(m.content)))) {
       return Response.json({ error: 'mensagens inválidas' }, { status: 400 });
     }
     const rmScope = scope === 'roadmap';   // chat do Roadmap: chave, modelo e prompt são os do projeto (run.roadmap = id do projeto)
-    const { client, settings } = rmScope ? projectClient(user.id, run?.roadmap) : clientFor(user.id);
+    const lpScope = scope === 'landing';   // chat das landing pages: a chave e o modelo da ferramenta, com os prompts dela e os da página (run.landing)
+    const { client, settings } = rmScope ? projectClient(user.id, run?.roadmap) : lpScope ? clienteDe(user.id, Number(run?.landing)) : clientFor(user.id);
 
     // consumo: um registro por prompt (run.id); cada chamada soma os seus tokens
     const usage = { in: 0, cw: 0, cr: 0, out: 0 };
@@ -52,8 +55,8 @@ export const POST = withAuth(async (req, _ctx, user) => {
       stream = await client.messages.create({
         model: settings.model,
         max_tokens: 32000,
-        system: (mbScope ? membrosPrompt : rmScope ? roadmapPrompt : dbScope ? dbSystemPrompt : systemPrompt)(settings.prompt),
-        tools: mbScope ? MEMBROS_TOOLS : rmScope ? ROADMAP_TOOLS : dbScope ? DB_TOOLS : TOOLS,
+        system: (lpScope ? landingPrompt : mbScope ? membrosPrompt : rmScope ? roadmapPrompt : dbScope ? dbSystemPrompt : systemPrompt)(settings.prompt),
+        tools: lpScope ? LANDING_TOOLS : mbScope ? MEMBROS_TOOLS : rmScope ? ROADMAP_TOOLS : dbScope ? DB_TOOLS : TOOLS,
         messages,
         output_config: { effort: settings.effort },
         cache_control: { type: 'ephemeral' },   // cache automático do prefixo: a conversa só cresce, então os turnos seguintes ficam bem mais baratos

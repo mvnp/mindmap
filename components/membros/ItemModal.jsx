@@ -9,6 +9,7 @@ import RichText, { RICH_FULL } from '../RichText';
 import { VoiceField } from '../Voice';
 import AiField, { useProposta } from '../roadmap/AiField';
 import { Modal } from '../roadmap/Modals';
+import Capa from './Capa';
 import { arquivo } from './Pecas';
 import { useMembros } from './Shell';
 import { criarVideo } from './video';
@@ -16,7 +17,7 @@ import { criarVideo } from './video';
 export const MAX_ARQ = 25 * 1024 * 1024, tagsTexto = l => (l?.length ? `#${l.join(' #')}` : '');
 const FEM = { categoria: 1, aula: 1 }, MAX_ENVIO = 100 * 1024 * 1024, MAX_N = 20;
 const BARRA = [...RICH_FULL.slice(0, -1), ['strikeThrough', 'Tachado', <s key="s">S</s>], ['pre', 'Bloco de código', <span key="pre">{'</>'}</span>], ['link', 'Link', '🔗'], RICH_TOOLS.at(-1)];
-const ACEITA_IMG = 'image/png,image/jpeg,image/webp,image/avif,image/gif', ANEXOS = '.txt,.md,.markdown,.csv,.json,.html,.htm,.xml,.pdf,.xlsx,.xls,.ods,.docx,.doc,.odt,.rtf,audio/*';
+const ANEXOS = '.txt,.md,.markdown,.csv,.json,.html,.htm,.xml,.pdf,.xlsx,.xls,.ods,.docx,.doc,.odt,.rtf,audio/*';
 const VAZIO = { titulo: '', slug: '', resumo: '', descricao: '', suporte: '', tipo: 'curso', formato: '3:4', instrutor: '', nivel: '', link_compra: '', ativo: 1, conteudo: '', hashtags: '', video_url: '', duracao: 0 };
 const EXEMPLO = {
   projeto: ['Ex.: Academia da Clínica', 'O que reúne este projeto, em uma frase'], curso: ['Ex.: Formação em Atendimento', 'O que o aluno leva, em uma ou duas frases'],
@@ -135,22 +136,6 @@ function Formulario({ x, nivel, id, pai, area, formato, onSalvo, onClose }) {
           : <><button type="button" disabled={busy} onClick={fechar}>Cancelar</button><button type="button" className="primary" disabled={busy || !f.titulo.trim()} onClick={salvar}>{busy ? 'Salvando…' : 'Salvar'}</button></>}
       </div>
     </Modal>
-  );
-}
-
-// capa com prévia na proporção em que vai aparecer. nova: undefined (a salva) | null (tirar) | File | { reusar: id da imagem de outro item }
-export function Capa({ titulo, dica, prop, salva, nova, disabled, onChange }) {
-  const entrada = useRef(null), [previa, setPrevia] = useState('');
-  useEffect(() => { if (!(nova instanceof File)) return setPrevia(''); const u = URL.createObjectURL(nova); setPrevia(u); return () => URL.revokeObjectURL(u); }, [nova]);
-  const src = nova === null ? '' : nova?.reusar ? arquivo(nova.reusar) : previa || (salva && arquivo(salva.id));
-  return (
-    <div className={`rm-lbl mb-capa${prop === '16:9' ? ' larga' : ''}`}><span>{titulo}</span>
-      <button type="button" className="mb-capa-p" style={{ aspectRatio: prop.replace(':', ' / ') }} disabled={disabled} aria-label={src ? `Trocar: ${titulo}` : `Escolher: ${titulo}`} onClick={() => entrada.current.click()}
-        onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); e.stopPropagation(); const a = [...e.dataTransfer.files].find(y => y.type.startsWith('image/')); if (a) onChange(a); }}>{src ? <img src={src} alt="" /> : '＋ Escolher imagem'}</button>
-      <small>{dica}</small>
-      {src && <span className="mb-capa-a"><button type="button" disabled={disabled} onClick={() => entrada.current.click()}>Trocar</button><button type="button" disabled={disabled} onClick={() => onChange(salva ? null : undefined)}>Tirar</button></span>}
-      <input ref={entrada} type="file" hidden accept={ACEITA_IMG} onChange={e => { if (e.target.files[0]) onChange(e.target.files[0]); e.target.value = ''; }} />
-    </div>
   );
 }
 
