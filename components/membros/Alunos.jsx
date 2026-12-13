@@ -1,5 +1,5 @@
 'use client';
-// Alunos da área (modo Editar): cadastrar pelo e-mail, liberar cursos e retirar. Só aparece o que é desta área; a senha é sempre da pessoa.
+// Alunos da Academy (modo Editar): cadastrar pelo e-mail, liberar cursos e retirar. Só aparece o que é desta Academy; a senha é sempre da pessoa.
 import { useCallback, useEffect, useState } from 'react';
 import { diaBR, hoje } from '@/lib/membros-core';
 import { call } from '../api';
@@ -34,7 +34,7 @@ export default function Alunos({ arvore, produtos }) {
           <section key={u.id} aria-label={u.nome}>
             <div><b>{u.nome}</b><small>{u.email}</small>{u.pendente && <small className="aviso">Ainda não criou a senha. <button type="button" disabled={enviando === u.id} onClick={() => convidar(u)}>{enviando === u.id ? 'Enviando…' : 'Reenviar o convite'}</button></small>}</div>
             <ul>{u.cursos.map(id => { const ate = u.prazos[id]; return <li key={id}>{cursos.get(id)?.titulo || 'Curso'}{ate && <small className={ate < hoje() ? 'aviso' : ''}> {ate < hoje() ? 'venceu em' : 'até'} {diaBR(ate)}</small>}</li>; })}{!u.cursos.length && <li className="nada">Nenhum curso liberado</li>}</ul>
-            <span className="mb-ferr" role="group" aria-label={`Editar ${u.nome}`}><button type="button" title="Editar os cursos" aria-label={`Editar os cursos de ${u.nome}`} onClick={() => setDlg({ k: 'form', u })}><Icone n="lapis" t={15} /></button><button type="button" className="del" title="Retirar da área" aria-label={`Retirar ${u.nome} da área`} onClick={() => setDlg({ k: 'tirar', u })}><Icone n="lixo" t={15} /></button></span>
+            <span className="mb-ferr" role="group" aria-label={`Editar ${u.nome}`}><button type="button" title="Editar os cursos" aria-label={`Editar os cursos de ${u.nome}`} onClick={() => setDlg({ k: 'form', u })}><Icone n="lapis" t={15} /></button><button type="button" className="del" title="Retirar da Academy" aria-label={`Retirar ${u.nome} da Academy`} onClick={() => setDlg({ k: 'tirar', u })}><Icone n="lixo" t={15} /></button></span>
           </section>
         ))}
       </div>
@@ -66,7 +66,7 @@ function Formulario({ u, area, arvore, produtos, onSalvo, onClose }) {
           {!u && <>{campo('email', 'E-mail da compra', { type: 'email', maxLength: 254, autoFocus: true, placeholder: 'pessoa@exemplo.com' })}
             <div className="mb-cols2">{campo('nome', 'Nome', { maxLength: 60 })}{campo('sobrenome', 'Sobrenome', { maxLength: 60 })}</div>
             <p className="ct-hint">Se o e-mail ainda não tem conta, a pessoa recebe um link para criar a senha. Se já tem, os cursos entram na conta dela, e o nome continua o que ela usa.</p></>}
-          <Matriculas f={f} muda={setF} grupos={arvore} produtos={produtos} vazio="Nenhum curso nesta área ainda. Crie um em Início." />
+          <Matriculas f={f} muda={setF} grupos={arvore} produtos={produtos} vazio="Nenhum curso nesta Academy ainda. Crie um em Início." />
         </div>
         {erro && <p className="warn" role="alert">{erro}</p>}
         <div className="modal-actions"><button type="button" disabled={busy} onClick={onClose}>Cancelar</button><button className="primary" disabled={busy}>{busy ? 'Salvando…' : 'Salvar'}</button></div>

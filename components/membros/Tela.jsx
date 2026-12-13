@@ -20,7 +20,7 @@ const DENTRO = { projeto: 'todos os cursos, categorias, módulos e aulas dele', 
 
 export default function Tela(dados) {
   const { area, areas, base, editar, moldura, setSuporte } = useMembros();
-  // com uma área aberta, nada das outras aparece, nem em "Mais como este"
+  // com uma Academy aberta, nada das outras aparece, nem em "Mais como este"
   const { arvore, produtos } = useMemo(() => { const daqui = l => (area ? l.filter(x => x.area === area.id) : l); return comProdutos(daqui(dados.arvore), daqui(dados.produtos)); }, [dados.arvore, dados.produtos, area]);
   const rota = usePathname(), router = useRouter(), busca = useSearchParams();
   const onde = useMemo(() => achar(arvore, partesDe(rota)), [arvore, rota]);

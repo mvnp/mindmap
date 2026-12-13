@@ -18,10 +18,10 @@ function Formulario({ u, eu, onSaved, onClose }) {
   const [busy, setBusy] = useState(false), [err, setErr] = useState('');
   const set = k => e => setF(s => ({ ...s, [k]: e.target.type === 'checkbox' ? e.target.checked : k === 'telefone' ? maskPhone(e.target.value) : e.target.value }));
   const alterna = id => setF(s => ({ ...s, ferramentas: s.ferramentas.includes(id) ? s.ferramentas.filter(x => x !== id) : [...new Set([...s.ferramentas, id, ...(id === 'professor' ? ['membros'] : [])])] })), professor = f.ferramentas.includes('professor');
-  // cursos da área de membros, para matricular o aluno
+  // cursos da Academy, para matricular o aluno
   const aluno = !f.master && f.ferramentas.includes('membros'), [projetos, setProjetos] = useState(null), [produtos, setProdutos] = useState([]);
   useEffect(() => { if (aluno && !projetos) Promise.all([call('/api/membros'), call('/api/membros/produtos'), call('/api/membros/areas')]).then(([a, b, areas]) => {
-    const de = id => (areas.length > 1 ? areas.find(x => x.id === id)?.nome : '');   // com mais de uma, diz de qual área é cada curso
+    const de = id => (areas.length > 1 ? areas.find(x => x.id === id)?.nome : '');   // com mais de uma, diz de qual Academy é cada curso
     const com = x => ({ ...x, titulo: [de(x.area ?? x.area_id), x.titulo].filter(Boolean).join(' · ') }); setProjetos(a.map(com)); setProdutos(b.map(com));
   }, e => setErr(e.message)); }, [aluno, projetos]);
   const salvar = async e => {
@@ -52,10 +52,10 @@ function Formulario({ u, eu, onSaved, onClose }) {
           <span>Ferramentas que pode acessar{f.master && <small> · o master acessa todas</small>}</span>
           <div>{FERRAMENTAS.map(x => <label key={x.id}><input type="checkbox" checked={f.master || f.ferramentas.includes(x.id)} disabled={f.master || (professor && x.id === 'membros')} onChange={() => alterna(x.id)} />{(!professor && !f.master && x.acesso) || x.nome}</label>)}</div>
         </div>
-        {aluno && <Matriculas f={f} muda={setF} grupos={projetos} produtos={produtos} vazio="Nenhum curso cadastrado ainda. Crie em Membros, no modo Editar." />}
-        <label className="usr-op"><input type="checkbox" checked={f.master || professor} disabled={f.master} onChange={() => alterna('professor')} /><span><b>Professor</b><small>Cria e vende cursos e cadastra alunos nas áreas de membros dele. Sempre abre Membros; marque acima as outras ferramentas</small></span></label>
-        {u?.ferramentas.includes('professor') && !professor && !f.master && <p className="usr-nota">Sem o perfil Professor, esta pessoa passa a ser aluna das áreas que gerencia. Para voltar a gerenciar, será preciso vinculá-la de novo.</p>}
-        {professor && !f.master && <p className="usr-nota">Para escolher as áreas que esta pessoa gerencia, use <b>Funções admin › Área de membros</b>.</p>}
+        {aluno && <Matriculas f={f} muda={setF} grupos={projetos} produtos={produtos} vazio="Nenhum curso cadastrado ainda. Crie na Academy, no modo Editar." />}
+        <label className="usr-op"><input type="checkbox" checked={f.master || professor} disabled={f.master} onChange={() => alterna('professor')} /><span><b>Professor</b><small>Cria e vende cursos e cadastra alunos nas Academies dele. Sempre abre a Academy; marque acima as outras ferramentas</small></span></label>
+        {u?.ferramentas.includes('professor') && !professor && !f.master && <p className="usr-nota">Sem o perfil Professor, esta pessoa passa a ser aluna das Academies que gerencia. Para voltar a gerenciar, será preciso vinculá-la de novo.</p>}
+        {professor && !f.master && <p className="usr-nota">Para escolher as Academies que esta pessoa gerencia, use <b>Funções admin › Academy</b>.</p>}
         <label className="usr-op"><input type="checkbox" checked={f.master} disabled={eu} onChange={set('master')} /><span><b>Master</b><small>Administra os usuários e o banco de dados</small></span></label>
         <label className="usr-op"><input type="checkbox" checked={f.bloqueado} disabled={eu} onChange={set('bloqueado')} /><span><b>Bloqueado</b><small>Não consegue entrar; nada do que é dele é apagado</small></span></label>
         {u && !u.verificado && <label className="usr-op"><input type="checkbox" checked={f.verificado} onChange={set('verificado')} /><span><b>Confirmar o e-mail</b><small>Esta pessoa ainda não confirmou o e-mail e por isso não consegue entrar</small></span></label>}
@@ -71,7 +71,7 @@ function Excluir({ u, onDeleted, onClose }) {
   const ok = async () => { setBusy(true); try { await call(`${URL_API}/${u.id}`, 'DELETE'); onDeleted(u.id); } catch (e) { setErr(e.message); setBusy(false); } };
   return (
     <Janela titulo="Excluir usuário?" busy={busy} onClose={onClose}>
-      <p><b>{u.nome} {u.sobrenome}</b> ({u.email}) perde o acesso, e tudo o que é dele é apagado, inclusive os anexos e para quem tem acesso compartilhado: {plural(u.mapas, 'mapa', 'mapas')}, {plural(u.roadmaps, 'projeto do Roadmap', 'projetos do Roadmap')}, {plural(u.quadros, 'quadro do Kanban', 'quadros do Kanban')}, {plural(u.paginas, 'landing page', 'landing pages')} (que saem do ar, com os contatos recebidos) e, na área de membros, matrículas, progresso e comentários.{u.ensina > 0 && <> <b>{plural(u.ensina, 'curso', 'cursos')} que só ele administra não {u.ensina === 1 ? 'é apagado' : 'são apagados'}</b>: você passa a administrar a área de membros dele, para nenhum aluno perder o que comprou.</>}</p>
+      <p><b>{u.nome} {u.sobrenome}</b> ({u.email}) perde o acesso, e tudo o que é dele é apagado, inclusive os anexos e para quem tem acesso compartilhado: {plural(u.mapas, 'mapa', 'mapas')}, {plural(u.roadmaps, 'projeto do Roadmap', 'projetos do Roadmap')}, {plural(u.quadros, 'quadro do Kanban', 'quadros do Kanban')}, {plural(u.paginas, 'landing page', 'landing pages')} (que saem do ar, com os contatos recebidos) e, na Academy, matrículas, progresso e comentários.{u.ensina > 0 && <> <b>{plural(u.ensina, 'curso', 'cursos')} que só ele administra não {u.ensina === 1 ? 'é apagado' : 'são apagados'}</b>: você passa a administrar a Academy dele, para nenhum aluno perder o que comprou.</>}</p>
       <p className="warn">Não dá para desfazer. Para só impedir a entrada, use Bloquear.</p>
       {err && <p className="warn" role="alert">{err}</p>}
       <div className="modal-actions"><button type="button" autoFocus disabled={busy} onClick={onClose}>Cancelar</button><button type="button" className="danger" disabled={busy} onClick={ok}>{busy ? 'Excluindo…' : 'Excluir usuário'}</button></div>

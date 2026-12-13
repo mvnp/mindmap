@@ -13,6 +13,6 @@ export const metadata = { title: 'Meu perfil' };
 export default async function PerfilPage() {
   const user = userFromToken((await cookies()).get(COOKIE)?.value);
   if (!user) redirect('/login?next=%2Fmembros%2Fperfil');
-  if (!pode(user, 'membros')) return <SemFerramenta user={user} nome="Área de membros" />;
+  if (!pode(user, 'membros')) return <SemFerramenta user={user} nome="Academy" />;
   return <Perfil arvore={arvore(user, user.master ? areasDe(user)[0]?.id : undefined)} />;
 }

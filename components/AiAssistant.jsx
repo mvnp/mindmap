@@ -7,7 +7,7 @@ import { VoiceField } from './Voice';
 const MAX_DOCS = 5, MAX_DOC_BYTES = 200 * 1024, MAX_DOCS_TOTAL = 400 * 1024;
 const MAX_BLOCK_FILE = 25 * 1024 * 1024, MAX_IMAGES = 3;
 const MEDIA = /\.(pdf|mp3|wav|ogg|oga|m4a|aac|flac|opus|weba|png|jpe?g|gif|webp|avif|bmp)$/i;   // binários que um bloco aceita
-const OFFICE = /\.(xlsx|xls|ods|docx|doc|odt|rtf)$/i;   // a área de membros também aceita estes, como anexo de aula
+const OFFICE = /\.(xlsx|xls|ods|docx|doc|odt|rtf)$/i;   // a Academy também aceita estes, como anexo de aula
 const kb = n => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${(n / 1024).toFixed(1)} KB`);
 // o nome identifica o anexo para a IA, então não pode repetir (toda imagem colada chega como "image.png")
 function uniqueName(name, taken) {
@@ -271,7 +271,7 @@ export default function AiAssistant({ api, storageKey, panelOpen, onExpandedChan
       for (const a of pending) attached.current.set(a.name, a.file);
       blocks.push({ type: 'text', text: `<anexos_do_chat>\n${pending.map(a => `- "${a.name}" (${kb(a.file.size)})`).join('\n')}\n</anexos_do_chat>` });
     }
-    let tela; try { tela = isMb ? await api.current.context() : api.current.context(); } catch (e) { setStatus('idle'); return push({ k: 'err', t: e.message }); }   // na área de membros, o estado vem do servidor
+    let tela; try { tela = isMb ? await api.current.context() : api.current.context(); } catch (e) { setStatus('idle'); return push({ k: 'err', t: e.message }); }   // na Academy, o estado vem do servidor
     blocks.push({ type: 'text', text: isMap ? `<estado_do_mapa>\n${tela}\n</estado_do_mapa>` : `<estado_da_tela>\n${tela}\n</estado_da_tela>` });
     blocks.push({ type: 'text', text: resume
       ? `Continue de onde parou. O trabalho foi interrompido antes de terminar. Ações já executadas desde o meu pedido: ${acts.current.length ? acts.current.join(' | ') : 'nenhuma'}. ${isDb ? 'Confira o estado atual do banco (consultar).' : 'O estado atual está acima;'} Complete o que faltava do pedido original, sem refazer o que já existe.`

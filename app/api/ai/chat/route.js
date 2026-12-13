@@ -23,7 +23,7 @@ export const POST = withAuth(async (req, _ctx, user) => {
     if (raw.length > MAX_BODY) return Response.json({ error: 'A conversa ficou grande demais. Limpe-a e tente de novo.' }, { status: 413 });
     const { messages, run, scope } = JSON.parse(raw);
     const dbScope = scope === 'db';   // chat do banco de dados: só o master
-    const mbScope = scope === 'membros';   // gestão da área de membros: o professor, na área dele, ou o master
+    const mbScope = scope === 'membros';   // gestão da Academy: o professor, na Academy dele, ou o master
     if (dbScope && !user.master) return Response.json({ error: 'acesso restrito ao master' }, { status: 403 });
     if (mbScope && !ehProfessor(user)) return Response.json({ error: 'acesso restrito a professores' }, { status: 403 });
     if (!dbScope && !mbScope) exigeFerramenta(user, scope === 'roadmap' || scope === 'landing' ? scope : 'mindmap');

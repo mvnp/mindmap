@@ -10,14 +10,14 @@ import { areaDaRota, partesDe } from '@/lib/membros-core';
 import { produtosPara } from '@/lib/membros-produtos';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Área de membros' };
+export const metadata = { title: 'Academy' };
 
-// /membros · /membros/area/<área> · /membros/<projeto>/<curso>/<categoria>/<módulo>/<aula>: quem lê o endereço é a tela, que troca de aula sem recarregar
+// /membros · /membros/area/<Academy> · /membros/<projeto>/<curso>/<categoria>/<módulo>/<aula>: quem lê o endereço é a tela, que troca de aula sem recarregar
 export default async function MembrosPage({ params }) {
   const user = userFromToken((await cookies()).get(COOKIE)?.value), { slug = [] } = await params;
   if (!user) redirect(`/login?next=${encodeURIComponent(['/membros', ...slug].join('/'))}`);
-  if (!pode(user, 'membros')) return <SemFerramenta user={user} nome="Área de membros" />;
-  // o master carrega uma área por vez
+  if (!pode(user, 'membros')) return <SemFerramenta user={user} nome="Academy" />;
+  // o master carrega uma Academy por vez
   const areas = user.master ? areasDe(user) : [], area = user.master ? areaDaRota(partesDe(`/membros/${slug.join('/')}`), areas, projetosDe(areas), true)?.id : undefined;
   return <Tela arvore={arvore(user, area)} produtos={produtosPara(user, area)} />;
 }
