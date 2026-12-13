@@ -6,7 +6,8 @@ import { call } from '../api';
 import { VoiceField } from '../Voice';
 import AiField from '../roadmap/AiField';
 import { Modal } from '../roadmap/Modals';
-import { Capa, MAX_ARQ, tagsTexto } from './ItemModal';
+import Capa from './Capa';
+import { MAX_ARQ, tagsTexto } from './ItemModal';
 import { useMembros } from './Shell';
 
 const VAZIO = { titulo: '', resumo: '', descricao: '', hashtags: '', cursos: [], preco: '', desconto_tipo: 'percentual', desconto: '', oferta_fim: '', condicao: '', checkout: '', landing: '', acesso_dias: 0, garantia_dias: '', selo: '', ativo: 1 };

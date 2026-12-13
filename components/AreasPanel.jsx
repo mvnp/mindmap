@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { slugDe } from '@/lib/membros-core';
 import AdminTela, { Janela } from './AdminTela';
+import AreaHeadline, { HEADLINE, envioArea } from './AreaHeadline';
 import { Field } from './AuthShell';
 import { call } from './api';
 
@@ -12,7 +13,7 @@ const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
 
 // a vazia = área nova. O perfil decide o papel de quem é vinculado: professor ou master gerencia; os demais são alunos
 function Formulario({ a, onSaved, onClose }) {
-  const [f, setF] = useState({ nome: a?.nome || '', slug: a?.slug || '', ativo: a?.ativo ?? true });
+  const [f, setF] = useState({ nome: a?.nome || '', slug: a?.slug || '', ativo: a?.ativo ?? true, ...Object.fromEntries(HEADLINE.map(k => [k, a?.[k] || ''])) }), [capa, setCapa] = useState();
   // professor que só estuda aqui vem desmarcado: marcar é pôr para gerenciar
   const [dentro] = useState(() => (a ? [...a.usuarios, ...a.alunos.filter(x => !x.professor)].map(u => u.id) : [])), [marcados, setMarcados] = useState(dentro);
   const [gente, setGente] = useState(null), [busca, setBusca] = useState(''), [busy, setBusy] = useState(false), [err, setErr] = useState('');
@@ -21,7 +22,7 @@ function Formulario({ a, onSaved, onClose }) {
   const salvar = async e => {
     e.preventDefault(); if (!marcados.length) return setErr('Vincule ao menos um usuário.');
     setBusy(true); setErr('');
-    try { onSaved(await call(a ? `${URL_API}/${a.id}` : URL_API, a ? 'PATCH' : 'POST', { ...f, vincular: marcados.filter(i => !dentro.includes(i)), desvincular: dentro.filter(i => !marcados.includes(i)) })); } catch (x) { setErr(x.message); setBusy(false); }
+    try { onSaved(await call(a ? `${URL_API}/${a.id}` : URL_API, a ? 'PATCH' : 'POST', envioArea({ ...f, vincular: marcados.filter(i => !dentro.includes(i)), desvincular: dentro.filter(i => !marcados.includes(i)) }, capa))); } catch (x) { setErr(x.message); setBusy(false); }
   };
   const q = semAcento(busca.trim()), nomeDe = u => `${u.nome} ${u.sobrenome}`.trim(), gerente = u => u.ferramentas.includes('professor'), estuda = id => a?.alunos.find(x => x.id === id);
   // os já vinculados vêm primeiro e ficam no lugar enquanto o formulário está aberto
@@ -34,6 +35,7 @@ function Formulario({ a, onSaved, onClose }) {
         <Field label="Nome da área" required maxLength={40} autoComplete="off" autoFocus={!a} value={f.nome} onChange={e => muda({ nome: e.target.value })} />
         <div className="ars-end"><Field label="Endereço" maxLength={80} autoComplete="off" placeholder={slugDe(f.nome) || 'criado a partir do nome'} value={f.slug} onChange={e => muda({ slug: e.target.value })} onBlur={() => muda({ slug: slugDe(f.slug) })} />
           <small>/membros/area/{slugDe(f.slug) || slugDe(f.nome) || '…'}{a && slugDe(f.slug) !== a.slug && <b> · o link antigo para de funcionar</b>}</small></div>
+        <AreaHeadline f={f} set={k => v => muda({ [k]: v })} salva={a?.headline} capa={capa} onCapa={v => { setErr(''); setCapa(v); }} onErro={setErr} disabled={busy} />
         <div className="ars-gente" role="group" aria-label="Usuários vinculados">
           <span>Usuários vinculados <small>{ligados.length ? `${plural(gerentes, 'gerente', 'gerentes')} · ${plural(alunos, 'aluno', 'alunos')}` : 'professor gerencia a área; os demais entram como alunos'}</small></span>
           <input type="search" placeholder="Buscar por nome ou e-mail" aria-label="Buscar usuário para vincular" value={busca} onChange={e => setBusca(e.target.value)} onKeyDown={e => e.key === 'Enter' && e.preventDefault()} />
