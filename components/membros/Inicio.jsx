@@ -8,6 +8,7 @@ import Alunos from './Alunos';
 import Icone from './Icone';
 import { Banner, Barrinha, Card, CardNovo, Ferramentas, Linha } from './Pecas';
 import { useMembros } from './Shell';
+import Videos from './Videos';
 import Produtos, { aVenda, menorPreco } from './Produtos';
 
 const semAcento = s => String(s ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
@@ -49,6 +50,7 @@ export default function Inicio({ arvore, produtos, onde, editar, acoes, areas })
   if (filtro === 'novos') return <Grade titulo="Novidades" vazio="Nenhum módulo novo nos últimos 30 dias.">{abertos.filter(m => m.novo).map(m => <CardModulo key={m.id} m={m} />)}</Grade>;
   if (filtro === 'todos') return <Grade titulo="Todos os cursos" vazio="Nenhum curso cadastrado ainda.">{cursos.map(c => <CardCurso key={c.id} c={c} />)}</Grade>;
   if (editar && filtro === 'produtos') return <Produtos produtos={produtos} acoes={acoes} />;
+  if (editar && filtro === 'videos') return <Videos key={areas[0].id} arvore={arvore} />;
   if (editar && filtro === 'alunos') return <Alunos key={areas[0].id} arvore={arvore} produtos={produtos} />;
   if (editar) return <Edicao area={areas[0]} projetos={projetos} curso={onde.curso} raiz={!onde.projeto} acoes={acoes} />;
 
