@@ -45,7 +45,7 @@ function Formulario({ a, onSaved, onClose }) {
         </div>
         {perdem.length > 0 && <p className="warn">Ao salvar, {perdem.map(u => `${nomeDe(u)} perde ${plural(estuda(u.id).cursos, 'curso', 'cursos')}`).join(' e ')} desta Academy.</p>}
         {ligados.length > 0 && !gerentes && <p className="usr-nota">Sem nenhum professor vinculado, só o master gerencia esta Academy.</p>}
-        {ligados.some(u => !gerente(u) && !dentro.includes(u.id)) && <p className="usr-nota">Os novos alunos veem a Academy com os cursos bloqueados. Para liberar, use <b>Alunos</b>, na própria Academy, ou <b>Usuários</b>.</p>}
+        {ligados.some(u => !gerente(u) && !dentro.includes(u.id)) && <p className="usr-nota">Os novos alunos entram inativos e com os cursos bloqueados. Para liberar, use <b>Alunos</b>, na própria Academy, ou <b>Usuários</b>.</p>}
         <label className="usr-op"><input type="checkbox" checked={f.ativo} onChange={e => muda({ ativo: e.target.checked })} /><span><b>Ativa</b><small>Desmarcada, os alunos deixam de ver a Academy e os cursos dela; os gerentes continuam editando</small></span></label>
       </fieldset>
       {err && <p className="warn" role="alert">{err}</p>}

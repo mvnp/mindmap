@@ -107,6 +107,10 @@ export function makeLandingTools(h) {
       const p = await atual(); await guardar(p); feito(await h.call(url(), 'PATCH', f));
       const rot = nomes.map(k => ({ resumo: 'informações extras', titulo: 'título', descricao: 'descrição', video: 'vídeo' })[k] || k).join(', '); return ok(`Salvo: ${rot}.`, `📝 Salvou ${rot}`, DESFAZ);
     },
+    async listar_produtos() {
+      const l = await h.call('/api/landing/produtos');
+      return ok(l.length ? `<produtos>\n${JSON.stringify(l, null, 1)}\n</produtos>\nOs inativos não aparecem para os visitantes.` : 'Não há produtos. Eles são cadastrados na Academy, em Produtos, ou no Catalog.', '🏷 Leu os produtos do catálogo');
+    },
     async salvar_anotacoes(i) {
       const p = await atual(), t = String(i.texto || '').trim(); if (!t) throw new Error('"texto" veio vazio');
       await guardar(p); feito(await h.call(url(), 'PATCH', { anotacoes: i.modo === 'substituir' || !p.anotacoes.trim() ? t : `${p.anotacoes.trimEnd()}\n\n${t}` })); return ok('Anotações gravadas.', '🗒 Escreveu nas anotações', DESFAZ);

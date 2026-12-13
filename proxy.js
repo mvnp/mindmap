@@ -27,7 +27,7 @@ export function proxy(req) {
   const dominio = dominioProprio(req);
   if (dominio) {
     const url = req.nextUrl.clone();
-    url.pathname = /^\/$|^\/(?:contato|senha)$|^\/arquivo\/\d+$/.test(pathname) ? `/landingpage/~${dominio}${pathname === '/' ? '' : pathname}` : '/landingpage/~';
+    url.pathname = /^\/$|^\/(?:contato|senha)$|^\/(?:arquivo|produto)\/\d+$/.test(pathname) ? `/landingpage/~${dominio}${pathname === '/' ? '' : pathname}` : '/landingpage/~';
     return NextResponse.rewrite(url);
   }
 

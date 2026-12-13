@@ -9,7 +9,7 @@ import ToolSide from '../ToolSide';
 import { call } from '../api';
 import { Nota } from '../roadmap/Directives';
 import { Confirm } from '../roadmap/Modals';
-import { ContatosModal, SecoesModal, VersoesModal } from './Listas';
+import { ContatosModal, ProdutosModal, SecoesModal, VersoesModal } from './Listas';
 import { API, BriefingModal, ConfigModal, PaginaModal, PublicarModal } from './Modais';
 import Notepad from './Notepad';
 import Refinar, { semQuebras } from './Refinar';
@@ -137,6 +137,7 @@ export default function LandingApp({ user, initial, inicial }) {
               <span className="rm-seg" role="group" aria-label="Tamanho da tela">{[['pc', 'Computador'], ['cel', 'Celular']].map(([id, nome]) => <button key={id} className={tela === id ? 'on' : ''} aria-pressed={tela === id} onClick={() => setTela(id)}>{nome}</button>)}</span>
               <a className="rm-btn lp-ic" href={`/landing-pages/${pagina.id}/previa`} target="_blank" rel="noopener" title="Abrir a pré-visualização em nova aba" aria-label="Abrir a pré-visualização em nova aba"><Icone d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6" /></a>
               <button className="rm-btn" disabled={busy} onClick={() => setDlg('secoes')}>Seções</button>
+              <button className="rm-btn" disabled={busy} title="Pôr um produto do catálogo na página" onClick={() => setDlg('produtos')}>Produtos</button>
               <button className="rm-btn" disabled={busy} onClick={() => setDlg('versoes')}>Versões</button>
               <button className="rm-btn" onClick={() => setDlg('contatos')}>Contatos{pagina.novos > 0 && <b className="lp-novos">{pagina.novos}</b>}</button>
               <button className="rm-btn" disabled={busy} onClick={() => setDlg('editar')}>Editar</button>
@@ -167,6 +168,7 @@ export default function LandingApp({ user, initial, inicial }) {
       {dlg === 'publicar' && pagina && <PublicarModal pagina={pagina} onSaved={show} onClose={() => setDlg(null)} />}
       {dlg === 'config' && <ConfigModal config={data.config} onSaved={config => setData(d => ({ ...d, config }))} onClose={() => setDlg(null)} />}
       {dlg === 'secoes' && pagina && <SecoesModal pagina={pagina} travado={busy} onPagina={show} onEditar={s => { setFoco(s.id); sendRef.current?.(); }} onClose={() => setDlg(null)} />}
+      {dlg === 'produtos' && pagina && <ProdutosModal pagina={pagina} onPagina={show} onClose={() => setDlg(null)} />}
       {dlg === 'versoes' && pagina && <VersoesModal pagina={pagina} onPagina={show} onClose={() => setDlg(null)} />}
       {dlg === 'contatos' && pagina && <ContatosModal pagina={pagina} onMudou={reler} onClose={() => setDlg(null)} />}
       {dlg === 'excluir' && pagina && <Confirm title="Excluir landing page?" onConfirm={() => excluir(pagina)} onClose={() => setDlg(null)} text={`“${pagina.titulo}” sai do ar e é excluída com os anexos, as versões e ${pagina.contatos ? `${pagina.contatos} ${pagina.contatos === 1 ? 'contato recebido' : 'contatos recebidos'}` : 'os contatos'}. Não dá para desfazer.`} />}

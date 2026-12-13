@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { createContext, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { permitidas } from '@/lib/ferramentas';
+import { ehAluno, permitidas } from '@/lib/ferramentas';
 import { areaDaRota, partesDe } from '@/lib/membros-core';
 import EscolherArea from '../EscolherArea';
 import SmtpModal from '../SmtpModal';
@@ -18,6 +18,7 @@ import './membros.css';
 
 const Ctx = createContext(null);
 export const useMembros = () => useContext(Ctx);
+export const sair = async () => { try { await fetch('/api/auth/logout', { method: 'POST' }); } catch {} window.location.href = '/login'; };
 const cookie = (k, v) => { document.cookie = `${k}=${v}; path=/membros; max-age=31536000; samesite=lax`; };
 export const quando = s => new Date(`${s.replace(' ', 'T')}Z`).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });   // o banco guarda em UTC
 export const iniciais = nome => nome.split(/\s+/).filter(Boolean).slice(0, 2).map(p => p[0].toUpperCase()).join('');
@@ -35,7 +36,7 @@ export default function Shell({ user, areas, projetos, fonte, temaInicial, modoI
   const formulario = useRef(null);   // o modal de cadastro aberto, para a IA ler e preencher: { nivel, id, pai, valores(), aplicar() }
   // area: a que está aberta; nula para quem é aluno de várias e está vendo todas juntas. base: o início dela. editar: a pessoa está editando e manda aqui
   const rota = usePathname(), area = useMemo(() => areaDaRota(partesDe(rota), areas, projetos, user.master || editando), [rota, areas, projetos, user.master, editando]);
-  const base = area && areas.length > 1 ? area.url : '/membros', editar = editando && !!area?.gere;
+  const base = area ? area.url : '/membros', editar = editando && !!area?.gere;
   const ctx = useMemo(() => ({ user, areas, area, base, editar, tema, setTema, editando, setEditando, moldura, setSuporte, formulario }), [user, areas, area, base, editar, tema, setTema, editando, setEditando, moldura]);
   return (
     <Ctx.Provider value={ctx}>
@@ -84,8 +85,7 @@ function Busca() {
 function Barra() {
   const { user, areas, area, base, editar, moldura, tema, setTema, editando, setEditando } = useMembros(), [trocar, setTrocar] = useState(false), [smtp, setSmtp] = useState(false);
   const rota = usePathname(), q = useSearchParams(), [menu, setMenu, menuRef] = useMenu();
-  const sair = async () => { try { await fetch('/api/auth/logout', { method: 'POST' }); } catch {} window.location.href = '/login'; };
-  const links = onde => [...LINKS, ...(editar ? [['Vídeos', 'videos'], ['Produtos', 'produtos'], ['Alunos', 'alunos']] : [])].map(([t, f]) => <Link key={t} className={onde} href={f ? `${base}?filtro=${f}` : base} aria-current={(rota === base || (rota === '/membros' && area?.minha)) && !q.get('q') && q.get('filtro') === f ? 'page' : undefined} onClick={() => setMenu(false)}>{t}</Link>);
+  const links = onde => [...LINKS, ...(editar ? [['Vídeos', 'videos'], ['Produtos', 'produtos'], ['Alunos', 'alunos']] : [])].map(([t, f]) => <Link key={t} className={onde} href={f ? `${base}?filtro=${f}` : base} aria-current={(rota === base || (rota === '/membros' && area)) && !q.get('q') && q.get('filtro') === f ? 'page' : undefined} onClick={() => setMenu(false)}>{t}</Link>);
   return (
     <header className="mb-nav">
       <div className="mb-nav-e">
@@ -103,7 +103,7 @@ function Barra() {
             <div className="mb-drop-h"><span className="mb-avatar">{iniciais(user.nome)}</span><div><strong>{`${user.nome} ${user.sobrenome}`.trim()}</strong><small title={user.email}>{user.email}</small></div></div>
             {links('mb-so-cel')}
             {user.master ? <button type="button" onClick={() => { setMenu(false); setTrocar(true); }}><Icone n="trocar" t={16} /> Trocar de Academy</button>
-              : areas.length > 1 && <>{!editar && <Link href="/membros" aria-current={area ? undefined : 'true'}><Icone n="grade" t={16} /> Todas as minhas Academies</Link>}{areas.map(a => <Link key={a.id} href={a.url} aria-current={area?.id === a.id ? 'true' : undefined}><Icone n="aula" t={16} /> <span>{a.nome}{a.minha && <small>minha Academy</small>}</span></Link>)}</>}
+              : areas.length > 1 && <>{!editar && !ehAluno(user) && <Link href="/membros" aria-current={area ? undefined : 'true'}><Icone n="grade" t={16} /> Todas as minhas Academies</Link>}{areas.map(a => <Link key={a.id} href={a.url} aria-current={area?.id === a.id ? 'true' : undefined}><Icone n="aula" t={16} /> <span>{a.nome}{a.minha && <small>minha Academy</small>}</span></Link>)}</>}
             <Link href="/membros/perfil"><Icone n="pessoa" t={16} /> Meu perfil</Link>
             {areas.some(a => a.gere) && <button type="button" onClick={() => { setMenu(false); setSmtp(true); }}><Icone n="email" t={16} /> Meu e-mail de envio</button>}
             <button type="button" onClick={() => setTema(tema === 'claro' ? 'escuro' : 'claro')}><Icone n={tema === 'claro' ? 'lua' : 'sol'} t={16} /> {tema === 'claro' ? 'Tema escuro' : 'Tema claro'}</button>

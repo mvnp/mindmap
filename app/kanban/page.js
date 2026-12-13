@@ -4,6 +4,7 @@ import KanbanApp from '@/components/kanban/KanbanApp';
 import SemFerramenta from '@/components/SemFerramenta';
 import { pode } from '@/lib/ferramentas';
 import { userFromToken, COOKIE } from '@/lib/auth';
+import { barrarAluno } from '@/lib/aluno';
 import { listBoards, boardByUuid } from '@/lib/kanban';
 
 export const dynamic = 'force-dynamic';
@@ -14,6 +15,7 @@ export default async function KanbanPage({ searchParams }) {
   const jar = await cookies(), { q, card } = await searchParams;
   const user = userFromToken(jar.get(COOKIE)?.value);
   if (!user) redirect(`/login?next=${encodeURIComponent(q ? `/kanban?q=${q}${card ? `&card=${card}` : ''}` : '/kanban')}`);
+  await barrarAluno(user, '/kanban');
   if (!pode(user, 'kanban')) return <SemFerramenta user={user} nome="Kanban" />;
   const quadros = listBoards(user.id), aberto = q ? boardByUuid(user.id, q) : null;
   if (aberto && !quadros.some(x => x.id === aberto.id)) quadros.push(aberto);   // público, aberto pelo link
