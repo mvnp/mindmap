@@ -155,7 +155,7 @@ export default function LandingApp({ user, initial, inicial }) {
         </>}
       </main>
 
-      <FeaturesPanel title="Funcionalidades das Landing Pages" url="/api/funcionalidades/landing" levelKey="mm:lp:level" open={panel} onToggle={togglePanel} master={user.master} />
+      <FeaturesPanel title="Funcionalidades das Landing Pages" url="/api/funcionalidades/landing" levelKey="mm:lp:level" open={panel} onToggle={togglePanel} master={user.master} editavel />
       {pagina && <button type="button" className={`lp-np-b${np ? ' on' : ''}`} aria-pressed={np} title="Notepad: anotações, requisitos e HTML" aria-label="Notepad" onClick={() => setNp(v => !v)}><Icone t={21} d="M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h5" />{pagina.desatualizada && <i title="A página mudou depois da avaliação" />}</button>}
       {pagina && np && <Notepad key={pagina.id} pagina={pagina} anot={{ texto, estado, mudar: mudarTexto }} busy={busy} ask={ask} onPagina={show} onClose={() => setNp(false)} />}
       {pagina && <AiAssistant key={pagina.id} api={api} scope="landing" storageKey={`mm:ai:lp:${pagina.id}`} panelOpen={panel} onExpandedChange={onChat}

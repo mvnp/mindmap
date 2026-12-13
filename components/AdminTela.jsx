@@ -22,6 +22,16 @@ export default function AdminTela({ titulo, cabecalho, erro, dialogo, onClose, c
     </div>, document.body);
 }
 
+// prende uma <Janela> ao <body>: nada do que acontece nela chega à página de baixo, nem as teclas quando o foco está fora dela
+export function Solta({ onEsc, children }) {
+  const caixa = useRef(null), sair = useRef(null); sair.current = onEsc;
+  useEffect(() => {
+    const k = e => { if (caixa.current?.contains(e.target)) return; e.stopPropagation(); if (e.key === 'Escape') sair.current(); };
+    window.addEventListener('keydown', k, true); return () => window.removeEventListener('keydown', k, true);
+  }, []);
+  return createPortal(<div ref={caixa} onPointerDown={pare} onPointerMove={pare} onPointerUp={pare} onClick={pare} onDoubleClick={pare} onContextMenu={pare} onWheel={pare} onPaste={pare} onCopy={pare} onKeyDown={pare}>{children}</div>, document.body);
+}
+
 export function Janela({ titulo, busy, onClose, onSubmit, children }) {
   const box = useRef(null), Tag = onSubmit ? 'form' : 'div';
   useEffect(() => { if (!box.current?.contains(document.activeElement)) box.current?.focus(); }, []);

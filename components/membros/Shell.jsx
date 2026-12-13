@@ -7,6 +7,7 @@ import { createPortal } from 'react-dom';
 import { permitidas } from '@/lib/ferramentas';
 import { areaDaRota, partesDe } from '@/lib/membros-core';
 import EscolherArea from '../EscolherArea';
+import SmtpModal from '../SmtpModal';
 import FeaturesPanel, { usePainel } from '../FeaturesPanel';
 import { call } from '../api';
 import Assistente from './Assistente';
@@ -41,7 +42,7 @@ export default function Shell({ user, areas, projetos, fonte, temaInicial, modoI
         <Suspense><Barra /></Suspense>
         {children}
         {areas.some(a => a.gere) && <Assistente />}
-        {user.master && <FeaturesPanel title="Funcionalidades da Academy" url="/api/funcionalidades/membros" levelKey="mm:mb:level" open={panel} onToggle={togglePanel} master />}
+        {user.master && <FeaturesPanel title="Funcionalidades da Academy" url="/api/funcionalidades/membros" levelKey="mm:mb:level" open={panel} onToggle={togglePanel} master editavel />}
         {suporte && !editar && <a className="mb-suporte" href={suporte} target="_blank" rel="noopener noreferrer" title="Falar com o suporte" aria-label="Falar com o suporte"><Icone n="suporte" t={24} /><i /></a>}
       </div>
     </Ctx.Provider>
@@ -80,7 +81,7 @@ function Busca() {
 }
 
 function Barra() {
-  const { user, areas, area, base, editar, moldura, tema, setTema, editando, setEditando } = useMembros(), [trocar, setTrocar] = useState(false);
+  const { user, areas, area, base, editar, moldura, tema, setTema, editando, setEditando } = useMembros(), [trocar, setTrocar] = useState(false), [smtp, setSmtp] = useState(false);
   const rota = usePathname(), q = useSearchParams(), [menu, setMenu, menuRef] = useMenu();
   const sair = async () => { try { await fetch('/api/auth/logout', { method: 'POST' }); } catch {} window.location.href = '/login'; };
   const links = onde => [...LINKS, ...(editar ? [['Produtos', 'produtos'], ['Alunos', 'alunos']] : [])].map(([t, f]) => <Link key={t} className={onde} href={f ? `${base}?filtro=${f}` : base} aria-current={(rota === base || (rota === '/membros' && area?.minha)) && !q.get('q') && q.get('filtro') === f ? 'page' : undefined} onClick={() => setMenu(false)}>{t}</Link>);
@@ -103,12 +104,14 @@ function Barra() {
             {user.master ? <button type="button" onClick={() => { setMenu(false); setTrocar(true); }}><Icone n="trocar" t={16} /> Trocar de Academy</button>
               : areas.length > 1 && <>{!editar && <Link href="/membros" aria-current={area ? undefined : 'true'}><Icone n="grade" t={16} /> Todas as minhas Academies</Link>}{areas.map(a => <Link key={a.id} href={a.url} aria-current={area?.id === a.id ? 'true' : undefined}><Icone n="aula" t={16} /> <span>{a.nome}{a.minha && <small>minha Academy</small>}</span></Link>)}</>}
             <Link href="/membros/perfil"><Icone n="pessoa" t={16} /> Meu perfil</Link>
+            {areas.some(a => a.gere) && <button type="button" onClick={() => { setMenu(false); setSmtp(true); }}><Icone n="email" t={16} /> Meu e-mail de envio</button>}
             <button type="button" onClick={() => setTema(tema === 'claro' ? 'escuro' : 'claro')}><Icone n={tema === 'claro' ? 'lua' : 'sol'} t={16} /> {tema === 'claro' ? 'Tema escuro' : 'Tema claro'}</button>
             {permitidas(user).filter(f => f.id !== 'membros').map(f => <a key={f.id} href={f.href}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={f.d} /></svg> Abrir o {f.nome}</a>)}
             <button type="button" onClick={sair}><Icone n="sair" t={16} /> Sair da conta</button>
           </div>}
         </div>
       </div>
+      {smtp && <SmtpModal onClose={() => setSmtp(false)} />}
       {trocar && <EscolherArea alvo={moldura} atual={area?.id} onClose={() => setTrocar(false)} />}
     </header>
   );

@@ -4,6 +4,7 @@
 import { useEffect, useState } from 'react';
 import { copyText } from './clipboard';
 import { MUDOU } from './FuncionalidadesModal';
+import FuncionalidadeModal from './FuncionalidadeModal';
 
 const NIVEIS = [10, 9, 8, 7, 6, 5, 4, 3, 2, 1];
 
@@ -16,10 +17,11 @@ export function usePainel(chave) {
 
 const SITUACOES = [['all', 'Todas'], ['0', 'A fazer'], ['1', 'Feitas']];
 
-// url: lista (GET) e, com /id, marcar (PATCH) · levelKey: onde o filtro fica guardado
-export default function FeaturesPanel({ title, url, levelKey, open, onToggle, master }) {
+// url: lista (GET) e, com /id, marcar e editar (PATCH) · levelKey: onde o filtro fica guardado
+// editavel: o master ganha o lápis, que abre o modal de edição (a lista do Mindmap vem do código e não é editada aqui)
+export default function FeaturesPanel({ title, url, levelKey, open, onToggle, master, editavel }) {
   const [features, setFeatures] = useState(null), [erro, setErro] = useState(false);
-  const [level, setLevel] = useState('all'), [urg, setUrg] = useState('all'), [sit, setSit] = useState('all'), [copied, setCopied] = useState(null);
+  const [level, setLevel] = useState('all'), [urg, setUrg] = useState('all'), [sit, setSit] = useState('all'), [copied, setCopied] = useState(null), [edit, setEdit] = useState(null);
   useEffect(() => { try { setLevel(localStorage.getItem(levelKey) || 'all'); setUrg(localStorage.getItem(`${levelKey}:u`) || 'all'); setSit(localStorage.getItem(`${levelKey}:s`) || 'all'); } catch {} }, [levelKey]);
   useEffect(() => {   // só busca quando o painel é aberto pela primeira vez
     if (!open || features) return;
@@ -36,6 +38,8 @@ export default function FeaturesPanel({ title, url, levelKey, open, onToggle, ma
       if (!r.ok) throw new Error();
     } catch { mark(f.id, f.checked); }
   };
+  // a editada volta para o lugar dela na ordem da lista: importância, urgência, id
+  const trocar = n => setFeatures(l => l?.map(x => (x.id === n.id ? n : x)).sort((a, b) => b.importancia - a.importancia || (b.urgencia || 0) - (a.urgencia || 0) || a.id - b.id));
   const copy = async f => { await copyText(f.explicacao_ia || ''); setCopied(f.id); setTimeout(() => setCopied(c => (c === f.id ? null : c)), 1500); };
   const comUrg = !!features?.some(f => f.urgencia), filtrar = (set, chave) => e => { set(e.target.value); try { localStorage.setItem(chave, e.target.value); } catch {} };
   const lista = (features || []).filter(f => (level === 'all' || f.importancia === Number(level)) && (!comUrg || ((urg === 'all' || f.urgencia === Number(urg)) && (sit === 'all' || f.checked === (sit === '1')))));
@@ -63,6 +67,8 @@ export default function FeaturesPanel({ title, url, levelKey, open, onToggle, ma
               <input type="checkbox" checked={f.checked} disabled={!master} title={master ? undefined : 'Somente o master marca como desenvolvida'} onChange={() => toggle(f)} />
               <span className="feat-t"><span>{f.titulo}</span>
                 <span className="feat-r">{comUrg ? <><em title={`Importância: ${f.importancia} de 10`}>Imp. {f.importancia}</em>{f.urgencia && <em className="urg" title={`Urgência: ${f.urgencia} de 10`}>Urg. {f.urgencia}</em>}</> : <em title="Nível de importância">{f.importancia}</em>}
+                  {editavel && master && <button type="button" className="copy" title="Editar" aria-label={`Editar: ${f.titulo}`} onClick={e => { e.preventDefault(); e.stopPropagation(); setEdit(f); }}>
+                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z M13.5 6.5l4 4" /></svg></button>}
                   <button type="button" className={`copy${copied === f.id ? ' ok' : ''}`} title="Copiar explicação para IA" aria-label={`Copiar explicação para IA: ${f.titulo}`}
                     onClick={e => { e.preventDefault(); e.stopPropagation(); copy(f); }}>
                     {copied === f.id
@@ -77,6 +83,7 @@ export default function FeaturesPanel({ title, url, levelKey, open, onToggle, ma
         </div>
       </aside>
       <button type="button" className="rtab ui" aria-expanded={open} aria-label="Painel de funcionalidades" title={open ? 'Fechar painel' : 'Abrir painel de funcionalidades'} onClick={onToggle}>{open ? '›' : '‹'}</button>
+      {edit && <FuncionalidadeModal url={url} f={edit} onSaved={trocar} onClose={() => setEdit(null)} />}
     </>
   );
 }
