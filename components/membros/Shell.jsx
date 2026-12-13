@@ -28,7 +28,7 @@ export function NaMoldura({ children }) {
 }
 
 export default function Shell({ user, areas, projetos, fonte, temaInicial, modoInicial, children }) {
-  const [tema, setTemaS] = useState(temaInicial), [editando, setEditandoS] = useState(modoInicial), [moldura, setMoldura] = useState(null), [suporte, setSuporte] = useState(''), [panel, togglePanel] = usePainel('mm:mb:panel');
+  const [tema, setTemaS] = useState(temaInicial), [editando, setEditandoS] = useState(modoInicial), [moldura, setMoldura] = useState(null), [suporte, setSuporte] = useState(''), [panel, togglePanel] = usePainel('mm:mb:panel', user.master);
   const setTema = useCallback(t => { cookie('mm_mb_tema', t); setTemaS(t); }, []);
   const setEditando = useCallback(v => { cookie('mm_mb_modo', v ? 'editar' : 'ver'); setEditandoS(v); }, []);
   const formulario = useRef(null);   // o modal de cadastro aberto, para a IA ler e preencher: { nivel, id, pai, valores(), aplicar() }

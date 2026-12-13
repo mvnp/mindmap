@@ -7,12 +7,12 @@ import { Modal } from './roadmap/Modals';
 
 const NIVEIS = [10, 9, 8, 7, 6, 5, 4, 3, 2, 1].map(n => <option key={n} value={n}>{n}</option>);
 
-// url: a lista da ferramenta · f: a funcionalidade · onSaved(funcionalidade)
-export default function FuncionalidadeModal({ url, f: atual, onSaved, onClose }) {
-  const [f, setF] = useState(() => ({ titulo: atual.titulo, descricao: atual.descricao, ajuda: atual.ajuda, importancia: atual.importancia, urgencia: atual.urgencia, complexidade: atual.complexidade }));
+// url: a lista da ferramenta · f: a funcionalidade · departamentos: os da lista (só a de segurança tem) · onSaved(funcionalidade)
+export default function FuncionalidadeModal({ url, f: atual, departamentos, onSaved, onClose }) {
+  const [f, setF] = useState(() => ({ titulo: atual.titulo, descricao: atual.descricao, ajuda: atual.ajuda, departamento: atual.departamento, importancia: atual.importancia, urgencia: atual.urgencia, complexidade: atual.complexidade }));
   const [busy, setBusy] = useState(false), [err, setErr] = useState('');
   const set = k => v => setF(x => ({ ...x, [k]: v })), vazio = !f.titulo.trim() || !f.descricao.trim();
-  const ai = { call, url: `${url}/sugerir`, semPesquisa: true, contexto: { 'Título': f.titulo, 'Descrição': f.descricao, 'Como ajuda o usuário': f.ajuda } };
+  const ai = { call, url: `${url}/sugerir`, semPesquisa: true, contexto: { 'Título': f.titulo, 'Descrição': f.descricao, 'Como ajuda o usuário': f.ajuda, Departamento: f.departamento } };
   const salvar = async e => {
     e.preventDefault(); if (vazio || busy) return;
     setBusy(true); setErr('');
@@ -24,6 +24,7 @@ export default function FuncionalidadeModal({ url, f: atual, onSaved, onClose })
         <label>Título<AiField ai={ai} campo="titulo" autoFocus disabled={busy} maxLength={200} value={f.titulo} onChange={set('titulo')} /></label>
         <label>Descrição<AiField ai={ai} campo="descricao" multiline rows={4} disabled={busy} maxLength={2000} value={f.descricao} onChange={set('descricao')} placeholder="O que ela faz, para quem usa" /></label>
         <label>Como ajuda o usuário (opcional)<AiField ai={ai} campo="ajuda" multiline rows={3} disabled={busy} maxLength={2000} value={f.ajuda} onChange={set('ajuda')} placeholder="O ganho para quem usa a ferramenta" /><small>Não aparece na lista. Vai no texto do botão de copiar para a IA.</small></label>
+        {departamentos.length > 0 && <label>Departamento<select disabled={busy} value={f.departamento} onChange={e => set('departamento')(e.target.value)}>{!atual.departamento && <option value="">Sem departamento</option>}{departamentos.map(d => <option key={d}>{d}</option>)}</select></label>}
         <div className="fnc-niveis">
           <label>Importância<select disabled={busy} value={f.importancia} onChange={e => set('importancia')(Number(e.target.value))}>{NIVEIS}</select></label>
           <label>Urgência<select disabled={busy} value={f.urgencia ?? ''} onChange={e => set('urgencia')(Number(e.target.value) || null)}><option value="">Sem urgência</option>{NIVEIS}</select></label>

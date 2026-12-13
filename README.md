@@ -131,6 +131,7 @@ No topo de **Banco de dados**:
 
 Roadmap, Kanban, Academy e Landing Pages têm um painel na borda direita com ideias para as próximas versões: título, descrição, importância e urgência (1 a 10) e feito/não feito. Há filtros pelos três, e um botão copia a explicação para colar numa IA. Só o master marca como feita e edita: o lápis ✎ de cada uma abre um modal com título, descrição, como ajuda, importância, urgência e complexidade, com microfone e ✦ IA nos textos. Não deixa salvar título ou descrição igual à de outra da mesma ferramenta. Na Academy, só o master vê o painel. O Mindmap tem a lista própria dele (tabela `features`).
 
+- **Funcionalidades de segurança:** lista única para o sistema inteiro, numa aba vermelha acima da outra, em todas as ferramentas. Só o master vê, pela tela e pela API. Além dos três filtros, tem o de departamento (cookies, LGPD, criptografia, API…). O arquivo dela não fica no repositório, porque diz o que ainda falta proteger: o `.gitignore` barra `exportacoes/*seguranca*`, e ela é exportada à parte, em **Exportar segurança**.
 - **Importar:** as listas não vêm com o código. Numa instalação nova, abra **Funções admin › Funcionalidades › Importar arquivo** e escolha `exportacoes/funcionalidades.json`. A tela mostra quantas são novas, atualizadas e iguais antes de gravar.
 - Importar nunca apaga nem desmarca: a que já existe é atualizada, e o que está feito continua feito. Pode ser repetido. O que foi editado no painel volta ao texto do arquivo se ele for mais antigo: exporte antes para guardar as edições.
 - **Sem repetição:** dentro de cada ferramenta, título ou descrição igual (sem contar maiúsculas, acentos e pontuação) é a mesma funcionalidade. Por isso, mudar só o título no arquivo renomeia a que existe. Uma nova com título e descrição muito parecidos com os de outra fica de fora. A tela lista as repetidas e o motivo antes de gravar. Ferramentas diferentes podem ter o mesmo título.
@@ -251,11 +252,11 @@ Nesse domínio só existe a landing page: login, API e as páginas de outras pes
 | `POST /api/auth/register · login · logout · forgot · reset · verify`, `GET /api/auth/me` | autenticação |
 | `GET/POST /api/admin/usuarios` · `PATCH/DELETE /api/admin/usuarios/:id` | (master) usuários: listar, criar, editar ou bloquear (`{ bloqueado }`) e excluir |
 | `GET/POST /api/admin/saldo` · `DELETE /api/admin/saldo/:id` | (master) saldo de IA: resumo, informar saldo ou lançamento (`{ provedor, tipo, valor, observacao?, desde? }`) e apagar um registro |
-| `GET /api/funcionalidades/:ferramenta` · `PATCH …/:id` | funcionalidades futuras de uma ferramenta (`roadmap`, `kanban`, `membros` ou `landing`); marcar como feita `{ checked }` ou editar os campos (master) |
+| `GET /api/funcionalidades/:ferramenta` · `PATCH …/:id` | funcionalidades futuras de uma ferramenta (`roadmap`, `kanban`, `membros` ou `landing`) ou de segurança (`seguranca`, só o master); marcar como feita `{ checked }` ou editar os campos (master) |
 | `POST /api/funcionalidades/:ferramenta/sugerir` | (master) proposta da IA para um campo do modal de edição `{ campo, valor, contexto }` |
 | `GET/PUT/DELETE /api/smtp` · `POST …/teste` | SMTP próprio de quem está logado; o teste vai para o e-mail da própria pessoa |
 | `GET/PUT/DELETE /api/admin/smtp` · `POST …/teste` | (master) SMTP do sistema; DELETE volta ao `.env` |
-| `GET/POST /api/admin/funcionalidades` | (master) totais, ou o arquivo com `?arquivo=1`; importar o arquivo, ou só contar com `?previa=1` |
+| `GET/POST /api/admin/funcionalidades` | (master) totais, ou o arquivo com `?arquivo=1` (sem as de segurança) ou `?arquivo=seguranca` (só elas); importar o arquivo, ou só contar com `?previa=1` |
 | `GET /api/admin/tables[/nome]` | (master) tabelas do banco e seus dados |
 | `GET/POST /api/projects` | listar / criar projetos do usuário logado |
 | `GET/PATCH/DELETE /api/projects/:id` | ler (com nós) / renomear ou salvar visão / excluir |

@@ -1,13 +1,14 @@
 import { AuthError, fail, withAuth } from '@/lib/auth';
 import { stamp } from '@/lib/db-transfer';
-import { MAX_ARQUIVO, exportar, importar, resumo } from '@/lib/funcionalidades';
+import { MAX_ARQUIVO, SEGURANCA, exportar, importar, resumo } from '@/lib/funcionalidades';
 export const dynamic = 'force-dynamic';
 
-// GET: quantas há em cada ferramenta · ?arquivo=1: baixa todas num JSON
+// GET: quantas há em cada ferramenta · ?arquivo=1: baixa todas num JSON, menos as de segurança · ?arquivo=seguranca: só as de segurança
 export const GET = withAuth(async req => {
   try {
-    if (!new URL(req.url).searchParams.has('arquivo')) return Response.json(resumo());
-    return new Response(exportar(), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Content-Disposition': `attachment; filename="funcionalidades-${stamp()}.json"`, 'Cache-Control': 'no-store' } });
+    const q = new URL(req.url).searchParams, seg = q.get('arquivo') === SEGURANCA;
+    if (!q.has('arquivo')) return Response.json(resumo());
+    return new Response(exportar(seg), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Content-Disposition': `attachment; filename="funcionalidades-${seg ? `${SEGURANCA}-` : ''}${stamp()}.json"`, 'Cache-Control': 'no-store' } });
   } catch (e) { return fail(e); }
 }, { master: true });
 
