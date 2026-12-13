@@ -1,5 +1,5 @@
 'use client';
-// Início: banner, "Cursos e mentorias" e "Continue assistindo". Quem abre várias áreas vê uma linha de cursos para cada. Os módulos, uma categoria por linha, só aparecem na página do curso. Também responde pelos filtros, pela busca e pelas páginas de projeto e curso.
+// Início: banner, "Cursos e mentorias" e "Continue assistindo". Quem abre várias Academies vê uma linha de cursos para cada. Os módulos, uma categoria por linha, só aparecem na página do curso. Também responde pelos filtros, pela busca e pelas páginas de projeto e curso.
 import { useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
@@ -53,7 +53,7 @@ export default function Inicio({ arvore, produtos, onde, editar, acoes, areas })
   if (editar) return <Edicao area={areas[0]} projetos={projetos} curso={onde.curso} raiz={!onde.projeto} acoes={acoes} />;
 
   const destaque = andando[0] || abertos.find(m => m.aulas.length), aula = destaque && retomar(destaque.aulas);
-  // a headline que a área preencheu abre a página inicial dela; sem isso, o banner é o da próxima aula
+  // a headline que a Academy preencheu abre a página inicial dela; sem isso, o banner é o da próxima aula
   const dona = !onde.projeto && areas.length === 1 ? areas[0] : null, topo = dona && (dona.titulo || dona.resumo || dona.descricao || dona.headline) ? dona : null;
   // uma categoria por linha. Bloqueada e ainda sem módulos, aparece a capa dela
   const linhas = meus.flatMap(c => c.categorias.filter(g => g.modulos.length || g.bloqueado));
@@ -74,7 +74,7 @@ export default function Inicio({ arvore, produtos, onde, editar, acoes, areas })
           {andando[0] && <div className="mb-banner-p"><Barrinha pct={destaque.a.pct} /><small>{destaque.a.pct}% concluído</small></div>}
         </Banner>
       )}
-      {!destaque && !linhas.length && !(topo && cursos.length) && <div className="mb-boas"><h1>Boas-vindas!</h1><p>{user.ferramentas.includes('professor') && !areas.some(a => a.gere) ? 'Você ainda não administra nenhuma área de membros. Peça ao administrador para criar a sua.' : meus.length ? 'As aulas ainda estão sendo preparadas. Volte em breve.' : cursos.length ? 'Você ainda não tem nenhum curso liberado. Conheça abaixo os que estão disponíveis.' : 'Os cursos liberados para você vão aparecer aqui.'}</p></div>}
+      {!destaque && !linhas.length && !(topo && cursos.length) && <div className="mb-boas"><h1>Boas-vindas!</h1><p>{user.ferramentas.includes('professor') && !areas.some(a => a.gere) ? 'Você ainda não administra nenhuma Academy. Peça ao administrador para criar a sua.' : meus.length ? 'As aulas ainda estão sendo preparadas. Volte em breve.' : cursos.length ? 'Você ainda não tem nenhum curso liberado. Conheça abaixo os que estão disponíveis.' : 'Os cursos liberados para você vão aparecer aqui.'}</p></div>}
       <div className="mb-linhas" id="cursos">
         {!onde.curso && (areas.length > 1 ? areas : [null]).map(a => {
           const dela = a ? arvore.filter(p => p.area === a.id).flatMap(p => p.cursos) : cursos;
@@ -101,7 +101,7 @@ export const ModulosEd = ({ g, acoes }) => [
 function Edicao({ area, projetos, curso, raiz, acoes }) {
   return (
     <main className="mb-edicao">
-      <div className="mb-ed-topo"><div>{(!area.minha || !area.ativo) && <span className="mb-sobre">{[!area.minha && `${area.nome} · ${area.professores || 'sem professor'}`, !area.ativo && 'Área inativa: os alunos não veem'].filter(Boolean).join(' · ')}</span>}<h1>Editar conteúdo</h1><p>O que você salva aparece na hora para os alunos matriculados. Enquanto prepara, deixe a categoria ou o módulo inativo.</p></div>{raiz && <div className="mb-ed-acoes"><button type="button" className="mb-btn" onClick={acoes.area}><Icone n="lapis" t={16} /> Editar área</button><button type="button" className="mb-btn cor" onClick={() => acoes.novo('projeto')}><Icone n="mais" t={16} /> Novo projeto</button></div>}</div>
+      <div className="mb-ed-topo"><div>{(!area.minha || !area.ativo) && <span className="mb-sobre">{[!area.minha && `${area.nome} · ${area.professores || 'sem professor'}`, !area.ativo && 'Academy inativa: os alunos não veem'].filter(Boolean).join(' · ')}</span>}<h1>Editar conteúdo</h1><p>O que você salva aparece na hora para os alunos matriculados. Enquanto prepara, deixe a categoria ou o módulo inativo.</p></div>{raiz && <div className="mb-ed-acoes"><button type="button" className="mb-btn" onClick={acoes.area}><Icone n="lapis" t={16} /> Editar Academy</button><button type="button" className="mb-btn cor" onClick={() => acoes.novo('projeto')}><Icone n="mais" t={16} /> Novo projeto</button></div>}</div>
       {!projetos.length && <p className="mb-vazio">Comece criando um projeto. Dentro dele ficam os cursos e as mentorias.</p>}
       {projetos.map((p, i) => (
         <section key={p.id} className="mb-ed-p" aria-label={`Projeto ${p.titulo}`}>

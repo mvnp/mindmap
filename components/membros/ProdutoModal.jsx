@@ -13,7 +13,7 @@ import { useMembros } from './Shell';
 const VAZIO = { titulo: '', resumo: '', descricao: '', hashtags: '', cursos: [], preco: '', desconto_tipo: 'percentual', desconto: '', oferta_fim: '', condicao: '', checkout: '', landing: '', acesso_dias: 0, garantia_dias: '', selo: '', ativo: 1 };
 const PRAZOS = [0, 30, 90, 180, 365, 730], API = '/api/membros/itens/produto';
 
-// p: { id?, area? (do produto novo), curso? (id do curso que vira produto), cursos: todos os da área, onSalvo, onClose }
+// p: { id?, area? (do produto novo), curso? (id do curso que vira produto), cursos: todos os da Academy, onSalvo, onClose }
 export default function ProdutoModal(p) {
   const [x, setX] = useState(p.id ? null : VAZIO), [erro, setErro] = useState('');
   useEffect(() => { if (p.id) call(`${API}/${p.id}`).then(setX, e => setErro(e.message)); }, [p.id]);

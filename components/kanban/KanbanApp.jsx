@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { COLUNAS, PERIODO_DIAS } from '@/lib/kanban-core';
 import DbViewer from '../DbViewer';
+import FeaturesPanel, { usePainel } from '../FeaturesPanel';
 import ShareModal from '../ShareModal';
 import ToolSide from '../ToolSide';
 import { call } from '../api';
@@ -34,6 +35,7 @@ export default function KanbanApp({ user, initial, initialId, initialSideOpen, i
   const [texto, setTexto] = useState(''), [resp, setResp] = useState('');   // resp: '' (todos) | 'sem' | id
   const [ordem, setOrdem] = useState({}), [tagsAbertas, setTagsAbertas] = useState(false), [impedimentos, setImpedimentos] = useState(false);
   const [side, setSide] = useState(initialSideOpen), [dbOpen, setDbOpen] = useState(false);
+  const [panel, togglePanel] = usePainel('mm:kb:panel');   // painel de funcionalidades
   const [dlg, setDlg] = useState(initialCard ? { k: 'ver', id: initialCard, ids: [initialCard] } : null);                    // { k: 'quadro' | 'del' | 'share' | 'ver' | 'editar', ... }
   useEffect(() => { setPeriodo(padrao()); setTagsAbertas(guardado.ler('mm:kb:tags') === '1'); setImpedimentos(guardado.ler('mm:kb:imp') === '1'); }, []);
   useEffect(() => { if (initialCard) window.history.replaceState(null, '', window.location.href.replace(/&card=[^&]*/, '')); }, [initialCard]);   // recarregar não reabre o card
@@ -131,7 +133,7 @@ export default function KanbanApp({ user, initial, initialId, initialSideOpen, i
   const escondidos = atual ? atual.total - atual.cards.length : 0, nImp = colunas.find(c => c.key === 'impedimentos').cards.length;
 
   return (
-    <div className={`rm-app kb-app${side ? ' side-open' : ''}`}>
+    <div className={`rm-app kb-app${side ? ' side-open' : ''}${panel ? ' panel-open' : ''}`}>
       <ToolSide current="kanban" nome={['kan', 'ban']} rotulo="Kanban" user={user} open={side} onToggle={toggleSide} onDb={() => setDbOpen(true)} onLogout={logout}>
         <div className="side-h">Quadros <button className="icon" title="Novo quadro" aria-label="Novo quadro" onClick={() => setDlg({ k: 'quadro' })}>＋</button></div>
         <div className="rm-tree">
@@ -176,6 +178,7 @@ export default function KanbanApp({ user, initial, initialId, initialSideOpen, i
           </div>
         )}
       </main>
+      <FeaturesPanel title="Funcionalidades do Kanban" url="/api/funcionalidades/kanban" levelKey="mm:kb:level" open={panel} onToggle={togglePanel} master={user.master} />
 
       {dlg?.k === 'quadro' && <BoardModal quadro={dlg.quadro} call={call} onSaved={quadroSalvo} onClose={() => setDlg(null)} />}
       {dlg?.k === 'share' && <ShareModal api={`/api/kanban/quadros/${quadro.id}`} caminho="/kanban?q=" alvo="quadro" onClose={fecharShare} />}

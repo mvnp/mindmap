@@ -5,12 +5,13 @@ import AdminMenu from './AdminMenu';
 import AppMenu from './AppMenu';
 import Notifications from './Notifications';
 import AreasPanel from './AreasPanel';
+import FuncionalidadesModal from './FuncionalidadesModal';
 import SaldoPanel from './SaldoPanel';
 import UsersPanel from './UsersPanel';
 
 // nome: ['road', 'map'] (a segunda parte leva a cor da ferramenta) · children: o que aparece abaixo da conta, só com a sidebar aberta
 export default function ToolSide({ current, nome, rotulo, user, open, onToggle, onDb, onLogout, children }) {
-  const [painel, setPainel] = useState(''), admin = { usuarios: () => setPainel('usuarios'), areas: () => setPainel('areas'), saldo: () => setPainel('saldo'), banco: onDb };
+  const [painel, setPainel] = useState(''), admin = { usuarios: () => setPainel('usuarios'), areas: () => setPainel('areas'), funcionalidades: () => setPainel('funcionalidades'), saldo: () => setPainel('saldo'), banco: onDb };
   return (
     <aside className="rm-side" aria-label={`Menu do ${rotulo}`}>
       <div className="logo">
@@ -30,6 +31,7 @@ export default function ToolSide({ current, nome, rotulo, user, open, onToggle, 
       {open && <>{children}<AdminMenu user={user} acoes={admin} /><div className="side-foot"><button className="u-out" onClick={onLogout}>Sair</button></div></>}
       {painel === 'usuarios' && <UsersPanel user={user} onClose={() => setPainel('')} />}
       {painel === 'areas' && <AreasPanel onClose={() => setPainel('')} />}
+      {painel === 'funcionalidades' && <FuncionalidadesModal onClose={() => setPainel('')} />}
       {painel === 'saldo' && <SaldoPanel onClose={() => setPainel('')} />}
     </aside>
   );

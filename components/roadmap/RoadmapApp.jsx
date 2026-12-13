@@ -5,7 +5,7 @@ import { clean, isEmptyHtml } from '@/lib/rich';
 import AiAssistant from '../AiAssistant';
 import { pode } from '@/lib/ferramentas';
 import DbViewer from '../DbViewer';
-import FeaturesPanel from '../FeaturesPanel';
+import FeaturesPanel, { usePainel } from '../FeaturesPanel';
 import ToolSide from '../ToolSide';
 import { call } from '../api';
 import EnviarKanban, { SeloKanban, useVinculos } from '../kanban/Envio';
@@ -40,8 +40,7 @@ export default function RoadmapApp({ user, initial, initialItem, initialProject,
   const [save, setSave] = useState('');                    // '' | 'pendente' | 'salvando' | 'salvo' | mensagem de erro
   const [notice, setNotice] = useState('');
   const [dbOpen, setDbOpen] = useState(false);
-  const [panel, setPanel] = useState(false);               // painel de funcionalidades (direita), fechado por padrão
-  useEffect(() => { try { setPanel(localStorage.getItem('mm:rm:panel') === '1'); } catch {} }, []);
+  const [panel, togglePanel] = usePainel('mm:rm:panel');   // painel de funcionalidades (direita), fechado por padrão
   const [busy, setBusy] = useState(false);                 // IA trabalhando: o editor fica travado
   const [chat, setChat] = useState({ open: false, wide: false });
   const [pendente, setPendente] = useState(null);          // pedido a enviar quando o roadmap recém-criado estiver na tela
@@ -132,7 +131,6 @@ export default function RoadmapApp({ user, initial, initialItem, initialProject,
     orderQ.current = orderQ.current.then(() => call(itemUrl(id), 'PATCH', { data })).then(() => setNotice(''))
       .catch(async e => { setNotice(`A data não foi salva: ${e.message}`); await reload().catch(() => {}); });
   };
-  const togglePanel = () => setPanel(o => { try { localStorage.setItem('mm:rm:panel', o ? '0' : '1'); } catch {} return !o; });
   const pdf = () => exportPdf(item, [projeto.nome, cat(item.categoria_id)?.nome, dataBR(item.data), item.formato, item.duracao], f => `${itemUrl(item.id)}/arquivos/${f.id}`)
     .catch(e => setNotice(`Não foi possível gerar o PDF: ${e.message}`));
   const logout = async () => {
@@ -290,7 +288,7 @@ export default function RoadmapApp({ user, initial, initialItem, initialProject,
         {projectPage}
         {itemPage}
       </main>
-      <FeaturesPanel title="Funcionalidades do Roadmap" url="/api/roadmap/funcionalidades" levelKey="mm:rm:level" open={panel} onToggle={togglePanel} master={user.master} />
+      <FeaturesPanel title="Funcionalidades do Roadmap" url="/api/funcionalidades/roadmap" levelKey="mm:rm:level" open={panel} onToggle={togglePanel} master={user.master} />
 
       {projeto && <AiAssistant key={projeto.id} api={api} scope="roadmap" storageKey={`mm:ai:rm:${projeto.id}`} panelOpen={panel} onExpandedChange={onChat}
         roadmap={{ projeto: projeto.id, vendo: item ? { tipo: 'Vendo o roteiro:', nome: item.titulo || 'Sem título' } : { tipo: 'Vendo o projeto:', nome: projeto.nome }, temChave: projeto.temChave, onSetup: () => setDlg({ k: 'projeto', projeto }), onBusy: setBusy, sendRef }} />}

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { BRIEFING, GERAR, SITUACOES, briefingCheio, faltaNoBriefing, textosDe, trocarTexto } from '@/lib/landing-core';
 import AiAssistant from '../AiAssistant';
 import DbViewer from '../DbViewer';
+import FeaturesPanel, { usePainel } from '../FeaturesPanel';
 import ToolSide from '../ToolSide';
 import { call } from '../api';
 import { Nota } from '../roadmap/Directives';
@@ -33,6 +34,7 @@ export default function LandingApp({ user, initial, inicial }) {
   const [busca, setBusca] = useState(''), [tela, setTela] = useState('pc');
   const [rev, setRev] = useState({ n: 0, s: '' });         // recarrega a prévia; s = seção para onde ela rola
   const [dlg, setDlg] = useState(null), [dbOpen, setDbOpen] = useState(false), [np, setNp] = useState(false);
+  const [panel, togglePanel] = usePainel('mm:lp:panel');   // painel de funcionalidades
   const [refinar, setRefinar] = useState(false), palco = useRef(null), guardada = useRef(false);   // guardada: já há uma versão de antes deste Refinar
   const [foco, setFoco] = useState(null);                  // id da seção que a IA deve editar
   const [busy, setBusy] = useState(false), [chat, setChat] = useState({ open: false, wide: false }), [notice, setNotice] = useState(''), [copiado, setCopiado] = useState(false);
@@ -114,7 +116,7 @@ export default function LandingApp({ user, initial, inicial }) {
     </button>
   );
   return (
-    <div className={`rm-app lp-app${side ? ' side-open' : ''}${chat.open ? (chat.wide ? ' chat-wide' : ' chat-open') : ''}`}>
+    <div className={`rm-app lp-app${side ? ' side-open' : ''}${chat.open ? (chat.wide ? ' chat-wide' : ' chat-open') : ''}${panel ? ' panel-open' : ''}`}>
       <ToolSide current="landing" nome={['landing ', 'pages']} rotulo="Landing Pages" user={user} open={side} onToggle={() => setSide(s => !s)} onDb={() => setDbOpen(true)} onLogout={logout}>
         <div className="side-h">Páginas <button className="icon" style={{ marginLeft: 'auto' }} title="Configurar IA: chave, modelo e prompts" aria-label="Configurar IA" onClick={() => setDlg('config')}>⚙</button><button className="icon" title="Nova landing page" aria-label="Nova landing page" disabled={busy} onClick={() => setDlg('nova')}>＋</button></div>
         {data.paginas.length > 0 && <input className="lp-busca" type="search" value={busca} placeholder="Buscar título ou #hashtag" aria-label="Buscar página" onChange={e => setBusca(e.target.value)} />}
@@ -153,9 +155,10 @@ export default function LandingApp({ user, initial, inicial }) {
         </>}
       </main>
 
+      <FeaturesPanel title="Funcionalidades das Landing Pages" url="/api/funcionalidades/landing" levelKey="mm:lp:level" open={panel} onToggle={togglePanel} master={user.master} />
       {pagina && <button type="button" className={`lp-np-b${np ? ' on' : ''}`} aria-pressed={np} title="Notepad: anotações, requisitos e HTML" aria-label="Notepad" onClick={() => setNp(v => !v)}><Icone t={21} d="M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h5" />{pagina.desatualizada && <i title="A página mudou depois da avaliação" />}</button>}
       {pagina && np && <Notepad key={pagina.id} pagina={pagina} anot={{ texto, estado, mudar: mudarTexto }} busy={busy} ask={ask} onPagina={show} onClose={() => setNp(false)} />}
-      {pagina && <AiAssistant key={pagina.id} api={api} scope="landing" storageKey={`mm:ai:lp:${pagina.id}`} panelOpen={false} onExpandedChange={onChat}
+      {pagina && <AiAssistant key={pagina.id} api={api} scope="landing" storageKey={`mm:ai:lp:${pagina.id}`} panelOpen={panel} onExpandedChange={onChat}
         roadmap={{ projeto: pagina.id, temChave: data.config.temChave, onSetup: () => setDlg('config'), onBusy: setBusy, sendRef, vendo: emFoco ? { tipo: 'Editando a seção:', nome: emFoco.nome, limpar: () => setFoco(null) } : { tipo: 'Editando a página:', nome: pagina.titulo } }} />}
 
       {(dlg === 'nova' || (dlg === 'editar' && pagina)) && <PaginaModal pagina={dlg === 'editar' ? pagina : null} config={data.config} maxPrompt={data.config.maxPrompt} onSaved={salva} onPagina={show} onClose={() => setDlg(null)} />}

@@ -6,7 +6,8 @@ import { IconeAdmin } from './AdminMenu';
 // actions = o que o editor expõe às ferramentas (ver <ToolsBar> em MindMap.jsx).
 const TOOLS = [
   { id: 'usuarios', label: 'Usuários', masterOnly: true, onClick: a => a.openUsers(), icon: <IconeAdmin id="usuarios" size={22} /> },
-  { id: 'areas', label: 'Área de membros', masterOnly: true, onClick: a => a.openAreas(), icon: <IconeAdmin id="areas" size={22} /> },
+  { id: 'areas', label: 'Academy', masterOnly: true, onClick: a => a.openAreas(), icon: <IconeAdmin id="areas" size={22} /> },
+  { id: 'funcionalidades', label: 'Funcionalidades', masterOnly: true, onClick: a => a.openFunc(), icon: <IconeAdmin id="funcionalidades" size={22} /> },
   { id: 'saldo', label: 'Saldo de IA', masterOnly: true, onClick: a => a.openSaldo(), icon: <IconeAdmin id="saldo" size={22} /> },
   {
     id: 'banco', label: 'Banco de dados', masterOnly: true, onClick: a => a.openDb(),
