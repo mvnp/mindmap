@@ -8,7 +8,7 @@ export default function LoginPage() {
   const [aviso, setAviso] = useState('');
   const [reenvio, setReenvio] = useState('');
   const { submit, busy, error, status } = useSubmit('/api/auth/login', ({ destino }) => {
-    // volta para a página pedida (?next=), só caminhos do próprio site. /meus-mapas é só a entrada padrão: quem decide é o destino da conta (aluno → área de membros)
+    // volta para a página pedida (?next=), só caminhos do próprio site. /meus-mapas é só a entrada padrão: quem decide é o destino da conta (aluno → Academy)
     const next = new URLSearchParams(window.location.search).get('next');
     window.location.href = next && next.startsWith('/') && !next.startsWith('//') && next !== '/meus-mapas' ? next : destino;
   });

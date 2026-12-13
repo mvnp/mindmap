@@ -1,5 +1,5 @@
 'use client';
-// menu das sidebars: alterna entre as ferramentas. As que a pessoa não pode abrir aparecem desabilitadas. Em Membros, o master escolhe antes qual área abrir
+// menu das sidebars: alterna entre as ferramentas. As que a pessoa não pode abrir aparecem desabilitadas. Na Academy, o master escolhe antes qual Academy abrir
 import { useState } from 'react';
 import { FERRAMENTAS, pode } from '@/lib/ferramentas';
 import EscolherArea from './EscolherArea';

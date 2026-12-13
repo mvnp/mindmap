@@ -1,4 +1,4 @@
-/* Área de membros (LUMEN). Tudo preso a .mb-app: nada daqui alcança o Mindmap, o Roadmap ou o Kanban. Escuro é o padrão. */
+/* Academy (LUMEN). Tudo preso a .mb-app: nada daqui alcança o Mindmap, o Roadmap ou o Kanban. Escuro é o padrão. */
 .mb-app {
   --bg: #0e0d0e; --elev: #171517; --elev2: #1f1c1f; --borda: #2a2a33; --texto: #f5f5f7; --suave: #a1a1aa; --fraco: #85858f; --corrido: #d4d4d8;
   --cor: #e11d48; --cor-h: #f43f5e; --cor-t: #fb7185; --verde: #22c55e; --realce: #ffffff0f; --nav: #0a0a0cf5; --botao: #6d6d7866; --botao-h: #6d6d7899; --trilho: #ffffff33; --campo: #121012; --sombra: #0009; --alerta: #fda4af; --alerta-f: #e11d4824;
@@ -167,7 +167,7 @@
 .mb-app .ai-setup { max-height: 92dvh; } .mb-app .ai-f { color: var(--texto); } .mb-app .ai-f :is(input, select, textarea) { background: var(--campo); color: var(--texto); border-color: var(--borda); } .mb-app .ai-f :is(input, select, textarea):focus { border-color: var(--cor); } .mb-app :is(.ai-f small, .ai-trava, .ai-ut small, .ai-usage > small) { color: var(--suave); } .mb-app .ai-usage { background: var(--elev2); } .mb-app .ai-uh { color: var(--corrido); } .mb-app :is(.ai-ut, .ai-ut > div) { border-color: var(--borda); }
 .mb-suporte { position: fixed; right: 24px; bottom: 24px; z-index: 60; display: grid; place-items: center; width: 58px; height: 58px; border-radius: 50%; background: linear-gradient(135deg, var(--cor), #9f1239); border: 2px solid #ffffffd9; box-shadow: 0 10px 30px #0006; transition: transform .2s; } .mb-app .mb-suporte { color: #fff; } .mb-suporte:hover { transform: scale(1.06); } .mb-suporte i { position: absolute; right: -1px; bottom: -1px; width: 16px; height: 16px; border-radius: 50%; background: #22c55e; border: 3px solid var(--bg); }
 
-/* ---------- janelas, campos, ✦ e editor (feitos para fundo claro) nas cores da área ---------- */
+/* ---------- janelas, campos, ✦ e editor (feitos para fundo claro) nas cores da Academy ---------- */
 .mb-app .modal-bg { z-index: 200; background: #000a; } .mb-app .modal { background: var(--elev); color: var(--texto); border: 1px solid var(--borda); } .mb-app .modal h3 { font-size: 18px; }
 .mb-app .modal .warn { background: var(--alerta-f); color: var(--alerta); font-size: 14px; line-height: 1.5; } .mb-app .modal-actions button { background: var(--botao); color: var(--texto); } .mb-app .modal-actions button:hover:not(:disabled) { background: var(--botao-h); } .mb-app .modal-actions .primary, .mb-app .modal-actions .danger { background: var(--cor) !important; color: #fff; } .mb-app .modal-actions .msg { color: var(--suave); } .mb-app .modal-actions .msg.bad { color: var(--alerta); } .mb-app .ct-x:hover:not(:disabled) { background: var(--realce); }
 .mb-app .mb-modal { width: min(860px, 94vw); overflow: hidden; } .mb-modal > .mb-form { min-height: 0; overflow: auto; padding: 2px 6px 2px 2px; } .mb-modal .rm-rich .ct-rich { min-height: 150px; max-height: 46vh; font-size: 15px; }
@@ -199,7 +199,7 @@
 }
 @media (prefers-reduced-motion: reduce) { .mb-app *, .mb-app { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
 
-/* ---------- alunos e área do professor ---------- */
+/* ---------- alunos e Academy do professor ---------- */
 .mb-ed-acoes { display: flex; flex-wrap: wrap; gap: 10px; } .mb-aviso { margin: 0; padding: 12px 16px; border-radius: 10px; background: #22c55e26; color: var(--texto); font-size: 14px; line-height: 1.5; }
 .mb-alunos { display: grid; gap: 10px; padding: 28px var(--pad) 0; max-width: 1180px; } .mb-alunos .mb-erro { margin: 0; } .mb-alunos > input { width: min(380px, 100%); padding: 10px 14px; border-radius: 10px; border: 1px solid var(--borda); background: var(--campo); color: var(--texto); font: inherit; font-size: 14px; }
 .mb-alunos > section { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto; align-items: center; gap: 12px 20px; padding: 14px 16px; border: 1px solid var(--borda); border-radius: 12px; background: var(--elev); } .mb-alunos section > div { min-width: 0; } .mb-alunos b { font-weight: 600; overflow-wrap: anywhere; } .mb-alunos small { color: var(--suave); font-size: 13px; } .mb-alunos section > div small { display: block; margin-top: 3px; overflow-wrap: anywhere; } .mb-alunos .aviso { color: var(--alerta); } .mb-alunos .aviso button { color: var(--cor-t); text-decoration: underline; font-size: 13px; }
@@ -209,3 +209,11 @@
 .mb-app .usr-ferr { color: var(--corrido); font-size: 13px; } .mb-app .usr-ferr small { color: var(--suave); } .mb-app .rm-form .usr-ferr label { flex-direction: row; color: var(--texto); border-color: var(--borda); } .mb-app .usr-ferr label:has(:checked) { background: var(--rm-l); border-color: var(--cor); } .mb-app .usr-ferr input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--cor); } .mb-app .usr-curso input[type=date] { width: auto; } .mb-app .usr-curso b { color: var(--alerta); } .mb-app .usr-prod { border-color: var(--cor); color: var(--cor-t); } .mb-app .usr-prod:hover { background: var(--realce); }
 .mb-app[data-tema=escuro] input[type=date] { color-scheme: dark; } .mb-app .esc-area { background: var(--campo); color: var(--texto); border-color: var(--borda); } .mb-app .esc-area option { background: var(--elev); }
 @media (max-width: 700px) { .mb-alunos > section { grid-template-columns: minmax(0, 1fr) auto; } .mb-alunos ul { grid-row: 2; grid-column: 1 / -1; } .mb-cols2 { grid-template-columns: 1fr; } }
+/* ---------- painel de funcionalidades (só o master) ---------- */
+.mb-app :is(.rpanel, .rtab) { position: fixed; z-index: 180; background: var(--elev); color: var(--texto); }
+.mb-app .rtab { top: 50%; margin-top: -23px; color: var(--suave); border: 1px solid var(--borda); border-right: 0; } .mb-app .rtab:hover { background: var(--elev2); }
+.mb-app .rpanel { width: min(350px, calc(100vw - 22px)); border-left: 1px solid var(--borda); } .mb-app:not(.panel-open) .rpanel { box-shadow: none; visibility: hidden; } .mb-app.panel-open .rtab { right: min(350px, calc(100vw - 22px)); }
+.mb-app :is(.rpanel-h, .rpanel-f, .feat) { border-color: var(--borda); } .mb-app :is(.rpanel-h small, .rpanel-f, .feat-d, .rpanel-empty, .feat .copy) { color: var(--suave); }
+.mb-app .rpanel-f select { background: var(--campo); color: var(--texto); border-color: var(--borda); } .mb-app .feat input { accent-color: var(--cor); } .mb-app .feat .copy:hover { background: var(--realce); color: var(--texto); }
+.mb-app .feat-t em { background: var(--realce); color: var(--texto); } .mb-app .feat-t em.urg { background: var(--rm-l); color: var(--rm-ink); } .mb-app .feat.done .feat-t, .mb-app .feat.done .feat-t span { color: var(--verde); }
+@media (min-width: 1000px) { .mb-app.panel-open :is(.ai-fab, .ai-pill, .ai-dock).mb, .mb-app.panel-open .mb-suporte { right: 374px; } }

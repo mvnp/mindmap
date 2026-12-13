@@ -1,4 +1,4 @@
-// ícones da área de membros (traço único, 24×24)
+// ícones da Academy (traço único, 24×24)
 const D = {
   busca: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14M20.5 20.5 16 16', x: 'M6 6l12 12M18 6 6 18', sino: 'M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9M10 20.5a2.2 2.2 0 0 0 4 0',
   baixo: 'M6 9l6 6 6-6', esq: 'M15 5l-7 7 7 7', dir: 'M9 5l7 7-7 7', volta: 'M20 12H4M11 5l-7 7 7 7', pessoa: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M5 20.5a7 7 0 0 1 14 0', sair: 'M14 4H5v16h9M10 12h11M17 8l4 4-4 4',

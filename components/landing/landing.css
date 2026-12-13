@@ -92,3 +92,9 @@ button.lp-tag { padding: 5px 10px; } button.lp-tag:hover:not(:disabled) { filter
   .lp-np, .chat-open .lp-np, .chat-wide .lp-np { right: 8px; bottom: 76px; width: min(440px, calc(100vw - 16px)); }
   .lp-top .rm-seg { display: none; } .lp-top h1 { max-width: 60vw; } .lp-top .rm-tools { margin-left: 0; } .lp-palco.cel { padding: 10px; }
 }
+/* ---------- painel de funcionalidades aberto: o notepad anda junto com o chat ---------- */
+@media (min-width: 1200px) {
+  .panel-open .lp-np-b { right: 370px; } .panel-open .lp-np { right: 430px; }
+  .panel-open.chat-open .lp-np-b { right: 768px; } .panel-open.chat-open .lp-np { right: 828px; }
+  .panel-open.chat-wide .lp-np-b { right: calc(364px + min(599px, 50vw - 350px)); } .panel-open.chat-wide .lp-np { right: calc(424px + min(599px, 50vw - 350px)); }
+}

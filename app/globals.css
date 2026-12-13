@@ -142,10 +142,12 @@ button { font: inherit; cursor: pointer; border: 0; background: none; color: inh
 .rpanel-f { padding: 10px 18px; border-bottom: 1px solid #eee; display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #777; }
 .rpanel-f select { font: inherit; font-size: 13px; padding: 6px 8px; border: 1px solid #ddd; border-radius: 8px; background: #fff; color: #222; }
 .rpanel-b { padding: 6px 12px 14px; }
+.rpanel-f.tres { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } .rpanel-f.tres label { display: flex; flex-direction: column; gap: 4px; min-width: 0; } .rpanel-f.tres select { width: 100%; } .rpanel-f.tres > span { grid-column: 1 / -1; }
 .feat { display: grid; grid-template-columns: 20px 1fr; column-gap: 8px; padding: 9px 6px; border-bottom: 1px solid #f0f0f0; cursor: pointer; }
 .feat input { grid-row: 1 / 3; margin-top: 3px; accent-color: #3fbf8f; cursor: pointer; }
 .feat-t { font-size: 13px; font-weight: 600; display: flex; justify-content: space-between; gap: 8px; }
 .feat-t em { font-style: normal; font-weight: 600; font-size: 11px; background: #eef1ff; color: #2c55c9; border-radius: 10px; padding: 1px 7px; height: fit-content; }
+.feat-t em { white-space: nowrap; } .feat-t em.urg { background: #fdeee0; color: #94460a; }
 .feat-d { font-size: 12px; color: #777; line-height: 1.4; margin-top: 2px; }
 .feat.done .feat-t span, .feat.done .feat-t { color: #3a8f6c; }
 .feat.done .feat-d { color: #9aa; }
@@ -464,6 +466,9 @@ button { font: inherit; cursor: pointer; border: 0; background: none; color: inh
 .proj-modal label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #555; font-weight: 600; }
 .proj-modal input, .proj-modal textarea { font: inherit; font-weight: 400; font-size: 14px; color: #222; border: 1px solid #ddd; border-radius: 8px; padding: 8px 10px; outline: none; height: auto; resize: vertical; }
 .proj-modal input:focus, .proj-modal textarea:focus { border-color: #7c4dff; }
+.modal-actions a.btn { color: inherit; text-decoration: none; }
+.fnc { width: 100%; border-collapse: collapse; font-size: 13.5px; } .fnc :is(th, td) { padding: 8px 6px; border-bottom: 1px solid #eee; text-align: right; font-variant-numeric: tabular-nums; } .fnc :is(th, td):first-child { text-align: left; } .fnc th { font-size: 12px; font-weight: 600; color: #666; }
+.fnc-rep { font-size: 13px; margin: 8px 0; } .fnc-rep summary { cursor: pointer; font-weight: 600; } .fnc-rep ul { margin: 6px 0 0; padding-left: 18px; max-height: 180px; overflow: auto; } .fnc-rep li { margin: 4px 0; overflow-wrap: anywhere; }
 .modal-actions .danger { background: #d64545; color: #fff; }
 
 /* arquivos de texto anexados ao chat */
@@ -616,7 +621,7 @@ button { font: inherit; cursor: pointer; border: 0; background: none; color: inh
 .usr-tags { display: inline-flex; gap: 5px; } .usr-tags i { font-style: normal; font-size: 12.5px; padding: 2px 8px; border-radius: 6px; color: #5b34c9; background: #f1ecff; } .usr-tags i.roadmap { color: #a81e2a; background: #fff0f0; } .usr-tags i.kanban { color: #0f6546; background: #e5f5ee; } .usr-tags i.landing { color: #854109; background: #fdefdc; } .usr-tags i.membros { color: #9f1239; background: #ffe4ea; } .usr-tags i.professor { color: #854d0e; background: #fef3c7; }
 .usr-nota { margin: 0; padding: 10px 12px; border-radius: 8px; background: #fef8e7; color: #6b4a08; font-size: 13px; line-height: 1.5; } .esc-area { width: 100%; padding: 10px 12px; border: 1px solid #ddd; border-radius: 8px; background: #fff; font: inherit; font-size: 15px; }
 .ars-end small { display: block; margin-top: 5px; font-size: 12.5px; color: #777; overflow-wrap: anywhere; } .ars-end small b { color: #b3402a; font-weight: 600; }
-/* headline da área, no painel do master. Ele também abre no Mindmap, que não carrega o roadmap.css: por isso o microfone e o ✦ estão aqui */
+/* headline da Academy, no painel do master. Ele também abre no Mindmap, que não carrega o roadmap.css: por isso o microfone e o ✦ estão aqui */
 .usr-modal .ars-head { --rm: #4f7cf7; --rm-d: #2f55c8; --rm-l: #f3f6ff; --borda: #cfd4dc; --cor: #4f7cf7; --suave: #666; --texto: #222; border: 1px solid #ddd; border-radius: 10px; padding: 10px 14px 14px; } .usr-modal .ars-head legend { padding: 0 6px; font-size: 13px; font-weight: 600; color: #444; }
 .usr-modal .ars-head small { font-size: 12.5px; font-weight: 400; color: #666; line-height: 1.45; } .usr-modal .ars-head > label, .usr-modal .mb-capa { display: flex; flex-direction: column; gap: 5px; font-size: 13px; font-weight: 400; color: #555; }
 .usr-modal .ars-head :is(input:not([type=file]), textarea) { width: 100%; font: inherit; font-size: 14px; line-height: 1.5; padding: 9px 11px; border: 1px solid #ddd; border-radius: 8px; color: #222; resize: vertical; } .usr-modal .ars-head textarea { height: auto; } .usr-modal .ars-head :is(input, textarea):focus { outline: 2px solid #4f7cf7; border-color: transparent; }

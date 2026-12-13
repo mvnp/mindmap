@@ -31,7 +31,7 @@ export default function Assistente() {
   const { user, area, editar, formulario } = useMembros(), router = useRouter();
   const [ocupado, setOcupado] = useState(false), [pergunta, setPergunta] = useState(null);   // { nomes, responder, texto? }
   const medidos = useRef(new Map()), run = useRef(null);
-  // a área em que o pedido começou: o master pode abrir outra enquanto a IA trabalha
+  // a Academy em que o pedido começou: o master pode abrir outra enquanto a IA trabalha
   const fixa = useRef(null); if (!ocupado && area?.gere) fixa.current = area;
 
   // quatro vídeos por vez. Guarda o que já leu nesta visita

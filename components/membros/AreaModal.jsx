@@ -1,5 +1,5 @@
 'use client';
-// Nome, endereço e headline da página inicial da área de membros aberta. Ativar, excluir e escolher quem administra é do master, em Funções admin.
+// Nome, endereço e headline da página inicial da Academy aberta. Ativar, excluir e escolher quem administra é do master, em Funções admin.
 import { useState } from 'react';
 import { slugDe } from '@/lib/membros-core';
 import AreaHeadline, { HEADLINE, envioArea } from '../AreaHeadline';
@@ -13,7 +13,7 @@ export default function AreaModal({ area, onSalvo, onClose }) {
   const salvar = async () => { setBusy(true); setErro(''); try { onSalvo(await call(`/api/membros/areas/${area.id}`, 'PATCH', envioArea(f, capa))); } catch (e) { setErro(e.message); setBusy(false); } };
   const copiar = async () => { try { await navigator.clipboard.writeText(link); setCopiado(true); } catch { setErro('Não consegui copiar: selecione o link e copie.'); } };
   return (
-    <Modal title="Editar área" onClose={onClose} busy={busy} wide className="mb-modal">
+    <Modal title="Editar Academy" onClose={onClose} busy={busy} wide className="mb-modal">
       <div className="rm-form mb-form">
         <label>Nome<VoiceField disabled={busy} maxLength={40} value={f.nome} onChange={set('nome')} autoFocus /><small>Aparece no topo da página, no lugar do logotipo, e nos convites por e-mail.</small></label>
         <AreaHeadline f={f} set={set} salva={area.headline} capa={capa} onCapa={v => { setErro(''); setCapa(v); }} onErro={setErro} disabled={busy} />

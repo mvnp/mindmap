@@ -1,5 +1,5 @@
 'use client';
-// Moldura da área de membros: barra do topo, tema claro/escuro, qual área está aberta, modo Visualizar | Editar (o professor, nas áreas dele, e o master) e a rolagem da página.
+// Moldura da Academy: barra do topo, tema claro/escuro, qual Academy está aberta, modo Visualizar | Editar (o professor, nas Academies dele, e o master) e a rolagem da página.
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { createContext, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
@@ -7,6 +7,7 @@ import { createPortal } from 'react-dom';
 import { permitidas } from '@/lib/ferramentas';
 import { areaDaRota, partesDe } from '@/lib/membros-core';
 import EscolherArea from '../EscolherArea';
+import FeaturesPanel, { usePainel } from '../FeaturesPanel';
 import { call } from '../api';
 import Assistente from './Assistente';
 import Icone from './Icone';
@@ -26,7 +27,7 @@ export function NaMoldura({ children }) {
 }
 
 export default function Shell({ user, areas, projetos, fonte, temaInicial, modoInicial, children }) {
-  const [tema, setTemaS] = useState(temaInicial), [editando, setEditandoS] = useState(modoInicial), [moldura, setMoldura] = useState(null), [suporte, setSuporte] = useState('');
+  const [tema, setTemaS] = useState(temaInicial), [editando, setEditandoS] = useState(modoInicial), [moldura, setMoldura] = useState(null), [suporte, setSuporte] = useState(''), [panel, togglePanel] = usePainel('mm:mb:panel');
   const setTema = useCallback(t => { cookie('mm_mb_tema', t); setTemaS(t); }, []);
   const setEditando = useCallback(v => { cookie('mm_mb_modo', v ? 'editar' : 'ver'); setEditandoS(v); }, []);
   const formulario = useRef(null);   // o modal de cadastro aberto, para a IA ler e preencher: { nivel, id, pai, valores(), aplicar() }
@@ -36,10 +37,11 @@ export default function Shell({ user, areas, projetos, fonte, temaInicial, modoI
   const ctx = useMemo(() => ({ user, areas, area, base, editar, tema, setTema, editando, setEditando, moldura, setSuporte, formulario }), [user, areas, area, base, editar, tema, setTema, editando, setEditando, moldura]);
   return (
     <Ctx.Provider value={ctx}>
-      <div ref={setMoldura} className={`mb-app ${fonte}`} data-tema={tema}>
+      <div ref={setMoldura} className={`mb-app ${fonte}${user.master && panel ? ' panel-open' : ''}`} data-tema={tema}>
         <Suspense><Barra /></Suspense>
         {children}
         {areas.some(a => a.gere) && <Assistente />}
+        {user.master && <FeaturesPanel title="Funcionalidades da Academy" url="/api/funcionalidades/membros" levelKey="mm:mb:level" open={panel} onToggle={togglePanel} master />}
         {suporte && !editar && <a className="mb-suporte" href={suporte} target="_blank" rel="noopener noreferrer" title="Falar com o suporte" aria-label="Falar com o suporte"><Icone n="suporte" t={24} /><i /></a>}
       </div>
     </Ctx.Provider>
@@ -86,10 +88,10 @@ function Barra() {
     <header className="mb-nav">
       <div className="mb-nav-e">
         <Link href={base} className="mb-logo" title={area?.nome}>{area?.nome || 'LUMEN'}</Link>
-        <nav aria-label="Área de membros">{links()}</nav>
+        <nav aria-label="Academy">{links()}</nav>
       </div>
       <div className="mb-nav-d">
-        {(area ? area.gere : areas.some(a => a.minha)) && <div className="mb-modo" role="group" aria-label="Modo da área de membros">
+        {(area ? area.gere : areas.some(a => a.minha)) && <div className="mb-modo" role="group" aria-label="Modo da Academy">
           <button type="button" aria-pressed={!editando} onClick={() => setEditando(false)}>Visualizar</button><button type="button" aria-pressed={editando} onClick={() => setEditando(true)}>Editar</button>
         </div>}
         <Busca /><Sino />
@@ -98,8 +100,8 @@ function Barra() {
           {menu && <div className="mb-drop">
             <div className="mb-drop-h"><span className="mb-avatar">{iniciais(user.nome)}</span><div><strong>{`${user.nome} ${user.sobrenome}`.trim()}</strong><small title={user.email}>{user.email}</small></div></div>
             {links('mb-so-cel')}
-            {user.master ? <button type="button" onClick={() => { setMenu(false); setTrocar(true); }}><Icone n="trocar" t={16} /> Trocar de área</button>
-              : areas.length > 1 && <>{!editar && <Link href="/membros" aria-current={area ? undefined : 'true'}><Icone n="grade" t={16} /> Todas as minhas áreas</Link>}{areas.map(a => <Link key={a.id} href={a.url} aria-current={area?.id === a.id ? 'true' : undefined}><Icone n="aula" t={16} /> <span>{a.nome}{a.minha && <small>minha área</small>}</span></Link>)}</>}
+            {user.master ? <button type="button" onClick={() => { setMenu(false); setTrocar(true); }}><Icone n="trocar" t={16} /> Trocar de Academy</button>
+              : areas.length > 1 && <>{!editar && <Link href="/membros" aria-current={area ? undefined : 'true'}><Icone n="grade" t={16} /> Todas as minhas Academies</Link>}{areas.map(a => <Link key={a.id} href={a.url} aria-current={area?.id === a.id ? 'true' : undefined}><Icone n="aula" t={16} /> <span>{a.nome}{a.minha && <small>minha Academy</small>}</span></Link>)}</>}
             <Link href="/membros/perfil"><Icone n="pessoa" t={16} /> Meu perfil</Link>
             <button type="button" onClick={() => setTema(tema === 'claro' ? 'escuro' : 'claro')}><Icone n={tema === 'claro' ? 'lua' : 'sol'} t={16} /> {tema === 'claro' ? 'Tema escuro' : 'Tema claro'}</button>
             {permitidas(user).filter(f => f.id !== 'membros').map(f => <a key={f.id} href={f.href}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={f.d} /></svg> Abrir o {f.nome}</a>)}
