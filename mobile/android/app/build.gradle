@@ -7,6 +7,11 @@ def junitVersion = rootProject.ext.junitVersion
 def androidxJunitVersion = rootProject.ext.androidxJunitVersion
 def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 
+// Arquivos privados fora do repositório. O ambiente de desenvolvimento não precisa de chave.
+def pastaAssinatura = new File(System.getProperty('user.home'), '.android/academy-assinatura')
+def chave = new File(pastaAssinatura, 'academy.jks')
+def senha = System.getenv('ACADEMY_STORE_PASSWORD')
+
 android {
     namespace = "br.com.axitech.academy"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -22,8 +27,22 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        if (senha && chave.isFile()) {
+            academy {
+                storeFile chave
+                storePassword senha
+                keyAlias 'academy'
+                keyPassword senha
+            }
+        }
+    }
     buildTypes {
+        debug {
+            applicationIdSuffix '.local'
+        }
         release {
+            if (signingConfigs.findByName('academy')) signingConfig signingConfigs.academy
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
@@ -39,6 +58,16 @@ dependencies {
     testImplementation "junit:junit:$junitVersion"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
+}
+
+// Impede empacotar, por engano, um servidor de teste HTTP na versão de distribuição.
+tasks.matching { it.name == 'preReleaseBuild' }.configureEach {
+    doFirst {
+        def config = new groovy.json.JsonSlurper().parse(file('src/main/assets/capacitor.config.json'))
+        if (!config.server.url.startsWith('https://') || config.server.cleartext) {
+            throw new GradleException('Sincronize com a URL HTTPS antes de gerar a versão de distribuição.')
+        }
+    }
 }
 
 apply from: 'capacitor.build.gradle'
