@@ -55,12 +55,12 @@ const apiBunny = () => (apiB ??= new Promise((ok, falha) => {
   s.src = 'https://assets.mediadelivery.net/playerjs/playerjs-latest.min.js'; s.onerror = erro; s.onload = () => { clearTimeout(prazo); if (window.playerjs) ok(window.playerjs); else erro(); };
   document.head.append(s);
 }));
-function bunny(caixa, { url, inicio = 0, onPronto, onEstado, onErro, tocar = true }) {
+function bunny(caixa, { app, url, inicio = 0, onPronto, onEstado, onErro, tocar = true }) {
   let p, vivo = true, tempo = inicio, duracao = 0, prazo = 0;
   Promise.all([apiBunny(), url()]).then(([js, r]) => {
     if (!vivo) return;
     const el = document.createElement('iframe');
-    el.allow = 'autoplay; fullscreen; encrypted-media; picture-in-picture'; el.title = 'Vídeo'; el.referrerPolicy = 'strict-origin-when-cross-origin';
+    el.allow = app ? 'autoplay; encrypted-media' : 'autoplay; fullscreen; encrypted-media; picture-in-picture'; el.title = 'Vídeo'; el.referrerPolicy = 'strict-origin-when-cross-origin';
     el.src = `${r.url}&autoplay=${tocar}&preload=true&rememberPosition=false${inicio >= 1 ? `&t=${Math.floor(inicio)}` : ''}`;
     caixa.append(el);
     const novo = new js.Player(el), quando = (e, fn) => novo.on(e, d => { if (vivo) fn(d); });

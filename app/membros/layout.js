@@ -1,4 +1,5 @@
-import { cookies } from 'next/headers';
+import { ehApp } from '@/lib/app';
+import { cookies, headers } from 'next/headers';
 import { Inter } from 'next/font/google';
 import Shell from '@/components/membros/Shell';
 import { pode } from '@/lib/ferramentas';
@@ -11,6 +12,6 @@ const inter = Inter({ subsets: ['latin'], variable: '--mb-fonte' });
 export default async function Layout({ children }) {
   const jar = await cookies(), user = userFromToken(jar.get(COOKIE)?.value);
   if (!user || !pode(user, 'membros')) return children;
-  const areas = areasDe(user);
-  return <Shell user={user} areas={areas} projetos={projetosDe(areas)} fonte={inter.variable} temaInicial={jar.get('mm_mb_tema')?.value === 'claro' ? 'claro' : 'escuro'} modoInicial={ehProfessor(user) && jar.get('mm_mb_modo')?.value === 'editar'}>{children}</Shell>;
+  const areas = areasDe(user), app = ehApp(await headers());
+  return <Shell app={app} user={user} areas={areas} projetos={projetosDe(areas)} fonte={inter.variable} temaInicial={jar.get('mm_mb_tema')?.value === 'claro' ? 'claro' : 'escuro'} modoInicial={!app && ehProfessor(user) && jar.get('mm_mb_modo')?.value === 'editar'}>{children}</Shell>;
 }

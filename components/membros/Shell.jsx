@@ -29,7 +29,7 @@ export function NaMoldura({ children }) {
   return moldura ? createPortal(children, moldura) : null;
 }
 
-export default function Shell({ user, areas, projetos, fonte, temaInicial, modoInicial, children }) {
+export default function Shell({ app, user, areas, projetos, fonte, temaInicial, modoInicial, children }) {
   const [tema, setTemaS] = useState(temaInicial), [editando, setEditandoS] = useState(modoInicial), [moldura, setMoldura] = useState(null), [suporte, setSuporte] = useState(''), [panel, togglePanel] = usePainel('mm:mb:panel', user.master);
   const setTema = useCallback(t => { cookie('mm_mb_tema', t); setTemaS(t); }, []);
   const setEditando = useCallback(v => { cookie('mm_mb_modo', v ? 'editar' : 'ver'); setEditandoS(v); }, []);
@@ -37,10 +37,10 @@ export default function Shell({ user, areas, projetos, fonte, temaInicial, modoI
   // area: a que está aberta; nula para quem é aluno de várias e está vendo todas juntas. base: o início dela. editar: a pessoa está editando e manda aqui
   const rota = usePathname(), area = useMemo(() => areaDaRota(partesDe(rota), areas, projetos, user.master || editando), [rota, areas, projetos, user.master, editando]);
   const base = area ? area.url : '/membros', editar = editando && !!area?.gere;
-  const ctx = useMemo(() => ({ user, areas, area, base, editar, tema, setTema, editando, setEditando, moldura, setSuporte, formulario }), [user, areas, area, base, editar, tema, setTema, editando, setEditando, moldura]);
+  const ctx = useMemo(() => ({ app, user, areas, area, base, editar, tema, setTema, editando, setEditando, moldura, setSuporte, formulario }), [app, user, areas, area, base, editar, tema, setTema, editando, setEditando, moldura]);
   return (
     <Ctx.Provider value={ctx}>
-      <div ref={setMoldura} className={`mb-app ${fonte}${user.master && panel ? ' panel-open' : ''}`} data-tema={tema}>
+      <div ref={setMoldura} data-app={app || undefined} className={`mb-app ${fonte}${user.master && panel ? ' panel-open' : ''}`} data-tema={tema}>
         <Suspense><Barra /></Suspense>
         {children}
         {areas.some(a => a.gere) && <><Andamento /><Assistente /></>}

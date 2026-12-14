@@ -273,3 +273,11 @@
 .mb-dados > div:last-child { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
 .mb-dados p { font-size: 14px; color: var(--suave); }
 .mb-dados p.bad { color: var(--alerta); }
+
+.mb-app .mb-player.mb-vertical:not(.cheia) { max-width: 39.375dvh; margin-inline: auto; }
+.mb-app .mb-vertical:not(.cheia) .mb-tela { aspect-ratio: 9 / 16; }
+.mb-app[data-app] .mb-player.cheia { position: fixed; inset: 0; z-index: 1000; border-radius: 0; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+.mb-app[data-app] .cheia .mb-tela { height: 100%; aspect-ratio: auto; }
+.mb-app[data-app] .mb-ampliar { display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 44px; min-height: 44px; margin-left: auto; padding: 0 14px; font-size: 14px; }
+.mb-app[data-app] .cheia .mb-ampliar { position: absolute; top: calc(8px + env(safe-area-inset-top)); right: calc(8px + env(safe-area-inset-right)); padding: 0; background: var(--sombra); border-radius: 50%; }
+.mb-app[data-app]:has(.mb-player.cheia) { overflow: hidden; }

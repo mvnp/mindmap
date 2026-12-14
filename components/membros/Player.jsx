@@ -3,6 +3,9 @@
 // (as regras do YouTube não permitem nada na frente da imagem). O player da Bunny já traz os dele, com qualidade e legendas. Conta só o que tocou com a aba à vista.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { MINIMO, PROVEDORES, relogio } from '@/lib/membros-core';
+import { useMembros } from './Shell';
+import { ouvir } from './nativo';
+import useTelaCheia from './useTelaCheia';
 import Icone from './Icone';
 import { arquivo } from './Pecas';
 import { call } from '../api';
@@ -12,6 +15,8 @@ const TICK = 500, ENVIO = 10000, VELOCIDADES = [0.75, 1, 1.25, 1.5, 1.75, 2];
 
 // iniciar: número que cresce a cada pedido de play vindo de fora · parte: 0 a 1 já assistido · onProgresso(resposta do servidor)
 export default function Player({ aula, info, imagem, iniciar, parte, onProgresso }) {
+  const { app } = useMembros(), vertical = aula.video.formato === '9:16';
+  const [inteira, alternar] = useTelaCheia(app, vertical);
   const [ligado, setLigado] = useState(false), [estado, setEstado] = useState('carregando'), [pronto, setPronto] = useState(false), [erro, setErro] = useState(''), [aviso, setAviso] = useState('');
   const [tempo, setTempo] = useState(aula.progresso.posicao), [duracao, setDuracao] = useState(aula.duracao), [vel, setVel] = useState(1), [mudo, setMudo] = useState(false), [legenda, setLegenda] = useState(false), [offline, setOffline] = useState(false);
   const quadro = useRef(null), caixa = useRef(null), video = useRef(null), arrastando = useRef(false);
@@ -50,7 +55,7 @@ export default function Player({ aula, info, imagem, iniciar, parte, onProgresso
     const fim = aula.duracao && agora.current > aula.duracao - 5, inicio = fim ? 0 : agora.current;
     agora.current = inicio;
     const v = criarVideo(aula.video.provedor, caixa.current, {
-      id: aula.video.id, url: () => call(`/api/membros/aulas/${aula.id}/video`), inicio,
+      app, id: aula.video.id, url: () => call(`/api/membros/aulas/${aula.id}/video`), inicio,
       onPronto: () => { setPronto(true); setDuracao(v.duracao() || aula.duracao); if (document.hidden) v.pausar(); },
       onErro: m => { setErro(m); setLigado(false); },
       onEstado: e => {
@@ -76,14 +81,17 @@ export default function Player({ aula, info, imagem, iniciar, parte, onProgresso
     }, TICK);
     const envio = setInterval(() => enviar(), ENVIO);
     // saiu da aba ou minimizou: para o vídeo e a contagem. Ao voltar, quem dá o play é a pessoa
-    const some = () => { if (document.hidden && trecho.current) { v.pausar(); enviar(true); trecho.current = null; setAviso('O vídeo foi pausado porque você saiu da aba.'); } };
+    const pausar = () => { if (trecho.current) { v.pausar(); enviar(true); trecho.current = null; setAviso(app ? 'O vídeo foi pausado porque você saiu do aplicativo.' : 'O vídeo foi pausado porque você saiu da aba.'); } };
+    const some = () => { if (document.hidden) pausar(); };
+    const remover = app && ouvir('appStateChange', ({ isActive }) => { if (!isActive) pausar(); });
     const sair = () => enviar(true);
     document.addEventListener('visibilitychange', some); window.addEventListener('pagehide', sair);
     return () => {
+      if (remover) remover();
       clearInterval(tick); clearInterval(envio); document.removeEventListener('visibilitychange', some); window.removeEventListener('pagehide', sair);
       enviar(true); trecho.current = null; video.current = null; v.destruir();
     };
-  }, [ligado, aula, enviar]);
+  }, [app, ligado, aula, enviar]);
 
   const ir = s => { agora.current = s; setTempo(s); video.current?.ir(s); };
   const trocarVel = v => { velRef.current = v; setVel(v); video.current?.velocidade(v); };
@@ -93,7 +101,7 @@ export default function Player({ aula, info, imagem, iniciar, parte, onProgresso
 
   return (
     <div className="mb-player-q">
-      <div ref={quadro} className={`mb-player${ligado ? ' ligado' : ''}`}>
+      <div ref={quadro} className={`mb-player${vertical ? ' mb-vertical' : ''}${inteira ? ' cheia' : ''}${ligado ? ' ligado' : ''}`}>
         <div className="mb-tela">
           {ligado ? <div ref={caixa} className="mb-video" title={aula.video.provedor === 'youtube' ? `Vídeo do ${PROVEDORES.youtube}` : aula.titulo} /> : <>
             {imagem && <img src={arquivo(imagem)} alt="" />}<span className="mb-tela-s" />
@@ -114,6 +122,7 @@ export default function Player({ aula, info, imagem, iniciar, parte, onProgresso
           <button type="button" className="mb-cc" disabled={!pronto} aria-pressed={legenda} aria-label="Legendas" title="Legendas (quando o vídeo tiver)" onClick={() => { video.current?.legenda(!legenda); setLegenda(!legenda); }}>CC</button>
           <button type="button" aria-label="Tela cheia" title="Tela cheia" onClick={cheia}><Icone n="cheia" t={19} /></button>
         </div>}
+        {app && <button type="button" className="mb-ampliar" onClick={alternar} aria-label={inteira ? 'Sair da tela cheia' : 'Tela cheia'}><Icone n={inteira ? 'x' : 'cheia'} t={20} />{!inteira && 'Tela cheia'}</button>}
       </div>
       {erro && <p className="mb-player-n ruim" role="alert">{erro}</p>}
       {!erro && <p className="mb-player-n" role="status">{aviso || (offline ? 'Sem conexão: o progresso será enviado quando ela voltar.' : parte >= MINIMO ? `Você assistiu ${pct}% deste vídeo.` : `Você assistiu ${pct}% deste vídeo. Com ${MINIMO * 100}%, a aula é concluída.`)}</p>}
