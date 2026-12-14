@@ -1,13 +1,16 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { AuthShell, Field, AuthLink, useSubmit } from '@/components/AuthShell';
+import { useApp } from '@/components/ModoApp';
 
 export default function LoginPage() {
+  const app = useApp();
   const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
   const [aviso, setAviso] = useState('');
   const [reenvio, setReenvio] = useState('');
   const { submit, busy, error, status } = useSubmit('/api/auth/login', ({ destino, aluno }) => {
+    if (app) { window.location.replace(destino.startsWith('/membros') || destino.startsWith('/convite') ? destino : '/membros'); return; }   // no aplicativo só existe a Academy
     if (aluno) { window.location.href = destino; return; }
     // volta para a página pedida (?next=), só caminhos do próprio site. /meus-mapas é só a entrada padrão: quem decide é o destino da conta (aluno → Academy)
     const next = new URLSearchParams(window.location.search).get('next');
@@ -23,8 +26,8 @@ export default function LoginPage() {
   }, []);
 
   return (
-    <AuthShell title="Entrar" subtitle="Acesse seus projetos e mapas mentais"
-      footer={<>Ainda não tem conta? <AuthLink href="/cadastro">Cadastre-se</AuthLink></>}>
+    <AuthShell title="Entrar" subtitle={app ? 'Entre para assistir às suas aulas' : 'Acesse seus projetos e mapas mentais'}
+      footer={!app && <>Ainda não tem conta? <AuthLink href="/cadastro">Cadastre-se</AuthLink></>}>
       <form className="auth-form" onSubmit={e => { e.preventDefault(); submit({ email, senha, next: new URLSearchParams(window.location.search).get('next') }); }}>
         {aviso && <div className="auth-ok">{aviso}</div>}
         {error && <div className="auth-err" role="alert">{error}</div>}
@@ -35,7 +38,7 @@ export default function LoginPage() {
           }}>Reenviar e-mail de confirmação</button>
         )}
         {reenvio && <div className="auth-ok">{reenvio}</div>}
-        <Field label="E-mail" type="email" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} autoFocus />
+        <Field label="E-mail" type="email" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} autoFocus={!app} />
         <Field label="Senha" type="password" autoComplete="current-password" required value={senha} onChange={e => setSenha(e.target.value)} />
         <button className="auth-btn" disabled={busy}>{busy ? 'Entrando…' : 'Entrar'}</button>
         <AuthLink href="/recuperar-senha">Esqueci minha senha</AuthLink>
