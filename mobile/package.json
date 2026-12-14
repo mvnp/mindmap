@@ -1,0 +1,21 @@
+{
+  "name": "academy-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Aplicativo Android da Academy (Capacitor). As telas vêm do site; veja README.md",
+  "scripts": {
+    "sync": "cap sync android"
+  },
+  "engines": { "node": ">=24" },
+  "dependencies": {
+    "@capacitor/android": "9.2.0",
+    "@capacitor/app": "9.0.2",
+    "@capacitor/cli": "9.2.0",
+    "@capacitor/core": "9.2.0",
+    "@capacitor/file-viewer": "3.0.0",
+    "@capacitor/filesystem": "9.0.0",
+    "@capacitor/screen-orientation": "9.0.2",
+    "@capacitor/share": "9.0.2",
+    "@capacitor/splash-screen": "9.0.2"
+  }
+}
