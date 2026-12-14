@@ -81,7 +81,11 @@ export default function Player({ aula, info, imagem, iniciar, parte, onProgresso
     }, TICK);
     const envio = setInterval(() => enviar(), ENVIO);
     // saiu da aba ou minimizou: para o vídeo e a contagem. Ao voltar, quem dá o play é a pessoa
-    const pausar = () => { if (trecho.current) { v.pausar(); enviar(true); trecho.current = null; setAviso(app ? 'O vídeo foi pausado porque você saiu do aplicativo.' : 'O vídeo foi pausado porque você saiu da aba.'); } };
+    const pausar = () => {
+      if (!trecho.current) return;
+      v.pausar(); enviar(true); trecho.current = null;
+      setAviso(app ? 'O vídeo foi pausado porque você saiu do aplicativo.' : 'O vídeo foi pausado porque você saiu da aba.');
+    };
     const some = () => { if (document.hidden) pausar(); };
     const remover = app && ouvir('appStateChange', ({ isActive }) => { if (!isActive) pausar(); });
     const sair = () => enviar(true);
