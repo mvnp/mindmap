@@ -1,10 +1,11 @@
 'use client';
 // Aviso de quem abriu uma ferramenta que o master não liberou para a conta.
+import { limparAnexos } from './membros/nativo';
 import { permitidas } from '@/lib/ferramentas';
 
 export default function SemFerramenta({ app, user, nome }) {
   const outras = app ? [] : permitidas(user);
-  const sair = async () => { try { await fetch('/api/auth/logout', { method: 'POST' }); } catch {} window.location.href = '/login'; };
+  const sair = async () => { await limparAnexos(); try { await fetch('/api/auth/logout', { method: 'POST' }); } catch {} window.location.href = '/login'; };
   return (
     <div className={app ? 'mb-app mb-acesso auth-wrap' : 'auth-wrap'} data-app={app || undefined}>
       <div className="auth-card">

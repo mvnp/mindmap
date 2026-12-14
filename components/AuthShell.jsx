@@ -1,6 +1,7 @@
 'use client';
 import Link from 'next/link';
-import { createContext, useContext, useState } from 'react';
+import { temaNativo, voltarNoApp } from './membros/nativo';
+import { createContext, useContext, useEffect, useState } from 'react';
 
 export const ModoAuth = createContext(null);
 export const useAppAuth = () => !!useContext(ModoAuth);
@@ -8,6 +9,11 @@ export const useAppAuth = () => !!useContext(ModoAuth);
 // Moldura comum das telas de login / cadastro / recuperação
 export function AuthShell({ title, subtitle, children, footer }) {
   const fonte = useContext(ModoAuth);
+  useEffect(() => {
+    if (!fonte) return;
+    temaNativo('escuro');
+    return voltarNoApp('/login');
+  }, [fonte]);
   return (
     <div className={fonte ? `mb-app mb-acesso auth-wrap ${fonte}` : 'auth-wrap'} data-app={fonte ? true : undefined}>
       <div className="auth-card">

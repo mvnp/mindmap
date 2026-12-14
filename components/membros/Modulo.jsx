@@ -6,6 +6,7 @@ import { fmtSize, isEmptyHtml } from '@/lib/rich';
 import { MINIMO, andamento, duracaoCurta, retomar } from '@/lib/membros-core';
 import { call } from '../api';
 import { Texto } from '../RichText';
+import { anexo } from './nativo';
 import Conteudo from './Conteudo';
 import Comentarios from './Comentarios';
 import Icone from './Icone';
@@ -16,13 +17,31 @@ import { useMembros } from './Shell';
 import { Sobre } from './Vitrine';
 
 const TIPO = { texto: 'Texto', pdf: 'PDF', planilha: 'Planilha', documento: 'Documento', audio: 'Áudio', imagem: 'Imagem' };
+function AnexoApp({ f }) {
+  const [ocupado, setOcupado] = useState(false), [erro, setErro] = useState('');
+  async function abrir(baixar) {
+    setOcupado(true); setErro('');
+    try { await anexo(f, arquivo(f.id, '?dl=1'), baixar); }
+    catch (e) { if (e.message === 'Share canceled') return; setErro(e.message?.startsWith('O limite') ? e.message : 'Não foi possível abrir o arquivo. Confira a conexão e se há um aplicativo compatível.'); }
+    finally { setOcupado(false); }
+  }
+  return <>
+    <button type="button" disabled={ocupado} onClick={() => abrir(false)}>Abrir</button>
+    <button type="button" disabled={ocupado} aria-label={`Baixar ${f.nome}`} onClick={() => abrir(true)}>Baixar</button>
+    {ocupado && <small role="status">Preparando arquivo…</small>}
+    {erro && <p className="mb-erro" role="alert">{erro}</p>}
+  </>;
+}
+
 export function Anexos({ lista }) {
+  const { app } = useMembros();
   return (
     <ul className="mb-anexos">
       {lista.map(f => <li key={f.id}><Icone n="clipe" t={16} /><span title={f.nome}><b>{f.nome}</b><small>{TIPO[f.tipo]} · {fmtSize(f.tamanho)}</small></span>
+        {app ? <AnexoApp f={f} /> : <>
         {f.tipo === 'audio' && <audio controls preload="none" src={arquivo(f.id)} />}
         {(f.tipo === 'pdf' || f.tipo === 'texto') && <a href={arquivo(f.id, /\.html?$/i.test(f.nome) ? '?view=1' : '')} target="_blank" rel="noopener noreferrer">Abrir</a>}
-        <a href={arquivo(f.id, '?dl=1')} aria-label={`Baixar ${f.nome}`}>Baixar</a></li>)}
+        <a href={arquivo(f.id, '?dl=1')} aria-label={`Baixar ${f.nome}`}>Baixar</a></>}</li>)}
     </ul>
   );
 }
@@ -61,10 +80,11 @@ export default function Modulo({ arvore, onde, editar, acoes }) {
   }, [semAula, url, atualId]);
   useEffect(() => { setAberto(modulo.id); setErro(''); }, [modulo.id, atualId]);
 
-  const ir = a => { if (a && a.id !== atual?.id) {
+  const ir = a => {
+    if (!a || a.id === atual?.id) return;
     window.history.pushState(null, '', a.url);
     if (app) alvo.current?.scrollIntoView({ block: 'start' });
-  } };
+  };
   const progresso = (id, p) => setFeito(f => ({ ...f, [id]: { concluida: p.concluida, parte: p.parte, visto: new Date().toISOString().slice(0, 19).replace('T', ' ') } }));
   const concluir = async () => {
     setMarcando(true); setErro('');

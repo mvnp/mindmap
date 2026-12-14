@@ -10,6 +10,7 @@ import EscolherArea from '../EscolherArea';
 import SmtpModal from '../SmtpModal';
 import FeaturesPanel, { usePainel } from '../FeaturesPanel';
 import { call } from '../api';
+import { limparAnexos, temaNativo, voltarNoApp } from './nativo';
 import Assistente from './Assistente';
 import Icone from './Icone';
 import Andamento from './Andamento';
@@ -18,7 +19,7 @@ import './membros.css';
 
 const Ctx = createContext(null);
 export const useMembros = () => useContext(Ctx);
-export const sair = async () => { try { await fetch('/api/auth/logout', { method: 'POST' }); } catch {} window.location.href = '/login'; };
+export const sair = async () => { await limparAnexos(); try { await fetch('/api/auth/logout', { method: 'POST' }); } catch {} window.location.href = '/login'; };
 const cookie = (k, v) => { document.cookie = `${k}=${v}; path=/membros; max-age=31536000; samesite=lax`; };
 export const quando = s => new Date(`${s.replace(' ', 'T')}Z`).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });   // o banco guarda em UTC
 export const iniciais = nome => nome.split(/\s+/).filter(Boolean).slice(0, 2).map(p => p[0].toUpperCase()).join('');
@@ -35,8 +36,10 @@ export default function Shell({ app, user, areas, projetos, fonte, temaInicial, 
   const setEditando = useCallback(v => { cookie('mm_mb_modo', v ? 'editar' : 'ver'); setEditandoS(v); }, []);
   const formulario = useRef(null);   // o modal de cadastro aberto, para a IA ler e preencher: { nivel, id, pai, valores(), aplicar() }
   // area: a que está aberta; nula para quem é aluno de várias e está vendo todas juntas. base: o início dela. editar: a pessoa está editando e manda aqui
-  const rota = usePathname(), area = useMemo(() => areaDaRota(partesDe(rota), areas, projetos, user.master || editando), [rota, areas, projetos, user.master, editando]);
+  const rota = usePathname(), area = useMemo(() => areaDaRota(partesDe(rota), areas, projetos, (!app && user.master) || editando), [app, rota, areas, projetos, user.master, editando]);
   const base = area ? area.url : '/membros', editar = editando && !!area?.gere;
+  useEffect(() => { if (app) return voltarNoApp(areas.length > 1 ? '/membros' : base); }, [app, base, areas]);
+  useEffect(() => { if (app) temaNativo(tema); }, [app, tema]);
   const ctx = useMemo(() => ({ app, user, areas, area, base, editar, tema, setTema, editando, setEditando, moldura, setSuporte, formulario }), [app, user, areas, area, base, editar, tema, setTema, editando, setEditando, moldura]);
   return (
     <Ctx.Provider value={ctx}>
@@ -102,6 +105,7 @@ function Barra() {
           {menu && <div className="mb-drop">
             <div className="mb-drop-h"><span className="mb-avatar">{iniciais(user.nome)}</span><div><strong>{`${user.nome} ${user.sobrenome}`.trim()}</strong><small title={user.email}>{user.email}</small></div></div>
             {links('mb-so-cel')}
+            {app && user.master && areas.length > 1 && <Link href="/membros" onClick={() => setMenu(false)}><Icone n="grade" t={16} /> Todas as Academies</Link>}
             {user.master ? <button type="button" onClick={() => { setMenu(false); setTrocar(true); }}><Icone n="trocar" t={16} /> Trocar de Academy</button>
               : areas.length > 1 && <>{!editar && !ehAluno(user) && <Link href="/membros" aria-current={area ? undefined : 'true'}><Icone n="grade" t={16} /> Todas as minhas Academies</Link>}{areas.map(a => <Link key={a.id} href={a.url} aria-current={area?.id === a.id ? 'true' : undefined}><Icone n="aula" t={16} /> <span>{a.nome}{a.minha && <small>minha Academy</small>}</span></Link>)}</>}
             <Link href="/membros/perfil"><Icone n="pessoa" t={16} /> Meu perfil</Link>

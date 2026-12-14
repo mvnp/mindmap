@@ -9,5 +9,9 @@ module.exports = {
   webDir: 'www',
   backgroundColor: '#0e0d0e',
   server: { url: origem.origin + '/membros', errorPath: 'sem-conexao.html', cleartext: local && origem.protocol === 'http:' },
+  plugins: {
+    SystemBars: { style: 'DARK', insetsHandling: 'css' },
+    SplashScreen: { androidSplashResourceName: 'abertura', launchShowDuration: 700, backgroundColor: '#0e0d0e', showSpinner: false },
+  },
   android: { appendUserAgent: ' AcademyApp/1' },
 };

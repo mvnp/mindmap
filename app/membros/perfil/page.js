@@ -17,5 +17,5 @@ export default async function PerfilPage() {
   const user = userFromToken((await cookies()).get(COOKIE)?.value);
   if (!user) redirect('/login?next=%2Fmembros%2Fperfil');
   if (!pode(user, 'membros')) return <SemFerramenta app={app} user={user} nome="Academy" />;
-  return <Perfil arvore={arvore(user, user.master ? areasDe(user)[0]?.id : undefined, app)} dados={lerPerfil(user.id)} />;
+  return <Perfil arvore={arvore(user, user.master && !app ? areasDe(user)[0]?.id : undefined, app)} dados={lerPerfil(user.id)} />;
 }

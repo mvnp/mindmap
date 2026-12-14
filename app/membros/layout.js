@@ -6,6 +6,8 @@ import { pode } from '@/lib/ferramentas';
 import { areasDe, ehProfessor, projetosDe } from '@/lib/membros-areas';
 import { userFromToken, COOKIE } from '@/lib/auth';
 
+export async function generateViewport() { return ehApp(await headers()) ? { viewportFit: 'cover' } : {}; }
+
 const inter = Inter({ subsets: ['latin'], variable: '--mb-fonte' });
 
 // Moldura da Academy. Tema e modo vêm de cookies, para a página já nascer certa. Sem sessão ou sem acesso, quem responde é a página

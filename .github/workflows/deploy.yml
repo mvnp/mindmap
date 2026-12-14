@@ -36,6 +36,7 @@ jobs:
             --chown=${{ secrets.EC2_REMOTE_USER }}:${{ secrets.EC2_REMOTE_USER }} \
             --exclude '.git/' \
             --exclude '.github/' \
+            --exclude 'mobile/' \
             --exclude 'node_modules/' \
             --exclude '.next/' \
             --exclude '.env' \

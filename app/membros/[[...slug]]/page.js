@@ -23,7 +23,8 @@ export default async function MembrosPage({ params, searchParams }) {
   if (!pode(user, 'membros')) return <SemFerramenta app={app} user={user} nome="Academy" />;
   const caminho = `/membros/${slug.join('/')}`; await barrarAluno(user, caminho);
   if (ehAluno(user) && escolherAcademy(user, partesDe(caminho), await searchParams)) return <EscolherAcademy />;
-  // o master carrega uma Academy por vez
-  const areas = user.master ? areasDe(user) : [], area = user.master ? areaDaRota(partesDe(caminho), areas, projetosDe(areas), true)?.id : undefined;
+  // No app, o início do master reúne todas as Academies. Uma rota específica filtra só a Academy aberta.
+  const areas = user.master ? areasDe(user) : [];
+  const area = user.master ? areaDaRota(partesDe(caminho), areas, projetosDe(areas), !app)?.id : undefined;
   return <Tela arvore={arvore(user, area, app)} produtos={app ? [] : produtosPara(user, area)} />;
 }

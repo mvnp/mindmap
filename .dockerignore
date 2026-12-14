@@ -6,3 +6,11 @@ mindmap.db*
 Dockerfile
 .dockerignore
 uploads
+mobile
+.brain
+.teste
+*.apk
+*.aab
+*.log
+*.keystore
+*.jks
