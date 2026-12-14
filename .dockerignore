@@ -6,3 +6,5 @@ mindmap.db*
 Dockerfile
 .dockerignore
 uploads
+mobile
+.brain

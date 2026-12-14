@@ -37,7 +37,8 @@ export function Card({ titulo, capa, formato, href, bloqueado, inativo, novo, pc
 }
 export const CardNovo = ({ formato, rotulo, onClick }) => <div className="mb-cel"><button type="button" className={`mb-card mb-card-novo${formato === '9:16' ? ' alto' : ''}`} onClick={onClick}><Icone n="mais" t={28} /><b>{rotulo}</b></button></div>;
 
-export function Linha({ titulo, acima, sub, href, ferr, children }) {
+// grade: no aplicativo, os cards ficam lado a lado em vez de rolar para o lado
+export function Linha({ titulo, acima, sub, href, ferr, grade, children }) {
   const trilho = useRef(null), [esq, setEsq] = useState(false), [dir, setDir] = useState(false);
   useEffect(() => {
     const el = trilho.current, medir = () => { setEsq(el.scrollLeft > 4); setDir(el.scrollLeft + el.clientWidth < el.scrollWidth - 4); };
@@ -50,7 +51,7 @@ export function Linha({ titulo, acima, sub, href, ferr, children }) {
       <div className="mb-linha-h">{acima && <small className="mb-acima">{acima}</small>}<h2>{href ? <Link href={href}>{titulo}<Icone n="dir" t={15} /></Link> : titulo}</h2>{sub && <small>{sub}</small>}{ferr}</div>
       <div className="mb-vista">
         {esq && <button type="button" className="mb-seta" aria-label="Voltar a linha" onClick={() => rolar(-1)}><Icone n="esq" t={24} /></button>}
-        <div className="mb-trilho" ref={trilho}>{children}</div>
+        <div className={`mb-trilho${grade ? ' grade' : ''}`} ref={trilho}>{children}</div>
         {dir && <button type="button" className="mb-seta dir" aria-label="Avançar a linha" onClick={() => rolar(1)}><Icone n="dir" t={24} /></button>}
       </div>
     </section>

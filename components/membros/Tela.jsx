@@ -7,6 +7,7 @@ import { call } from '../api';
 import { Confirm } from '../roadmap/Modals';
 import AreaModal from './AreaModal';
 import Categoria from './Categoria';
+import Curso from './Curso';
 import Inicio from './Inicio';
 import ItemModal from './ItemModal';
 import Modulo from './Modulo';
@@ -19,7 +20,7 @@ import Vitrine from './Vitrine';
 const DENTRO = { projeto: 'todos os cursos, categorias, módulos e aulas dele', curso: 'todas as categorias, módulos, aulas e matrículas dele', categoria: 'todos os módulos e aulas dela', modulo: 'todas as aulas dele', aula: 'os anexos dela' };
 
 export default function Tela(dados) {
-  const { area, areas, base, editar, moldura, setSuporte } = useMembros();
+  const { app, area, areas, base, editar, moldura, setSuporte } = useMembros();
   // com uma Academy aberta, nada das outras aparece, nem em "Mais como este"
   const { arvore, produtos } = useMemo(() => { const daqui = l => (area ? l.filter(x => x.area === area.id) : l); return comProdutos(daqui(dados.arvore), daqui(dados.produtos)); }, [dados.arvore, dados.produtos, area]);
   const rota = usePathname(), router = useRouter(), busca = useSearchParams();
@@ -62,7 +63,7 @@ export default function Tela(dados) {
   return (
     <>
       {erro && <p className="mb-erro" role="alert">{erro} <button type="button" onClick={() => setErro('')}>Fechar</button></p>}
-      {curso && !curso.liberado ? <Vitrine curso={curso} arvore={arvore} /> : noPlayer ? <Modulo key={categoria.id} {...p} /> : categoria ? <Categoria {...p} /> : <Inicio {...p} />}
+      {curso && !curso.liberado ? <Vitrine curso={curso} arvore={arvore} /> : noPlayer ? <Modulo key={categoria.id} {...p} /> : app && curso ? <Curso key={curso.id} curso={curso} categoria={categoria} /> : categoria ? <Categoria {...p} /> : <Inicio {...p} />}
       {dlg && <NaMoldura>
         {dlg.k === 'item' && <ItemModal {...dlg} area={area?.id} onSalvo={r => salvo(dlg, r)} onClose={() => setDlg(null)} />}
         {dlg.k === 'produto' && <ProdutoModal id={dlg.id} area={area?.id} curso={dlg.curso} cursos={arvore.flatMap(y => y.cursos)} onSalvo={r => salvo(dlg, r)} onClose={() => setDlg(null)} />}

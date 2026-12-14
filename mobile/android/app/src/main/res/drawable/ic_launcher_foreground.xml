@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Marca provisória da Academy: capelo de formatura com o play. A área útil do ícone adaptável é o círculo de 66dp no centro -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FFFFFF" android:pathData="M54,30 L84,43.5 L54,57 L24,43.5 Z" />
+    <path android:fillColor="#D9FFFFFF" android:pathData="M36,53.5 L54,61.6 L72,53.5 L72,66 C72,72.5 63.5,77 54,77 C44.500,77 36,72.5 36,66 Z" />
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="3" android:strokeLineCap="round" android:pathData="M79.500,46 L79.500,62" />
+    <path android:fillColor="#E11D48" android:pathData="M50,37.5 L61,43.5 L50,49.500 Z" />
+</vector>

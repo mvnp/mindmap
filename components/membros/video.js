@@ -1,6 +1,7 @@
 // Adaptadores dos serviços de vídeo. Todos oferecem o mesmo contrato, e o Player não sabe de quem é o vídeo:
 //   criar(caixa, { id, url, inicio, onPronto, onEstado, onErro }) → { tocar, pausar, ir, tempo, duracao, titulo, velocidade, mudo, legenda, destruir }
 //   onEstado: 'tocando' | 'pausado' | 'carregando' | 'fim' · legenda(liga): começa desligada, porque o serviço escolhe o idioma sozinho
+//   app, onQuadro, quadro(): só a Bunny, no aplicativo (veja abaixo)
 //   url(): só a Bunny usa; busca no servidor { url } assinada, que dá o acesso ao vídeo
 // Para entrar Vimeo ou Panda: um adaptador novo aqui e o nome dele em PROVEDORES_ATIVOS (lib/membros-core.js).
 let api;
@@ -55,12 +56,16 @@ const apiBunny = () => (apiB ??= new Promise((ok, falha) => {
   s.src = 'https://assets.mediadelivery.net/playerjs/playerjs-latest.min.js'; s.onerror = erro; s.onload = () => { clearTimeout(prazo); if (window.playerjs) ok(window.playerjs); else erro(); };
   document.head.append(s);
 }));
-function bunny(caixa, { url, inicio = 0, onPronto, onEstado, onErro, tocar = true }) {
-  let p, vivo = true, tempo = inicio, duracao = 0, prazo = 0;
+// No aplicativo, mobile/…/assets/player.js roda dentro do player e conversa com a página por mensagens { academy }: faz o botão de tela cheia dele pedir a nossa (onQuadro) e recebe o estado dela (quadro). Sem ele (WebView antiga), o botão some e fica só o nosso
+const ORIGEM_BUNNY = 'https://player.mediadelivery.net';
+function bunny(caixa, { url, app, onQuadro, inicio = 0, onPronto, onEstado, onErro, tocar = true }) {
+  let p, el, vivo = true, tempo = inicio, duracao = 0, prazo = 0;
+  const ouvir = e => { if (el && e.source === el.contentWindow && e.origin === ORIGEM_BUNNY && e.data?.academy) onQuadro?.(e.data); };
+  if (app) window.addEventListener('message', ouvir);
   Promise.all([apiBunny(), url()]).then(([js, r]) => {
     if (!vivo) return;
-    const el = document.createElement('iframe');
-    el.allow = 'autoplay; fullscreen; encrypted-media; picture-in-picture'; el.title = 'Vídeo'; el.referrerPolicy = 'strict-origin-when-cross-origin';
+    el = document.createElement('iframe');
+    el.allow = app ? 'autoplay; encrypted-media' : 'autoplay; fullscreen; encrypted-media; picture-in-picture'; el.title = 'Vídeo'; el.referrerPolicy = 'strict-origin-when-cross-origin';
     el.src = `${r.url}&autoplay=${tocar}&preload=true&rememberPosition=false${inicio >= 1 ? `&t=${Math.floor(inicio)}` : ''}`;
     caixa.append(el);
     const novo = new js.Player(el), quando = (e, fn) => novo.on(e, d => { if (vivo) fn(d); });
@@ -72,7 +77,8 @@ function bunny(caixa, { url, inicio = 0, onPronto, onEstado, onErro, tocar = tru
   return {
     tocar: () => p?.play(), pausar: () => p?.pause(), ir: s => { tempo = s; p?.setCurrentTime(s); }, tempo: () => tempo, duracao: () => duracao, titulo: () => '',
     velocidade: v => p?.setPlaybackRate(v), mudo: sim => (sim ? p?.mute() : p?.unmute()), legenda: () => {},
-    destruir: () => { vivo = false; clearTimeout(prazo); p = null; caixa.replaceChildren(); },
+    quadro: d => el?.contentWindow?.postMessage({ academy: 'estado', ...d }, ORIGEM_BUNNY),
+    destruir: () => { vivo = false; clearTimeout(prazo); window.removeEventListener('message', ouvir); p = null; caixa.replaceChildren(); },
   };
 }
 const ADAPTADORES = { youtube, bunny };

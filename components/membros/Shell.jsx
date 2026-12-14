@@ -13,12 +13,13 @@ import { call } from '../api';
 import Assistente from './Assistente';
 import Icone from './Icone';
 import Andamento from './Andamento';
+import { aoVoltar, iniciar, limparAnexos } from './nativo';
 import '../roadmap/roadmap.css';
 import './membros.css';
 
 const Ctx = createContext(null);
 export const useMembros = () => useContext(Ctx);
-export const sair = async () => { try { await fetch('/api/auth/logout', { method: 'POST' }); } catch {} window.location.href = '/login'; };
+export const sair = async () => { await limparAnexos(); try { await fetch('/api/auth/logout', { method: 'POST' }); } catch {} window.location.href = '/login'; };
 const cookie = (k, v) => { document.cookie = `${k}=${v}; path=/membros; max-age=31536000; samesite=lax`; };
 export const quando = s => new Date(`${s.replace(' ', 'T')}Z`).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });   // o banco guarda em UTC
 export const iniciais = nome => nome.split(/\s+/).filter(Boolean).slice(0, 2).map(p => p[0].toUpperCase()).join('');
@@ -29,22 +30,24 @@ export function NaMoldura({ children }) {
   return moldura ? createPortal(children, moldura) : null;
 }
 
-export default function Shell({ user, areas, projetos, fonte, temaInicial, modoInicial, children }) {
-  const [tema, setTemaS] = useState(temaInicial), [editando, setEditandoS] = useState(modoInicial), [moldura, setMoldura] = useState(null), [suporte, setSuporte] = useState(''), [panel, togglePanel] = usePainel('mm:mb:panel', user.master);
+// app: o site está aberto no aplicativo do aluno, que só assiste. Nada de edição, venda, comentários nem das outras ferramentas
+export default function Shell({ app, user, areas, projetos, fonte, temaInicial, modoInicial, children }) {
+  const [tema, setTemaS] = useState(temaInicial), [editando, setEditandoS] = useState(modoInicial), [moldura, setMoldura] = useState(null), [suporte, setSuporte] = useState(''), [panel, togglePanel] = usePainel('mm:mb:panel', user.master && !app);
+  useEffect(() => { if (app) iniciar({ claro: tema === 'claro' }); }, [app, tema]);
   const setTema = useCallback(t => { cookie('mm_mb_tema', t); setTemaS(t); }, []);
   const setEditando = useCallback(v => { cookie('mm_mb_modo', v ? 'editar' : 'ver'); setEditandoS(v); }, []);
   const formulario = useRef(null);   // o modal de cadastro aberto, para a IA ler e preencher: { nivel, id, pai, valores(), aplicar() }
   // area: a que está aberta; nula para quem é aluno de várias e está vendo todas juntas. base: o início dela. editar: a pessoa está editando e manda aqui
-  const rota = usePathname(), area = useMemo(() => areaDaRota(partesDe(rota), areas, projetos, user.master || editando), [rota, areas, projetos, user.master, editando]);
+  const rota = usePathname(), area = useMemo(() => areaDaRota(partesDe(rota), areas, projetos, !app && (user.master || editando)), [app, rota, areas, projetos, user.master, editando]);
   const base = area ? area.url : '/membros', editar = editando && !!area?.gere;
-  const ctx = useMemo(() => ({ user, areas, area, base, editar, tema, setTema, editando, setEditando, moldura, setSuporte, formulario }), [user, areas, area, base, editar, tema, setTema, editando, setEditando, moldura]);
+  const ctx = useMemo(() => ({ app, user, areas, area, base, editar, tema, setTema, editando, setEditando, moldura, setSuporte, formulario }), [app, user, areas, area, base, editar, tema, setTema, editando, setEditando, moldura]);
   return (
     <Ctx.Provider value={ctx}>
-      <div ref={setMoldura} className={`mb-app ${fonte}${user.master && panel ? ' panel-open' : ''}`} data-tema={tema}>
+      <div ref={setMoldura} className={`mb-app ${fonte}${user.master && !app && panel ? ' panel-open' : ''}`} data-tema={tema} data-app={app || undefined}>
         <Suspense><Barra /></Suspense>
         {children}
-        {areas.some(a => a.gere) && <><Andamento /><Assistente /></>}
-        {user.master && <FeaturesPanel title="Funcionalidades da Academy" url="/api/funcionalidades/membros" levelKey="mm:mb:level" open={panel} onToggle={togglePanel} master editavel />}
+        {!app && areas.some(a => a.gere) && <><Andamento /><Assistente /></>}
+        {user.master && !app && <FeaturesPanel title="Funcionalidades da Academy" url="/api/funcionalidades/membros" levelKey="mm:mb:level" open={panel} onToggle={togglePanel} master editavel />}
         {suporte && !editar && <a className="mb-suporte" href={suporte} target="_blank" rel="noopener noreferrer" title="Falar com o suporte" aria-label="Falar com o suporte"><Icone n="suporte" t={24} /><i /></a>}
       </div>
     </Ctx.Provider>
@@ -52,7 +55,7 @@ export default function Shell({ user, areas, projetos, fonte, temaInicial, modoI
 }
 
 const LINKS = [['Início', null], ['Em andamento', 'andamento'], ['Novidades', 'novos'], ['Todos os cursos', 'todos']];
-// fecha ao clicar fora, com Esc e ao mudar de página
+// fecha ao clicar fora, com Esc, com o voltar do Android e ao mudar de página
 function useMenu() {
   const rota = usePathname(), [aberto, setAberto] = useState(false), ref = useRef(null);
   useEffect(() => { setAberto(false); }, [rota]);
@@ -60,7 +63,8 @@ function useMenu() {
     if (!aberto) return;
     const fora = e => { if (!ref.current?.contains(e.target)) setAberto(false); }, esc = e => { if (e.key === 'Escape') setAberto(false); };
     document.addEventListener('pointerdown', fora); document.addEventListener('keydown', esc);
-    return () => { document.removeEventListener('pointerdown', fora); document.removeEventListener('keydown', esc); };
+    const solta = aoVoltar(() => setAberto(false));
+    return () => { solta(); document.removeEventListener('pointerdown', fora); document.removeEventListener('keydown', esc); };
   }, [aberto]);
   return [aberto, setAberto, ref];
 }
@@ -73,6 +77,8 @@ function Busca() {
   const ir = v => router.replace(v.trim() ? `${base}?q=${encodeURIComponent(v.trim())}` : base);
   const buscar = v => { setTexto(v); clearTimeout(espera.current); if (v.trim()) espera.current = setTimeout(() => ir(v), 250); };
   const fechar = () => { clearTimeout(espera.current); setAberta(false); setTexto(''); if (vale) ir(''); };
+  const aoFechar = useRef(fechar); useEffect(() => { aoFechar.current = fechar; });
+  useEffect(() => (aberta ? aoVoltar(() => aoFechar.current()) : undefined), [aberta]);
   return (
     <div className={`mb-busca${aberta ? ' on' : ''}`}>
       <button type="button" className="mb-ic" aria-label="Buscar" aria-expanded={aberta} onClick={() => setAberta(true)}><Icone n="busca" t={20} /></button>
@@ -83,31 +89,32 @@ function Busca() {
 }
 
 function Barra() {
-  const { user, areas, area, base, editar, moldura, tema, setTema, editando, setEditando } = useMembros(), [trocar, setTrocar] = useState(false), [smtp, setSmtp] = useState(false);
+  const { app, user, areas, area, base, editar, moldura, tema, setTema, editando, setEditando } = useMembros(), [trocar, setTrocar] = useState(false), [smtp, setSmtp] = useState(false);
   const rota = usePathname(), q = useSearchParams(), [menu, setMenu, menuRef] = useMenu();
   const links = onde => [...LINKS, ...(editar ? [['Vídeos', 'videos'], ['Produtos', 'produtos'], ['Alunos', 'alunos']] : [])].map(([t, f]) => <Link key={t} className={onde} href={f ? `${base}?filtro=${f}` : base} aria-current={(rota === base || (rota === '/membros' && area)) && !q.get('q') && q.get('filtro') === f ? 'page' : undefined} onClick={() => setMenu(false)}>{t}</Link>);
   return (
     <header className="mb-nav">
       <div className="mb-nav-e">
-        <Link href={base} className="mb-logo" title={area?.nome}>{area?.nome || 'LUMEN'}</Link>
+        <Link href={base} className="mb-logo" title={area?.nome}>{area?.nome || (app ? 'Academy' : 'LUMEN')}</Link>
         <nav aria-label="Academy">{links()}</nav>
       </div>
       <div className="mb-nav-d">
-        {(area ? area.gere : areas.some(a => a.minha)) && <div className="mb-modo" role="group" aria-label="Modo da Academy">
+        {!app && (area ? area.gere : areas.some(a => a.minha)) && <div className="mb-modo" role="group" aria-label="Modo da Academy">
           <button type="button" aria-pressed={!editando} onClick={() => setEditando(false)}>Visualizar</button><button type="button" aria-pressed={editando} onClick={() => setEditando(true)}>Editar</button>
         </div>}
-        <Busca /><Sino />
+        <Busca />{!app && <Sino />}
         <div className="mb-menu" ref={menuRef}>
           <button type="button" className="mb-conta" aria-expanded={menu} aria-label="Minha conta" onClick={() => setMenu(!menu)}><span className="mb-avatar">{iniciais(user.nome)}</span><Icone n="baixo" t={16} className={menu ? 'vira' : ''} /></button>
           {menu && <div className="mb-drop">
             <div className="mb-drop-h"><span className="mb-avatar">{iniciais(user.nome)}</span><div><strong>{`${user.nome} ${user.sobrenome}`.trim()}</strong><small title={user.email}>{user.email}</small></div></div>
             {links('mb-so-cel')}
-            {user.master ? <button type="button" onClick={() => { setMenu(false); setTrocar(true); }}><Icone n="trocar" t={16} /> Trocar de Academy</button>
+            {app ? areas.length > 1 && <Link href="/membros"><Icone n="trocar" t={16} /> Trocar de Academy</Link>
+              : user.master ? <button type="button" onClick={() => { setMenu(false); setTrocar(true); }}><Icone n="trocar" t={16} /> Trocar de Academy</button>
               : areas.length > 1 && <>{!editar && !ehAluno(user) && <Link href="/membros" aria-current={area ? undefined : 'true'}><Icone n="grade" t={16} /> Todas as minhas Academies</Link>}{areas.map(a => <Link key={a.id} href={a.url} aria-current={area?.id === a.id ? 'true' : undefined}><Icone n="aula" t={16} /> <span>{a.nome}{a.minha && <small>minha Academy</small>}</span></Link>)}</>}
             <Link href="/membros/perfil"><Icone n="pessoa" t={16} /> Meu perfil</Link>
-            {areas.some(a => a.gere) && <button type="button" onClick={() => { setMenu(false); setSmtp(true); }}><Icone n="email" t={16} /> Meu e-mail de envio</button>}
+            {!app && areas.some(a => a.gere) && <button type="button" onClick={() => { setMenu(false); setSmtp(true); }}><Icone n="email" t={16} /> Meu e-mail de envio</button>}
             <button type="button" onClick={() => setTema(tema === 'claro' ? 'escuro' : 'claro')}><Icone n={tema === 'claro' ? 'lua' : 'sol'} t={16} /> {tema === 'claro' ? 'Tema escuro' : 'Tema claro'}</button>
-            {permitidas(user).filter(f => f.id !== 'membros').map(f => <a key={f.id} href={f.href}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={f.d} /></svg> Abrir o {f.nome}</a>)}
+            {(app ? [] : permitidas(user)).filter(f => f.id !== 'membros').map(f => <a key={f.id} href={f.href}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={f.d} /></svg> Abrir o {f.nome}</a>)}
             <button type="button" onClick={sair}><Icone n="sair" t={16} /> Sair da conta</button>
           </div>}
         </div>

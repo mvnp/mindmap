@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Academy</title>
+<style>
+  * { box-sizing: border-box; } html, body { height: 100%; margin: 0; }
+  body { display: grid; place-items: center; padding: 24px; background: #0e0d0e; color: #f5f5f7; font-family: system-ui, sans-serif; text-align: center; }
+  strong { display: block; margin-bottom: 28px; color: #e11d48; font-size: 28px; font-weight: 900; letter-spacing: .06em; }
+  h1 { margin: 0 0 10px; font-size: 21px; } p { margin: 0 0 28px; color: #a1a1aa; font-size: 16px; line-height: 1.5; }
+  button { min-height: 48px; padding: 0 30px; border: 0; border-radius: 999px; background: #e11d48; color: #fff; font: 600 16px system-ui, sans-serif; } button:disabled { opacity: .6; }
+</style>
+</head>
+<body>
+<main><strong>Academy</strong><h1>Não foi possível abrir a Academy.</h1><p>Confira a internet e tente de novo.</p><button type="button" id="de-novo">Tentar de novo</button></main>
+<script>
+  // também aparece quando o servidor responde com erro. Esta página não tem acesso aos plugins. O endereço do site vem depois do # (capacitor.config.js)
+  const b = document.getElementById('de-novo'), pronto = () => { b.disabled = false; b.textContent = 'Tentar de novo'; };
+  const abrir = () => { b.disabled = true; b.textContent = 'Abrindo…'; setTimeout(pronto, 10000); location.replace(location.hash.slice(1)); };
+  b.addEventListener('click', abrir); window.addEventListener('online', abrir);
+</script>
+</body>
+</html>

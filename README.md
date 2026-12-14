@@ -204,6 +204,10 @@ Quarta ferramenta, em `/membros`: cursos e mentorias em vídeo, com visual de st
 - **Anexos da aula:** texto, Markdown, CSV, PDF, planilhas, documentos e áudio, até 25 MB cada. **Comentários:** dois níveis, com áudio, texto ou PDF; as respostas aparecem no sino.
 - Código: `lib/membros*.js`, `app/api/membros/`, `app/membros/`, `components/membros/`. Tabelas `membros_*`; arquivos em `uploads/membros/`.
 
+### Aplicativo Android do aluno
+
+O app fica em `mobile/` (Capacitor) e abre o `/membros` publicado. Como gerar o APK: [mobile/README.md](mobile/README.md). No aplicativo o aluno só vê a Academy, sem preço nem link de compra; o usuário master vê todas as Academies e todos os cursos. A coluna `membros_videos.formato` (`16:9` ou `9:16`) vem da Bunny e decide se a tela cheia gira o aparelho.
+
 ## Landing Pages (gerador com IA)
 
 Quinta ferramenta, em `/landing-pages`: a pessoa cadastra a oferta, escolhe as seções e constrói a página conversando com a IA. É um produto à parte: ninguém tem acesso até o master liberar em **Usuários**. Cada um vê só as suas páginas.
