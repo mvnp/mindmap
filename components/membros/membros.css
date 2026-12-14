@@ -281,3 +281,47 @@
 .mb-app[data-app] .mb-ampliar { display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 44px; min-height: 44px; margin-left: auto; padding: 0 14px; font-size: 14px; }
 .mb-app[data-app] .cheia .mb-ampliar { position: absolute; top: calc(8px + env(safe-area-inset-top)); right: calc(8px + env(safe-area-inset-right)); padding: 0; background: var(--sombra); border-radius: 50%; }
 .mb-app[data-app]:has(.mb-player.cheia) { overflow: hidden; }
+
+/* Entrada e escolha da Academy */
+.mb-app.mb-acesso { background: var(--bg); padding: max(24px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom)); }
+.mb-app.mb-acesso .auth-card { background: var(--elev); border: 1px solid var(--borda); border-radius: var(--rg); padding: 26px 22px; }
+.mb-app.mb-acesso .auth-logo { color: var(--cor-t); font-size: 22px; font-weight: 800; margin-bottom: 32px; }
+.mb-app.mb-acesso h1 { font-size: 28px; letter-spacing: -.6px; }
+.mb-app.mb-acesso .auth-sub { margin: 8px 0 24px; color: var(--suave); font-size: 15px; line-height: 1.5; }
+.mb-app.mb-acesso .auth-form { gap: 18px; }
+.mb-app.mb-acesso .auth-field { gap: 7px; color: var(--texto); font-size: 14px; }
+.mb-app.mb-acesso input { background: var(--campo); color: var(--texto); border-color: var(--borda); min-height: 48px; font-size: 16px; }
+.mb-app.mb-acesso input:focus { outline-color: var(--cor-t); }
+.mb-app.mb-acesso .auth-btn { background: var(--cor); border-radius: 40px; min-height: 48px; }
+.mb-app.mb-acesso .auth-eye { color: var(--suave); background: transparent; }
+.mb-app.mb-acesso :is(a,.auth-link-btn) { color: var(--cor-t); display: grid; place-items: center; min-height: 44px; font-size: 14px; }
+.mb-app.mb-acesso .auth-err { color: var(--alerta); background: var(--alerta-f); }
+.mb-app.mb-acesso .auth-ok { color: var(--verde); background: var(--elev2); }
+.mb-app .mb-escolha > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: 18px; }
+.mb-app .mb-escolha a { display: flex; flex-direction: column; overflow: hidden; border-radius: var(--rg); background: var(--elev); border: 1px solid var(--borda); padding-bottom: 16px; transition: transform .2s; }
+.mb-app .mb-escolha a:active { transform: scale(.98); }
+.mb-app .mb-escolha :is(img,span) { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: grid; place-items: center; background: linear-gradient(135deg, var(--alerta-f), var(--elev2)); color: var(--cor-t); font-size: 40px; font-weight: 800; }
+.mb-app .mb-escolha b { margin: 16px 16px 0; font-size: 19px; }
+.mb-app .mb-escolha small { margin: 6px 16px 0; color: var(--suave); }
+
+/* Aluno no Android */
+.mb-app[data-app] { --pad: 16px; --r: 14px; }
+.mb-app[data-app] :is(button,.mb-card,.mb-escolha a,.mb-btn) { user-select: none; min-height: 44px; min-width: 44px; }
+.mb-app[data-app] .mb-drop > :is(a,button) { min-height: 44px; }
+.mb-app[data-app] .mb-drop > .mb-so-cel { display: flex; }
+.mb-app[data-app] :is(.mb-cursos .mb-trilho,.mb-grade) { grid-auto-flow: row; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 18px 12px; }
+.mb-app[data-app] .mb-cursos .mb-seta { display: none; }
+.mb-app[data-app] .mb-curso-app { display: grid; gap: 18px; padding: 24px var(--pad) 60px; }
+.mb-app[data-app] .mb-lado { position: static; max-height: none; }
+.mb-app[data-app] .mb-corpo { grid-template-columns: minmax(0,1fr); }
+.mb-app[data-app] .mb-modulo .mb-corpo { margin-top: 0; }
+.mb-app[data-app] .mb-player-q { margin-inline: calc(-1 * var(--pad)); }
+.mb-app[data-app] .mb-player-q .mb-player-n { margin-inline: var(--pad) !important; }
+.mb-app[data-app] .mb-player:not(.mb-vertical) { border-radius: 0; }
+.mb-app[data-app] .mb-lado .off { filter: grayscale(1); }
+.mb-app[data-app] .mb-banner { border-radius: 16px; overflow: hidden; margin: 12px var(--pad) 0; }
+
+.mb-app .mb-player.mb-vertical:not(.cheia) .mb-tela-i { bottom: 14%; }
+.mb-app .mb-player.mb-vertical:not(.cheia) .mb-tela-i strong { font-size: 18px; }
+.mb-app[data-app] .mb-player { --sombra: #0009; }
+.mb-app[data-app] .mb-player .mb-ampliar { color: inherit; }

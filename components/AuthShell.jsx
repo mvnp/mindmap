@@ -1,13 +1,17 @@
 'use client';
 import Link from 'next/link';
-import { useState } from 'react';
+import { createContext, useContext, useState } from 'react';
+
+export const ModoAuth = createContext(null);
+export const useAppAuth = () => !!useContext(ModoAuth);
 
 // Moldura comum das telas de login / cadastro / recuperação
 export function AuthShell({ title, subtitle, children, footer }) {
+  const fonte = useContext(ModoAuth);
   return (
-    <div className="auth-wrap">
+    <div className={fonte ? `mb-app mb-acesso auth-wrap ${fonte}` : 'auth-wrap'} data-app={fonte ? true : undefined}>
       <div className="auth-card">
-        <div className="auth-logo">mind<b>map</b></div>
+        <div className="auth-logo">{fonte ? 'Academy' : <>mind<b>map</b></>}</div>
         <h1>{title}</h1>
         {subtitle && <p className="auth-sub">{subtitle}</p>}
         {children}

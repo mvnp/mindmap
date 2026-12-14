@@ -80,7 +80,7 @@ export default function Inicio({ arvore, produtos, onde, editar, acoes, areas })
       <div className="mb-linhas" id="cursos">
         {!onde.curso && (areas.length > 1 ? areas : [null]).map(a => {
           const dela = a ? arvore.filter(p => p.area === a.id).flatMap(p => p.cursos) : cursos;
-          return dela.length > 0 && <Linha key={a?.id ?? 0} titulo={a?.nome || 'Cursos e mentorias'} href={a?.url}>{[...dela.filter(c => c.liberado), ...dela.filter(c => !c.liberado)].map(c => <CardCurso key={c.id} c={c} />)}</Linha>;
+          return dela.length > 0 && <Linha grade key={a?.id ?? 0} titulo={a?.nome || 'Cursos e mentorias'} href={a?.url}>{[...dela.filter(c => c.liberado), ...dela.filter(c => !c.liberado)].map(c => <CardCurso key={c.id} c={c} />)}</Linha>;
         })}
         {andando.length > 0 && <Linha titulo="Continue assistindo">{andando.map(m => <CardModulo key={m.id} m={m} />)}</Linha>}
         {onde.curso && linhas.map(g => (
