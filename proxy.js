@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { NextResponse } from 'next/server';
+import { desvioDoApp, ehApp } from './lib/app.js';
 
 // Primeira barreira: tudo exige sessão, exceto a landing page (/ e /landingpage), login, cadastro, recuperação/redefinição de senha e verificação.
 // (A validação real da sessão é feita no banco, nas rotas de API e na página inicial.)
@@ -41,6 +42,10 @@ export function proxy(req) {
       if (!ok) return NextResponse.json({ error: 'origem não permitida' }, { status: 403 });
     }
   }
+
+  // no aplicativo só existe a Academy
+  const desvio = !isApi && ehApp(req.headers) && desvioDoApp(pathname);
+  if (desvio) { const url = req.nextUrl.clone(); url.pathname = desvio; url.search = ''; return NextResponse.redirect(url); }
 
   if (PUBLIC_PAGES.includes(pathname) || PUBLIC_API.includes(pathname) || PUBLIC_PREFIXES.some(p => pathname.startsWith(p))) return NextResponse.next();
 

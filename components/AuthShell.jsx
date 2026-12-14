@@ -1,13 +1,15 @@
 'use client';
 import Link from 'next/link';
 import { useState } from 'react';
+import { useApp } from './ModoApp';
 
-// Moldura comum das telas de login / cadastro / recuperação
+// Moldura comum das telas de login / cadastro / recuperação. No aplicativo, a marca é a da Academy
 export function AuthShell({ title, subtitle, children, footer }) {
+  const app = useApp();
   return (
     <div className="auth-wrap">
       <div className="auth-card">
-        <div className="auth-logo">mind<b>map</b></div>
+        {app ? <div className="mb-logo">Academy</div> : <div className="auth-logo">mind<b>map</b></div>}
         <h1>{title}</h1>
         {subtitle && <p className="auth-sub">{subtitle}</p>}
         {children}

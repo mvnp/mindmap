@@ -29,7 +29,7 @@ function Descricao({ t }) {
 }
 
 export default function Inicio({ arvore, produtos, onde, editar, acoes, areas }) {
-  const { user } = useMembros(), sp = useSearchParams(), q = semAcento(sp.get('q')).trim(), filtro = sp.get('filtro');
+  const { app, user } = useMembros(), sp = useSearchParams(), q = semAcento(sp.get('q')).trim(), filtro = sp.get('filtro');
   const projetos = onde.projeto ? [onde.projeto] : arvore, cursos = onde.curso ? [onde.curso] : projetos.flatMap(p => p.cursos);
   const meus = cursos.filter(c => c.liberado), modulos = modulosDe(meus), abertos = modulos.filter(m => !m.bloqueado);
   const andando = abertos.map(m => ({ ...m, a: andamento(m.aulas) })).filter(m => m.a.visto && m.a.feitas < m.a.total).sort((a, b) => b.a.visto.localeCompare(a.a.visto));
@@ -80,7 +80,7 @@ export default function Inicio({ arvore, produtos, onde, editar, acoes, areas })
       <div className="mb-linhas" id="cursos">
         {!onde.curso && (areas.length > 1 ? areas : [null]).map(a => {
           const dela = a ? arvore.filter(p => p.area === a.id).flatMap(p => p.cursos) : cursos;
-          return dela.length > 0 && <Linha key={a?.id ?? 0} titulo={a?.nome || 'Cursos e mentorias'} href={a?.url}>{[...dela.filter(c => c.liberado), ...dela.filter(c => !c.liberado)].map(c => <CardCurso key={c.id} c={c} />)}</Linha>;
+          return dela.length > 0 && <Linha key={a?.id ?? 0} grade={app} titulo={a?.nome || 'Cursos e mentorias'} href={a?.url}>{[...dela.filter(c => c.liberado), ...dela.filter(c => !c.liberado)].map(c => <CardCurso key={c.id} c={c} />)}</Linha>;
         })}
         {andando.length > 0 && <Linha titulo="Continue assistindo">{andando.map(m => <CardModulo key={m.id} m={m} />)}</Linha>}
         {onde.curso && linhas.map(g => (

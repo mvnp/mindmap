@@ -7,3 +7,10 @@ mindmap.db*
 uploads/
 # lista do que ainda falta proteger: o repositório é público
 exportacoes/*seguranca*
+# aplicativo Android: a chave de assinatura, as senhas e os pacotes gerados nunca entram no git
+*.jks
+*.keystore
+assinatura.properties
+google-services.json
+*.apk
+*.aab
