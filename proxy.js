@@ -1,3 +1,4 @@
+import { ehApp } from './lib/app';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { NextResponse } from 'next/server';
@@ -29,6 +30,10 @@ export function proxy(req) {
     const url = req.nextUrl.clone();
     url.pathname = /^\/$|^\/(?:contato|senha)$|^\/(?:arquivo|produto)\/\d+$/.test(pathname) ? `/landingpage/~${dominio}${pathname === '/' ? '' : pathname}` : '/landingpage/~';
     return NextResponse.rewrite(url);
+  }
+
+  if (!isApi && ehApp(req.headers) && !/^\/(?:login|recuperar-senha|redefinir-senha|verificar|convite|membros(?:\/.*)?)$/.test(pathname)) {
+    return NextResponse.redirect(new URL(pathname === '/cadastro' ? '/login' : '/membros', req.url));
   }
 
   // proteção CSRF: requisições que alteram dados só valem do mesmo site

@@ -6,6 +6,7 @@ import { fmtSize, isEmptyHtml } from '@/lib/rich';
 import { MINIMO, andamento, duracaoCurta, retomar } from '@/lib/membros-core';
 import { call } from '../api';
 import { Texto } from '../RichText';
+import Conteudo from './Conteudo';
 import Comentarios from './Comentarios';
 import Icone from './Icone';
 import { CardCurso, CardModulo } from './Inicio';
@@ -42,7 +43,7 @@ function useDetalhe(url, versao) {
 export default function Modulo({ arvore, onde, editar, acoes }) {
   const { curso, categoria } = onde, [feito, setFeito] = useState({});   // progresso desta visita: id → { concluida, parte }
   useEffect(() => setFeito({}), [arvore]);
-  const { base } = useMembros(), modulos = useMemo(() => categoria.modulos.map(m => ({ ...m, aulas: m.aulas.map(a => ({ ...a, ...feito[a.id] })) })), [categoria, feito]);
+  const { app, base } = useMembros(), modulos = useMemo(() => categoria.modulos.map(m => ({ ...m, aulas: m.aulas.map(a => ({ ...a, ...feito[a.id] })) })), [categoria, feito]);
   const modulo = modulos.find(m => m.id === onde.modulo.id), aulas = modulos.filter(m => editar || !m.bloqueado).flatMap(m => m.aulas);
   const atual = onde.aula ? modulo.aulas.find(a => a.id === onde.aula.id) : retomar(modulo.aulas), k = aulas.findIndex(a => a.id === atual?.id);
   const [aberto, setAberto] = useState(modulo.id), [play, setPlay] = useState({ id: 0, n: 0 }), [erro, setErro] = useState(''), [marcando, setMarcando] = useState(false), alvo = useRef(null);
@@ -60,7 +61,10 @@ export default function Modulo({ arvore, onde, editar, acoes }) {
   }, [semAula, url, atualId]);
   useEffect(() => { setAberto(modulo.id); setErro(''); }, [modulo.id, atualId]);
 
-  const ir = a => { if (a && a.id !== atual?.id) window.history.pushState(null, '', a.url); };
+  const ir = a => { if (a && a.id !== atual?.id) {
+    window.history.pushState(null, '', a.url);
+    if (app) alvo.current?.scrollIntoView({ block: 'start' });
+  } };
   const progresso = (id, p) => setFeito(f => ({ ...f, [id]: { concluida: p.concluida, parte: p.parte, visto: new Date().toISOString().slice(0, 19).replace('T', ' ') } }));
   const concluir = async () => {
     setMarcando(true); setErro('');
@@ -72,18 +76,19 @@ export default function Modulo({ arvore, onde, editar, acoes }) {
   const edModulo = { ...acoes, editar: (n, x) => acoes.editar(n, x, categoria.formato) };
   const outros = [...categoria.modulos.filter(m => m.id !== modulo.id).map(m => ({ ...m, formato: categoria.formato })), ...curso.categorias.filter(g => g.id !== categoria.id).flatMap(g => g.modulos.map(m => ({ ...m, formato: g.formato })))].slice(0, 18);
   const cursos = outros.length ? [] : arvore.flatMap(p => p.cursos).filter(c => c.id !== curso.id);
+  const indisponivel = app && aula?.video && aula.video.provedor !== 'bunny';
   const material = aula && (aula.resumo || aula.descricao || !isEmptyHtml(aula.conteudo) || aula.arquivos.length > 0 || aula.hashtags.length > 0);
 
   return (
     <main className="mb-modulo">
-      <Banner imagem={imagem} alto>
+      {!app && <Banner imagem={imagem} alto>
         <Link className="mb-voltar" href={categoria.modulos.length > 1 ? categoria.url : base}><Icone n="volta" t={18} /> Voltar</Link>
         <span className="mb-sobre">{categoria.titulo}</span><h1>{modulo.titulo}</h1>{modulo.resumo && <p>{modulo.resumo}</p>}
         <div className="mb-meta"><span>{curso.ano}</span>{curso.nivel && <i>{curso.nivel}</i>}{modulos.length > 1 && <span>Módulo {modulos.indexOf(modulo) + 1} de {modulos.length}</span>}<span>{a.total} {a.total === 1 ? 'aula' : 'aulas'}</span>{segundos > 0 && <span>{duracaoCurta(segundos)}</span>}</div>
         {editar && <Ferramentas acoes={edModulo} nivel="modulo" item={onde.modulo} i={modulos.indexOf(modulo)} n={modulos.length} />}
         {atual && <div className="mb-acoes"><button type="button" className="mb-btn claro" onClick={() => assistir(atual.id)}><Icone n="play" t={18} /> {a.visto ? 'Continuar' : 'Começar'}</button></div>}
         {a.total > 0 && <div className="mb-banner-p"><Barrinha pct={a.pct} /><small>{a.pct}% concluído</small></div>}
-      </Banner>
+      </Banner>}
 
       <div className="mb-corpo">
         <div className="mb-principal" ref={alvo}>
@@ -91,8 +96,9 @@ export default function Modulo({ arvore, onde, editar, acoes }) {
           {atual && <>
             {erroAula && <div className="mb-sem-video" role="alert"><b>{erroAula}</b></div>}
             {!aula && !erroAula && <div className="mb-player"><div className="mb-tela">{imagem && <img src={arquivo(imagem)} alt="" />}<span className="mb-tela-s" /><div className="mb-tela-i"><small>Carregando…</small><strong>{atual.titulo}</strong></div></div></div>}
-            {aula?.video?.pronto && <Player key={`${aula.id}/${aula.video.id}`} aula={aula} info={`${modulo.titulo} · Aula ${modulo.aulas.indexOf(atual) + 1} de ${modulo.aulas.length}`} imagem={imagem} parte={atual.parte} iniciar={play.id === aula.id ? play.n : 0} onProgresso={p => progresso(aula.id, p)} />}
-            {aula?.video && !aula.video.pronto && <div className="mb-sem-video" role="status"><small>{modulo.titulo} · Aula {modulo.aulas.indexOf(atual) + 1} de {modulo.aulas.length}</small><b>{atual.titulo}</b><span>O vídeo desta aula está sendo preparado. Volte em alguns minutos.</span></div>}
+            {indisponivel && <div className="mb-sem-video" role="status"><b>{atual.titulo}</b><span>Esta aula ainda não está disponível no aplicativo. Assista pelo site.</span></div>}
+            {!indisponivel && aula?.video?.pronto && <Player key={`${aula.id}/${aula.video.id}`} aula={aula} info={`${modulo.titulo} · Aula ${modulo.aulas.indexOf(atual) + 1} de ${modulo.aulas.length}`} imagem={imagem} parte={atual.parte} iniciar={play.id === aula.id ? play.n : 0} onProgresso={p => progresso(aula.id, p)} />}
+            {!indisponivel && aula?.video && !aula.video.pronto && <div className="mb-sem-video" role="status"><small>{modulo.titulo} · Aula {modulo.aulas.indexOf(atual) + 1} de {modulo.aulas.length}</small><b>{atual.titulo}</b><span>O vídeo desta aula está sendo preparado. Volte em alguns minutos.</span></div>}
             {aula && !aula.video && <div className="mb-sem-video"><small>{modulo.titulo} · Aula {modulo.aulas.indexOf(atual) + 1} de {modulo.aulas.length}</small><b>{atual.titulo}</b><span>Esta aula não tem vídeo. O material está logo abaixo.</span></div>}
             <div className="mb-passos">
               <button type="button" className="mb-btn" disabled={k < 1} onClick={() => ir(aulas[k - 1])}><Icone n="esq" t={17} /> Anterior</button>
@@ -106,37 +112,13 @@ export default function Modulo({ arvore, onde, editar, acoes }) {
               {aula.arquivos.length > 0 && <><h3>Material da aula</h3><Anexos lista={aula.arquivos} /></>}<Temas l={aula.hashtags} /></section>}
           </>}
           {(modulo.descricao || !isEmptyHtml(texto?.conteudo)) && <section className="mb-painel"><h2>Sobre o módulo</h2>{modulo.descricao && <p className="mb-texto">{modulo.descricao}</p>}{!isEmptyHtml(texto?.conteudo) && <Texto html={texto.conteudo} />}</section>}
-          <Sobre c={curso} temas={modulo.hashtags} />
-          {atual && !erroAula && <Comentarios key={atual.id} aulaId={atual.id} />}
+          {!app && <Sobre c={curso} temas={modulo.hashtags} />}
+          {!app && atual && !erroAula && <Comentarios key={atual.id} aulaId={atual.id} />}
         </div>
 
-        <aside className="mb-lado" aria-label="Conteúdo do curso">
-          <h2>Conteúdo do curso</h2>
-          {modulos.map((m, i) => {
-            const trancado = m.bloqueado && !editar, on = aberto === m.id && !trancado, p = andamento(m.aulas);
-            return (
-              <section key={m.id} className={`${on ? 'on' : ''}${m.bloqueado ? ' off' : ''}`}>
-                <button type="button" className="mb-lado-h" aria-expanded={on} disabled={trancado} title={trancado ? 'Indisponível no momento' : undefined} onClick={() => setAberto(on ? null : m.id)}>
-                  <span><small>Módulo {i + 1}</small><b>{m.titulo}</b></span>
-                  {m.bloqueado ? <Icone n="cadeado" t={16} /> : <em>{p.total > 0 && p.feitas === p.total && <Icone n="certo" t={14} />}{p.feitas}/{p.total}</em>}{!trancado && <Icone n="baixo" t={18} className={on ? 'vira' : ''} />}
-                </button>
-                {on && <ul>
-                  {m.aulas.map((x, j) => <li key={x.id}>
-                    <button type="button" className={`mb-aula${x.id === atual?.id ? ' on' : ''}`} aria-current={x.id === atual?.id ? 'true' : undefined} onClick={() => ir(x)}>
-                      <Icone n={x.concluida ? 'feito' : x.id === atual?.id ? 'aula' : 'circulo'} t={18} className={x.concluida ? 'ok' : x.id === atual?.id ? 'cor' : ''} /><span>{x.titulo}{x.concluida && <i className="mb-so-leitor"> (concluída)</i>}</span>{x.duracao > 0 && <small>{duracaoCurta(x.duracao)}</small>}
-                    </button>
-                    {editar && <Ferramentas acoes={acoes} nivel="aula" item={x} i={j} n={m.aulas.length} />}
-                  </li>)}
-                  {!m.aulas.length && !editar && <li className="mb-lado-v">Nenhuma aula ainda.</li>}
-                  {editar && <li><button type="button" className="mb-aula nova" onClick={() => acoes.novo('aula', m.id)}><Icone n="mais" t={18} /><span>Nova aula</span></button></li>}
-                </ul>}
-              </section>
-            );
-          })}
-          {editar && <button type="button" className="mb-aula nova" onClick={() => acoes.novo('modulo', categoria.id, categoria.formato)}><Icone n="mais" t={18} /><span>Novo módulo</span></button>}
-        </aside>
+        <Conteudo {...{ categoria, modulos, aberto, setAberto, atual, ir, editar, acoes }} />
       </div>
-      {(outros.length > 0 || cursos.length > 0) && <div className="mb-linhas"><Linha titulo="Mais como este">{[...outros.map(m => <CardModulo key={`m${m.id}`} m={m} editar={editar} />), ...cursos.map(c => <CardCurso key={`c${c.id}`} c={c} />)]}</Linha></div>}
+      {!app && (outros.length > 0 || cursos.length > 0) && <div className="mb-linhas"><Linha titulo="Mais como este">{[...outros.map(m => <CardModulo key={`m${m.id}`} m={m} editar={editar} />), ...cursos.map(c => <CardCurso key={`c${c.id}`} c={c} />)]}</Linha></div>}
     </main>
   );
 }

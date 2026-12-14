@@ -1,4 +1,5 @@
-import { cookies } from 'next/headers';
+import { ehApp } from '@/lib/app';
+import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import SemFerramenta from '@/components/SemFerramenta';
 import Tela from '@/components/membros/Tela';
@@ -16,12 +17,13 @@ export const metadata = { title: 'Academy' };
 
 // /membros · /membros/area/<Academy> · /membros/<projeto>/<curso>/<categoria>/<módulo>/<aula>: quem lê o endereço é a tela, que troca de aula sem recarregar
 export default async function MembrosPage({ params, searchParams }) {
+  const app = ehApp(await headers());
   const user = userFromToken((await cookies()).get(COOKIE)?.value), { slug = [] } = await params;
   if (!user) redirect(`/login?next=${encodeURIComponent(['/membros', ...slug].join('/'))}`);
-  if (!pode(user, 'membros')) return <SemFerramenta user={user} nome="Academy" />;
+  if (!pode(user, 'membros')) return <SemFerramenta app={app} user={user} nome="Academy" />;
   const caminho = `/membros/${slug.join('/')}`; await barrarAluno(user, caminho);
   if (ehAluno(user) && escolherAcademy(user, partesDe(caminho), await searchParams)) return <EscolherAcademy />;
   // o master carrega uma Academy por vez
   const areas = user.master ? areasDe(user) : [], area = user.master ? areaDaRota(partesDe(caminho), areas, projetosDe(areas), true)?.id : undefined;
-  return <Tela arvore={arvore(user, area)} produtos={produtosPara(user, area)} />;
+  return <Tela arvore={arvore(user, area, app)} produtos={app ? [] : produtosPara(user, area)} />;
 }
