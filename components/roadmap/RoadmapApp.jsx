@@ -311,7 +311,7 @@ export default function RoadmapApp({ user, initial, initialItem, initialProject,
       {dlg?.k === 'importar' && <ImportProject call={call} onDone={async id => { await reload(); await nav(id); }} onClose={() => setDlg(null)} />}
       {dlg?.k === 'item' && projeto && <ItemModal {...common} categorias={catsDe(projeto)} projeto={projeto} data={dlg.data} onCreated={created} onClose={() => setDlg(null)} />}
       {dlg?.k === 'kanban' && item && <EnviarKanban key={`kb${item.id}`} origem={{ tipo: 'roadmap', item: item.id }} oque="Roadmap" nome={item.titulo || 'Sem título'} links={vinculos[item.id]}
-        opcoes={[!vazio && ['roteiro', 'Incluir o roteiro completo'], item.arquivos.length > 0 && ['anexos', `Copiar os anexos (${item.arquivos.length})`]].filter(Boolean)}
+        opcoes={[!vazio && ['roteiro', 'Incluir o roteiro completo'], item.arquivos.some(f => f.tipo !== 'video') && ['anexos', `Copiar os anexos (${item.arquivos.filter(f => f.tipo !== 'video').length}${item.arquivos.some(f => f.tipo === 'video') ? ', sem os vídeos' : ''})`]].filter(Boolean)}
         antes={flush} onMudou={relerVinculos} onClose={() => setDlg(null)} />}
       {dlg?.k === 'share' && projeto && <ShareModal api={`/api/roadmap/projetos/${projeto.id}`} caminho="/roadmap?u=" alvo="projeto" onClose={() => { setDlg(null); reload().catch(() => {}); }} />}
       {dlg?.k === 'diretivas' && projeto && <DirectivesModal call={call} projeto={projeto} onChanged={directivesSaved} onClose={() => setDlg(null)} />}

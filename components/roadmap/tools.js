@@ -8,7 +8,7 @@ import { fileToImage } from '../ai/screenshot';
 
 export const TEXT_FIELDS = ['titulo', 'resumo', 'conteudo', 'formato', 'duracao', 'publico', 'objetivo', 'tom', 'briefing'];
 const MAX_PDF = 5 * 1024 * 1024, MAX_READ = 60000;
-const BINARY = /\.(png|jpe?g|gif|webp|avif|bmp|pdf|mp3|wav|ogg|oga|m4a|aac|flac|opus|weba)$/i;
+const BINARY = /\.(png|jpe?g|gif|webp|avif|bmp|pdf|mp3|wav|ogg|oga|m4a|aac|flac|opus|weba|mp4|m4v|mov|webm|ogv)$/i;
 const ok = (text, label, extra) => ({ text, label, ...extra });
 const short = (t, n = 46) => (String(t).length > n ? `${String(t).slice(0, n - 1)}…` : String(t));
 const cut = (t, n) => (t.length > n ? `${t.slice(0, n)}\n… (cortado: mais ${t.length - n} caracteres)` : t);
@@ -127,7 +127,7 @@ export function makeRoadmapTools(h) {
       const r = await target(i.id), f = r.arquivos.find(x => x.id === Number(i.arquivo_id));
       if (!f) throw new Error(`não há arquivo ${i.arquivo_id} neste roadmap`);
       const label = `📖 Leu ${short(f.nome)}`;
-      if (f.tipo === 'audio') throw new Error('não é possível ler arquivos de áudio');
+      if (f.tipo === 'audio' || f.tipo === 'video') throw new Error(`não é possível ler arquivos de ${f.tipo === 'audio' ? 'áudio' : 'vídeo'}`);
       if (f.tipo === 'pdf' && f.tamanho > MAX_PDF) throw new Error('PDF grande demais para ler (máx. 5 MB)');
       const res = await fetch(itemUrl(r.id, `/arquivos/${f.id}?dl=1`)); if (!res.ok) throw new Error('não consegui baixar o arquivo');
       const blob = await res.blob();
