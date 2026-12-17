@@ -17,6 +17,7 @@ import { AVALIAR, DirectivesModal, DirectivesPanel, Nota } from './Directives';
 import ImportProject from './ImportProject';
 import ItemList from './ItemList';
 import Notepad from './Notepad';
+import ShareModal from '../ShareModal';
 import { exportPdf } from './pdf';
 import { makeRoadmapTools, TEXT_FIELDS } from './tools';
 import './roadmap.css';
@@ -26,7 +27,7 @@ const cleaned = f => (f.conteudo === undefined ? f : { ...f, conteudo: clean(f.c
 const GERAR = 'Escreva o roteiro completo a partir das especificações deste roadmap, preencha o resumo e avalie o resultado em todas as diretivas.';
 const MELHORAR = 'Melhore este roteiro aplicando as sugestões das diretivas com as notas mais baixas, começando pelas de maior peso, e reavalie. Mantenha a minha voz e o que já funciona.';
 
-export default function RoadmapApp({ user, initial, initialItem, initialProject, initialSideOpen, initialView, initialModo }) {
+export default function RoadmapApp({ user, initial, initialItem, initialProject, initialSideOpen, initialView, initialModo, semAcesso }) {
   const [data, setData] = useState(initial);               // { categorias, projetos, opcoes, temChaveUsuario }
   const [pid, setPid] = useState(initialItem?.projeto_id ?? (initial.projetos.some(p => p.id === initialProject) ? initialProject : initial.projetos[0]?.id ?? null));
   const [item, setItem] = useState(initialItem);
@@ -38,13 +39,16 @@ export default function RoadmapApp({ user, initial, initialItem, initialProject,
   const [ask2, setAsk2] = useState(null);                  // exclusão pedida pela IA, esperando o usuário: { title, names, text, done(bool) }
   const [dlg, setDlg] = useState(null);                    // { k: 'projeto' | 'item' | 'diretivas' | 'del', ... }
   const [save, setSave] = useState('');                    // '' | 'pendente' | 'salvando' | 'salvo' | mensagem de erro
-  const [notice, setNotice] = useState('');
+  const [notice, setNotice] = useState(semAcesso ? 'Este projeto não existe ou não foi compartilhado com você.' : '');
   const [dbOpen, setDbOpen] = useState(false);
   const [panel, togglePanel] = usePainel('mm:rm:panel', user.master);   // painel de funcionalidades (direita), fechado por padrão
   const [busy, setBusy] = useState(false);                 // IA trabalhando: o editor fica travado
   const [chat, setChat] = useState({ open: false, wide: false });
   const [pendente, setPendente] = useState(null);          // pedido a enviar quando o roadmap recém-criado estiver na tela
   const projeto = data.projetos.find(p => p.id === pid) || null;
+  // papel no projeto aberto: o dono faz tudo; o editor mexe nos roadmaps e nas diretivas; o leitor só vê
+  const dono = projeto?.papel === 'owner', podeEditar = !!projeto && projeto.papel !== 'viewer';
+  const modoV = podeEditar ? modo : 'ver';
   const [vinculos, relerVinculos] = useVinculos('item_id', '', pode(user, 'kanban'));   // cards do Kanban ligados a cada roadmap
 
   // referências para o que roda fora da renderização (salvamento automático e ferramentas da IA)
@@ -52,7 +56,8 @@ export default function RoadmapApp({ user, initial, initialItem, initialProject,
   useEffect(() => { modoRef.current = modo; document.cookie = `mm_rm_modo=${modo}; Path=/; Max-Age=31536000; SameSite=Lax`; }, [modo]);
   const putData = useCallback(d => { dataRef.current = d; setData(d); }, []);
   const putItem = useCallback(i => { itemRef.current = i; setItem(i); }, []);
-  const reload = useCallback(async () => { putData(await call('/api/roadmap')); }, [putData]);
+  // um projeto público aberto pelo link (avulso) continua na lista ao recarregar
+  const reload = useCallback(async () => { const u = dataRef.current.projetos.find(p => p.avulso)?.uuid; putData(await call(`/api/roadmap${u ? `?u=${u}` : ''}`)); }, [putData]);
   // reflete na sidebar e nos cartões o que mudou num roadmap
   const syncRow = useCallback(i => {
     const row = x => (x.id === i.id ? { ...x, titulo: i.titulo, resumo: i.resumo, formato: i.formato, categoria_id: i.categoria_id, nota: i.nota, data: i.data, updated_at: i.updated_at } : x);
@@ -143,7 +148,10 @@ export default function RoadmapApp({ user, initial, initialItem, initialProject,
   const sendRef = useRef(null), api = useRef(null);
   useEffect(() => {
     const t = makeRoadmapTools({
-      live: () => ({ projeto: dataRef.current.projetos.find(p => p.id === pidRef.current), projetos: dataRef.current.projetos, categorias: dataRef.current.categorias, item: itemRef.current, modo: modoRef.current }),
+      live: () => {
+        const projeto = dataRef.current.projetos.find(p => p.id === pidRef.current);
+        return { projeto, projetos: dataRef.current.projetos, categorias: dataRef.current.categorias.filter(c => c.user_id === (projeto?.user_id ?? user.id)), item: itemRef.current, modo: modoRef.current };
+      },
       call, flush, show, reload, setMode: setModo, open: id => go(null, id),
       confirm: (title, names, text) => new Promise(done => setAsk2({ title, names, text, done })),
       // a IA excluiu roadmaps: se o que está aberto foi junto, volta para o projeto
@@ -153,7 +161,7 @@ export default function RoadmapApp({ user, initial, initialItem, initialProject,
       },
     });
     api.current = { readOnly: false, context: t.context, exec: t.exec, begin: t.begin, undoContent: t.undo, end: () => {}, reset: () => {} };
-  }, [flush, show, reload, go, putItem]);
+  }, [flush, show, reload, go, putItem, user.id]);
   const ask = async t => { if (busy) return; try { await flush(); } catch { return; } sendRef.current?.(t); };
   const onChat = useCallback((open, wide) => setChat({ open, wide }), []);
   useEffect(() => { if (pendente && item?.id === pendente.id) { setPendente(null); sendRef.current?.(pendente.t); } }, [pendente, item]);
@@ -168,6 +176,7 @@ export default function RoadmapApp({ user, initial, initialItem, initialProject,
   };
 
   const cat = id => data.categorias.find(c => c.id === id);
+  const catsDe = p => data.categorias.filter(c => c.user_id === (p?.user_id ?? user.id));   // cada projeto usa as categorias do dono dele
   const grupos = p => {   // roadmaps do projeto por categoria; "sem categoria" por último
     const g = new Map();
     for (const i of p.itens) {
@@ -177,31 +186,34 @@ export default function RoadmapApp({ user, initial, initialItem, initialProject,
     }
     return [...g.values()].sort((a, b) => !a.id - !b.id || a.nome.localeCompare(b.nome));
   };
-  const common = { call, categorias: data.categorias, onChanged: reload };
+  const common = { call, categorias: catsDe(null), onChanged: reload };
   const saveTxt = { pendente: 'Alterações não salvas…', salvando: 'Salvando…', salvo: 'Salvo ✓' }[save];
   const vazio = !item || isEmptyHtml(item.conteudo);
 
+  const arvore = p => (
+    <section key={p.id} className={p.id === pid ? 'on' : ''}>
+      <div className="rm-p">
+        <button className="nm" disabled={busy} title={p.descricao || p.nome} onClick={() => nav(p.id)}>{p.nome}{(p.dono || cat(p.categoria_id)) && <small>{p.dono ? `de ${p.dono}` : cat(p.categoria_id).nome}</small>}</button>
+        {p.id === pid && <>
+          {p.papel !== 'viewer' && <button className="icon" title="Novo roadmap" aria-label="Novo roadmap" disabled={busy} onClick={() => setDlg({ k: 'item' })}>＋</button>}
+          {p.papel === 'owner' && <button className="icon" title="Configurar projeto: token, modelo e prompt" aria-label="Configurar projeto" onClick={() => setDlg({ k: 'projeto', projeto: p })}>⚙</button>}
+        </>}
+      </div>
+      {p.id === pid && grupos(p).map(g => (
+        <div key={g.id} className="rm-g"><h5 style={{ '--c': g.cor }}>{g.nome}</h5>
+          {g.itens.map(i => <button key={i.id} disabled={busy} className={i.id === item?.id ? 'on' : ''} onClick={() => nav(p.id, i.id)}><span>{i.titulo || 'Sem título'}</span><Nota n={i.nota} /></button>)}
+        </div>
+      ))}
+    </section>
+  );
+  const meus = data.projetos.filter(p => p.papel === 'owner'), comigo = data.projetos.filter(p => p.papel !== 'owner');
   const sidebar = (
     <ToolSide current="roadmap" nome={['road', 'map']} rotulo="Roadmap" user={user} open={side} onToggle={toggleSide} onDb={() => setDbOpen(true)} onLogout={logout}>
       <div className="side-h">Projetos <button className="icon" style={{ marginLeft: 'auto' }} title="Importar projeto" aria-label="Importar projeto" disabled={busy} onClick={() => setDlg({ k: 'importar' })}>⬆</button><button className="icon" title="Novo projeto" aria-label="Novo projeto" onClick={() => setDlg({ k: 'projeto' })}>＋</button></div>
       <div className="rm-tree">
-        {data.projetos.map(p => (
-          <section key={p.id} className={p.id === pid ? 'on' : ''}>
-            <div className="rm-p">
-              <button className="nm" disabled={busy} title={p.descricao || p.nome} onClick={() => nav(p.id)}>{p.nome}{cat(p.categoria_id) && <small>{cat(p.categoria_id).nome}</small>}</button>
-              {p.id === pid && <>
-                <button className="icon" title="Novo roadmap" aria-label="Novo roadmap" disabled={busy} onClick={() => setDlg({ k: 'item' })}>＋</button>
-                <button className="icon" title="Configurar projeto: token, modelo e prompt" aria-label="Configurar projeto" onClick={() => setDlg({ k: 'projeto', projeto: p })}>⚙</button>
-              </>}
-            </div>
-            {p.id === pid && grupos(p).map(g => (
-              <div key={g.id} className="rm-g"><h5 style={{ '--c': g.cor }}>{g.nome}</h5>
-                {g.itens.map(i => <button key={i.id} disabled={busy} className={i.id === item?.id ? 'on' : ''} onClick={() => nav(p.id, i.id)}><span>{i.titulo || 'Sem título'}</span><Nota n={i.nota} /></button>)}
-              </div>
-            ))}
-          </section>
-        ))}
-        {!data.projetos.length && <p className="rpanel-empty">Nenhum projeto ainda.</p>}
+        {meus.map(arvore)}
+        {!meus.length && <p className="rpanel-empty">Nenhum projeto ainda.</p>}
+        {comigo.length > 0 && <><div className="side-h rm-comigo">Compartilhados comigo</div>{comigo.map(arvore)}</>}
       </div>
     </ToolSide>
   );
@@ -219,19 +231,21 @@ export default function RoadmapApp({ user, initial, initialItem, initialProject,
   const projectPage = projeto && !item && (
     <div className="rm-page">
       <header className="rm-ph">
-        <div><h1>{projeto.nome}</h1>{projeto.descricao && <p>{projeto.descricao}</p>}</div>
+        <div><h1>{projeto.nome}</h1>{projeto.descricao && <p>{projeto.descricao}</p>}
+          {!dono && <p className="rm-papel">Projeto de {projeto.dono} · {podeEditar ? 'você pode editar os roadmaps' : 'somente leitura'}</p>}</div>
         <div className="rm-acts">
           {projeto.itens.length > 0 && vistas}
-          <button className="rm-btn" onClick={() => setDlg({ k: 'diretivas' })}>Diretivas</button>
+          {podeEditar && <button className="rm-btn" onClick={() => setDlg({ k: 'diretivas' })}>Diretivas</button>}
+          {dono && <><button className="rm-btn" onClick={() => setDlg({ k: 'share' })}>Compartilhar</button>
           <button className="rm-btn" onClick={() => setDlg({ k: 'projeto', projeto })}>⚙ Configurar</button>
           <a className="rm-btn" href={`/api/roadmap/projetos/${projeto.id}/exportar`} download={`roadmap-${projeto.nome.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').toLowerCase() || projeto.id}.json`} title="Baixar o projeto inteiro, com os anexos, para importar em outro lugar">Exportar</a>
-          <button className="rm-btn" disabled={busy} onClick={() => setDlg({ k: 'del', projeto })}>Excluir</button>
-          <button className="rm-btn red" disabled={busy} onClick={() => setDlg({ k: 'item' })}>＋ Novo roadmap</button>
+          <button className="rm-btn" disabled={busy} onClick={() => setDlg({ k: 'del', projeto })}>Excluir</button></>}
+          {podeEditar && <button className="rm-btn red" disabled={busy} onClick={() => setDlg({ k: 'item' })}>＋ Novo roadmap</button>}
         </div>
       </header>
-      {!projeto.itens.length && <div className="rm-empty small"><p>Nenhum roadmap neste projeto. Crie o primeiro em “Novo roadmap” ou peça direto à IA.</p></div>}
-      {vista === 'lista' && projeto.itens.length > 0 && <ItemList key={pid} vinculos={vinculos} itens={projeto.itens} cat={cat} disabled={busy} onOpen={id => nav(pid, id)} onReorder={ids => reorder(pid, ids)} />}
-      {vista === 'mes' && projeto.itens.length > 0 && <Calendar key={pid} itens={projeto.itens} cat={cat} disabled={busy} mes={mes} setMes={setMes} onDate={setDate} onOpen={id => nav(pid, id)} onNew={data => setDlg({ k: 'item', data })} />}
+      {!projeto.itens.length && <div className="rm-empty small"><p>{podeEditar ? 'Nenhum roadmap neste projeto. Crie o primeiro em “Novo roadmap” ou peça direto à IA.' : 'Nenhum roadmap neste projeto ainda.'}</p></div>}
+      {vista === 'lista' && projeto.itens.length > 0 && <ItemList key={pid} vinculos={vinculos} itens={projeto.itens} cat={cat} disabled={busy} onOpen={id => nav(pid, id)} onReorder={podeEditar ? ids => reorder(pid, ids) : undefined} />}
+      {vista === 'mes' && projeto.itens.length > 0 && <Calendar key={pid} itens={projeto.itens} cat={cat} disabled={busy} mes={mes} setMes={setMes} onDate={podeEditar ? setDate : undefined} onOpen={id => nav(pid, id)} onNew={data => setDlg({ k: 'item', data })} />}
       {vista === 'cards' && grupos(projeto).map(g => (
         <section key={g.id} className="rm-sec"><h2 style={{ '--c': g.cor }}>{g.nome}</h2>
           <div className="rm-cards">
@@ -244,37 +258,37 @@ export default function RoadmapApp({ user, initial, initialItem, initialProject,
     </div>
   );
 
-  const campoAi = projeto && item && itemAi(call, projeto, item, data.categorias);
+  const campoAi = projeto && item && itemAi(call, projeto, item, catsDe(projeto));
   const itemPage = projeto && item && (
     <div className="rm-page">
       <header className="rm-head">
         <button className="rm-crumb" disabled={busy} title="Ver todos os roadmaps do projeto" onClick={() => nav(pid)}>‹ {projeto.nome}</button>
         <span className={`rm-save${saveTxt || !save ? '' : ' bad'}`} role="status">{saveTxt || (save && `Não salvou: ${save}`)}{!saveTxt && save && <button onClick={() => flush().catch(() => {})}>Tentar de novo</button>}</span>
         <div className="rm-tools">
-          <CoverPrompt key={`capa${item.id}`} itemId={item.id} call={call} antes={flush} disabled={busy} onError={setNotice} onConfig={() => setDlg({ k: 'projeto', projeto })} />
+          {podeEditar && <CoverPrompt key={`capa${item.id}`} itemId={item.id} call={call} antes={flush} disabled={busy} onError={setNotice} onConfig={() => dono ? setDlg({ k: 'projeto', projeto }) : setNotice(`O token da API deste projeto é configurado por ${projeto.dono}. Sem ele, a IA usa o token do seu assistente.`)} />}
           {vistas}
-          <span className="rm-seg" role="group" aria-label="Interface">
+          {podeEditar && <span className="rm-seg" role="group" aria-label="Interface">
             <button className={modo === 'editar' ? 'on' : ''} aria-pressed={modo === 'editar'} onClick={() => setModo('editar')}>Editar</button>
             <button className={modo === 'ver' ? 'on' : ''} aria-pressed={modo === 'ver'} onClick={() => setModo('ver')}>Visualizar</button>
-          </span>
-          {modo === 'ver' && <button className="rm-btn" title="Abre a impressão do navegador: escolha “Salvar como PDF”" onClick={pdf}>Exportar PDF</button>}
-          <button className="rm-btn red" disabled={busy} onClick={() => ask(vazio ? GERAR : MELHORAR)}>✦ {vazio ? 'Gerar roteiro' : 'Melhorar'}</button>
-          <button className="rm-btn" disabled={busy || vazio} onClick={() => ask(AVALIAR)}>✦ Avaliar</button>
+          </span>}
+          {modoV === 'ver' && <button className="rm-btn" title="Abre a impressão do navegador: escolha “Salvar como PDF”" onClick={pdf}>Exportar PDF</button>}
+          {podeEditar && <><button className="rm-btn red" disabled={busy} onClick={() => ask(vazio ? GERAR : MELHORAR)}>✦ {vazio ? 'Gerar roteiro' : 'Melhorar'}</button>
+          <button className="rm-btn" disabled={busy || vazio} onClick={() => ask(AVALIAR)}>✦ Avaliar</button></>}
           {pode(user, 'kanban') && <button className="rm-btn rm-kb" disabled={busy} title={vinculos[item.id] ? 'Ver o card vinculado ou enviar para outro quadro' : 'Cria um card do Kanban vinculado a este roadmap'} onClick={() => setDlg({ k: 'kanban' })}>{vinculos[item.id] ? <SeloKanban links={vinculos[item.id]} comNome /> : 'Enviar para o Kanban'}</button>}
-          <button className="rm-btn" disabled={busy} title="Excluir este roadmap" aria-label="Excluir este roadmap" onClick={() => setDlg({ k: 'del', item })}>🗑</button>
+          {podeEditar && <button className="rm-btn" disabled={busy} title="Excluir este roadmap" aria-label="Excluir este roadmap" onClick={() => setDlg({ k: 'del', item })}>🗑</button>}
         </div>
       </header>
       <div className="rm-title">
-        {modo === 'ver'
+        {modoV === 'ver'
           ? <><h1>{item.titulo || 'Sem título'}</h1>{cat(item.categoria_id) && <span className="rm-cat" style={{ '--c': cat(item.categoria_id).cor }}>{cat(item.categoria_id).nome}</span>}{item.data && <span className="rm-cat dt">{dataBR(item.data)}</span>}</>
           : <><AiField ai={campoAi} campo="item.titulo" key={item.id} className="big" maxLength={200} value={item.titulo} disabled={busy} aria-label="Título" placeholder="Título do roteiro" onChange={v => edit({ titulo: v })} />
-              <CategorySelect {...common} ia={campoAi} value={item.categoria_id} disabled={busy} onChange={v => edit({ categoria_id: v })} />
+              <CategorySelect {...common} categorias={catsDe(projeto)} semNova={!dono} ia={campoAi} value={item.categoria_id} disabled={busy} onChange={v => edit({ categoria_id: v })} />
               <DateField className="rm-date" value={item.data} disabled={busy} aria-label="Data no calendário" title="Data no calendário" onChange={v => edit({ data: v })} /></>}
       </div>
       <div className="rm-grid">
-        <Notepad key={`np${item.id}`} ai={campoAi} item={item} rev={rev} modo={modo} locked={busy} edit={edit} call={call}
+        <Notepad key={`np${item.id}`} ai={campoAi} item={item} rev={rev} modo={modoV} locked={busy} edit={edit} call={call}
           onItem={i => { if (itemRef.current?.id === i.id) putItem({ ...itemRef.current, arquivos: i.arquivos, links: i.links }); }} />
-        <DirectivesPanel item={item} diretivas={projeto.diretivas} busy={busy} vazio={vazio} ask={ask} onEdit={() => setDlg({ k: 'diretivas' })} />
+        <DirectivesPanel item={item} diretivas={projeto.diretivas} busy={busy} vazio={vazio} ask={podeEditar ? ask : null} onEdit={podeEditar ? () => setDlg({ k: 'diretivas' }) : null} />
       </div>
     </div>
   );
@@ -290,18 +304,19 @@ export default function RoadmapApp({ user, initial, initialItem, initialProject,
       </main>
       <FeaturesPanel title="Funcionalidades do Roadmap" url="/api/funcionalidades/roadmap" levelKey="mm:rm:level" open={panel} onToggle={togglePanel} master={user.master} editavel />
 
-      {projeto && <AiAssistant key={`ia${projeto.id}`} api={api} scope="roadmap" storageKey={`mm:ai:rm:${projeto.id}`} panelOpen={panel} onExpandedChange={onChat}
-        roadmap={{ projeto: projeto.id, vendo: item ? { tipo: 'Vendo o roteiro:', nome: item.titulo || 'Sem título' } : { tipo: 'Vendo o projeto:', nome: projeto.nome }, temChave: projeto.temChave, onSetup: () => setDlg({ k: 'projeto', projeto }), onBusy: setBusy, sendRef }} />}
+      {podeEditar && <AiAssistant key={`ia${projeto.id}`} api={api} scope="roadmap" storageKey={`mm:ai:rm:${projeto.id}`} panelOpen={panel} onExpandedChange={onChat}
+        roadmap={{ projeto: projeto.id, vendo: item ? { tipo: 'Vendo o roteiro:', nome: item.titulo || 'Sem título' } : { tipo: 'Vendo o projeto:', nome: projeto.nome }, temChave: projeto.temChave, onSetup: () => (dono ? setDlg({ k: 'projeto', projeto }) : setNotice(`Este projeto é de ${projeto.dono} e não tem token da API próprio. Cadastre o token do seu assistente para usar a IA nele.`)), onBusy: setBusy, sendRef }} />}
 
       {dlg?.k === 'projeto' && <ProjectModal {...common} projeto={dlg.projeto} opcoes={data.opcoes} temChaveUsuario={data.temChaveUsuario} podeModelo={data.podeModelo} onSaved={(p, novo) => { if (novo) nav(p.id); }} onClose={() => setDlg(null)} />}
       {dlg?.k === 'importar' && <ImportProject call={call} onDone={async id => { await reload(); await nav(id); }} onClose={() => setDlg(null)} />}
-      {dlg?.k === 'item' && projeto && <ItemModal {...common} projeto={projeto} data={dlg.data} onCreated={created} onClose={() => setDlg(null)} />}
+      {dlg?.k === 'item' && projeto && <ItemModal {...common} categorias={catsDe(projeto)} projeto={projeto} data={dlg.data} onCreated={created} onClose={() => setDlg(null)} />}
       {dlg?.k === 'kanban' && item && <EnviarKanban key={`kb${item.id}`} origem={{ tipo: 'roadmap', item: item.id }} oque="Roadmap" nome={item.titulo || 'Sem título'} links={vinculos[item.id]}
         opcoes={[!vazio && ['roteiro', 'Incluir o roteiro completo'], item.arquivos.length > 0 && ['anexos', `Copiar os anexos (${item.arquivos.length})`]].filter(Boolean)}
         antes={flush} onMudou={relerVinculos} onClose={() => setDlg(null)} />}
+      {dlg?.k === 'share' && projeto && <ShareModal api={`/api/roadmap/projetos/${projeto.id}`} caminho="/roadmap?u=" alvo="projeto" onClose={() => { setDlg(null); reload().catch(() => {}); }} />}
       {dlg?.k === 'diretivas' && projeto && <DirectivesModal call={call} projeto={projeto} onChanged={directivesSaved} onClose={() => setDlg(null)} />}
       {dlg?.k === 'del' && <Confirm title={dlg.item ? 'Excluir roadmap?' : 'Excluir projeto?'} onConfirm={() => remove(dlg)} onClose={() => setDlg(null)}
-        text={dlg.item ? `“${dlg.item.titulo}” será excluído com os arquivos, links e notas. Não dá para desfazer.` : `“${dlg.projeto.nome}” será excluído com ${dlg.projeto.itens.length} roadmap(s), arquivos e notas. Não dá para desfazer.`} />}
+        text={dlg.item ? `“${dlg.item.titulo}” será excluído com os arquivos, links e notas. Não dá para desfazer.` : `“${dlg.projeto.nome}” será excluído com ${dlg.projeto.itens.length} roadmap(s), arquivos e notas, também para quem tem acesso a ele. Não dá para desfazer.`} />}
       {ask2 && <Confirm title={ask2.title} onConfirm={() => ask2.done(true)} onClose={() => { ask2.done(false); setAsk2(null); }}
         text={<>A IA pediu para excluir:<span className="rm-del">{ask2.names.map((n, i) => <span key={i}>{n || 'Sem título'}</span>)}</span>{ask2.text}</>} />}
       {dbOpen && <DbViewer onClose={() => setDbOpen(false)} />}

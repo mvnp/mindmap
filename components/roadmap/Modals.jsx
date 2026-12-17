@@ -69,7 +69,8 @@ function CategoryModal({ ia, call, categorias, onSaved, onChanged, onClose }) {
 
 // select de categoria com (+), que abre o modal e já deixa a categoria nova escolhida.
 // O modal vai para o <body> (portal): este select costuma estar dentro de outro formulário.
-export function CategorySelect({ ia, value, onChange, categorias, call, onChanged, disabled }) {
+// semNova: projeto compartilhado por outra pessoa, que só usa as categorias do dono
+export function CategorySelect({ ia, value, onChange, categorias, call, onChanged, disabled, semNova }) {
   const [novo, setNovo] = useState(false);
   return (
     <span className="rm-catsel">
@@ -77,7 +78,7 @@ export function CategorySelect({ ia, value, onChange, categorias, call, onChange
         <option value="">Sem categoria</option>
         {categorias.map(c => <option key={c.id} value={c.id}>{c.nome}</option>)}
       </select>
-      <button type="button" className="rm-plus" title="Nova categoria" aria-label="Nova categoria" disabled={disabled} onClick={() => setNovo(true)}>＋</button>
+      {!semNova && <button type="button" className="rm-plus" title="Nova categoria" aria-label="Nova categoria" disabled={disabled} onClick={() => setNovo(true)}>＋</button>}
       {novo && createPortal(<CategoryModal ia={ia} call={call} categorias={categorias} onChanged={onChanged} onSaved={c => onChange(c.id)} onClose={() => setNovo(false)} />, document.body)}
     </span>
   );
@@ -192,7 +193,7 @@ export function ItemModal({ data, projeto, categorias, call, onChanged, onCreate
       <form className="rm-form" onSubmit={e => { e.preventDefault(); if (!vazio) create(true); }}>
         <div className="rm-cols">
           <label>Título<AiField ai={ai} campo="item.titulo" autoFocus maxLength={200} value={f.titulo} onChange={set('titulo')} placeholder="Assunto do roteiro" /></label>
-          <div className="rm-lbl">Categoria<CategorySelect ia={ai} value={f.categoria_id} onChange={set('categoria_id')} categorias={categorias} call={call} onChanged={onChanged} /></div>
+          <div className="rm-lbl">Categoria<CategorySelect ia={ai} value={f.categoria_id} onChange={set('categoria_id')} categorias={categorias} call={call} onChanged={onChanged} semNova={projeto.papel !== 'owner'} /></div>
         </div>
         <Specs f={f} set={set} ai={ai} />
         <div className="modal-actions">
