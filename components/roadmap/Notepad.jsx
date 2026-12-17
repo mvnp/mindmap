@@ -9,6 +9,7 @@ import { VoiceField } from '../Voice';
 import AiField from './AiField';
 import { Specs } from './Modals';
 
+const VIDEO = /\.(mp4|m4v|mov|webm|ogv)$/i;   // vídeos podem ter até 100 MB (lib/conteudo.js)
 const words = html => { const t = String(html || '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').trim(); return t ? t.split(/\s+/).length : 0; };
 // cerca de 150 palavras faladas por minuto
 const tempo = n => { const s = Math.round(n / 150 * 60); return s < 60 ? `${s} s` : `${Math.floor(s / 60)} min${s % 60 ? ` ${s % 60} s` : ''}`; };
@@ -28,7 +29,7 @@ export default function Notepad({ ai, item, rev, modo, locked, edit, call, onIte
   };
   const upload = files => {
     if (!files.length || off) return;
-    const big = files.find(f => f.size > 25 * 1024 * 1024); if (big) return setErr({ arq: `“${big.name}” passa de 25 MB.` });
+    const max = f => (VIDEO.test(f.name) ? 100 : 25), big = files.find(f => f.size > max(f) * 1024 * 1024); if (big) return setErr({ arq: `“${big.name}” passa de ${max(big)} MB.` });
     run('arq', () => { const fd = new FormData(); files.forEach(f => fd.append('arquivos', f, f.name)); return call(`${base}/arquivos`, 'POST', fd); });
   };
   const addLink = async e => { e.preventDefault(); if (await run('link', () => call(`${base}/links`, 'POST', { url, titulo: tit }))) { setUrl(''); setTit(''); } };
@@ -57,7 +58,7 @@ export default function Notepad({ ai, item, rev, modo, locked, edit, call, onIte
       </div>
 
       <div className="rm-lbl">
-        <span>Arquivos <small>imagens, textos e PDFs · até 25 MB cada · {item.arquivos.length}/20 · arraste para cá</small></span>
+        <span>Arquivos <small>imagens, textos, PDFs, áudios e vídeos · até 25 MB cada (vídeos até 100 MB) · {item.arquivos.length}/20 · arraste para cá</small></span>
         <div className="ct-files">
           {item.arquivos.map(f => (
             <span key={f.id} className="ct-chip" title={f.nome}>{TIPO_ICON[f.tipo]} <a href={fileUrl(f)} target="_blank" rel="noopener noreferrer" onClick={f.tipo === 'imagem' ? openHere(() => setImg(f.id)) : undefined}><em>{f.nome}</em></a><small>{fmtSize(f.tamanho)}</small>
