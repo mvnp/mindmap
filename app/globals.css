@@ -553,6 +553,9 @@ button { font: inherit; cursor: pointer; border: 0; background: none; color: inh
 .ct-aud { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 13px; }
 .ct-aud > span { flex: 1 1 200px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ct-aud audio { flex: 2 1 280px; height: 36px; }
+.ct-vid { display: flex; flex-direction: column; gap: 6px; font-size: 13px; margin-bottom: 12px; }
+.ct-vid > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ct-vid video { width: 100%; max-height: 70vh; border-radius: 8px; background: #000; }
 .ct-row { display: flex; align-items: center; gap: 8px; font-size: 13.5px; }
 .ct-row > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ct-row small { color: #999; }

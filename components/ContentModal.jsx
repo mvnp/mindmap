@@ -209,6 +209,8 @@ export function FileSections({ files, urlOf }) {
       {img && <ImageViewer files={by('imagem')} id={img} urlOf={urlOf} onSelect={setImg} onClose={() => setImg(null)} />}
       {by('audio').length > 0 && <section><h4>Áudios <small>{by('audio').length}</small></h4>
         {by('audio').map(f => <div key={f.id} className="ct-aud"><span title={f.nome}>🎧 {f.nome} <small>{fmtSize(f.tamanho)}</small></span><audio controls preload="none" src={urlOf(f)} /></div>)}</section>}
+      {by('video').length > 0 && <section><h4>Vídeos <small>{by('video').length}</small></h4>
+        {by('video').map(f => <div key={f.id} className="ct-vid"><span title={f.nome}>🎬 {f.nome} <small>{fmtSize(f.tamanho)}</small></span><video controls preload="metadata" src={urlOf(f)} /></div>)}</section>}
       {by('pdf').length > 0 && <section><h4>PDFs <small>{by('pdf').length}</small></h4>
         {by('pdf').map(f => <div key={f.id} className="ct-row"><span title={f.nome}>📕 {f.nome} <small>{fmtSize(f.tamanho)}</small></span>
           <a className="ct-btn" href={urlOf(f)} target="_blank" rel="noopener noreferrer">Abrir</a><a className="ct-btn" href={urlOf(f, '?dl=1')}>Baixar</a></div>)}</section>}
