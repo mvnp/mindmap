@@ -44,6 +44,9 @@ section.on .rm-p .nm { font-weight: 600; }
 .rm-ph { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 14px; padding: 26px 0 8px; }
 .rm-ph h1 { margin: 0; font-size: 26px; }
 .rm-ph p { margin: 4px 0 0; color: #555; max-width: 70ch; white-space: pre-wrap; }
+/* projeto compartilhado: de quem é e o que a pessoa pode fazer */
+.rm-ph .rm-papel { font-size: 13px; color: #666; }
+.rm-comigo { padding: 14px 10px 4px; }
 .rm-acts { display: flex; flex-wrap: wrap; gap: 8px; }
 .rm-sec h2 { margin: 22px 0 10px; font-size: 15px; color: #333; }
 .rm-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }

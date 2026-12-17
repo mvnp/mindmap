@@ -15,7 +15,7 @@ const DIRETIVAS = {
   avaliar: AVALIAR, aplicar: d => `Melhore o roteiro na diretiva "${d.nome}" aplicando a sugestão da avaliação, sem piorar as outras, e reavalie.`, dicaAplicar: 'Pede à IA para aplicar esta sugestão no roteiro',
 };
 
-// painel ao lado do bloco de notas: nota geral + ranking das diretivas, com nota, explicação e sugestão
+// painel ao lado do bloco de notas: nota geral + ranking das diretivas, com nota, explicação e sugestão · sem ask (somente leitura): sem os botões da IA e de edição
 export function DirectivesPanel({ item, diretivas, busy, vazio, ask, onEdit, tipo: t = DIRETIVAS }) {
   const [ordem, setOrdem] = useState('peso');
   const by = new Map(item.avaliacoes.map(a => [a[t.chave], a]));
@@ -34,13 +34,13 @@ export function DirectivesPanel({ item, diretivas, busy, vazio, ask, onEdit, tip
           {medias.map(x => <div key={x.g}><span>{x.nome}</span><i><em className={faixa(x.m)} style={{ width: `${(x.m ?? 0) * 10}%` }} /></i><b>{nota(x.m)}</b></div>)}
         </div>
       </div>
-      {item.desatualizada && <p className="rm-stale">{t.mudou} <button disabled={busy || vazio} onClick={() => ask(t.avaliar)}>✦ Reavaliar</button></p>}
-      {!n && <p className="rm-stale off">Ainda sem avaliação.{!vazio && <button disabled={busy} onClick={() => ask(t.avaliar)}>✦ Avaliar agora</button>}</p>}
+      {item.desatualizada && <p className="rm-stale">{t.mudou} {ask && <button disabled={busy || vazio} onClick={() => ask(t.avaliar)}>✦ Reavaliar</button>}</p>}
+      {!n && <p className="rm-stale off">Ainda sem avaliação.{!vazio && ask && <button disabled={busy} onClick={() => ask(t.avaliar)}>✦ Avaliar agora</button>}</p>}
       {n > 0 && n < diretivas.length && <p className="rm-stale off">{t.avaliados(n, diretivas.length)}</p>}
       <div className="rm-dir-h"><span>Ordem</span>
         <button className={ordem === 'peso' ? 'on' : ''} aria-pressed={ordem === 'peso'} onClick={() => setOrdem('peso')}>Importância</button>
         <button className={ordem === 'nota' ? 'on' : ''} aria-pressed={ordem === 'nota'} onClick={() => setOrdem('nota')}>Pior nota</button>
-        <button className="ed" title={t.editar} onClick={onEdit}>⚙ {t.rotulo}</button>
+        {onEdit && <button className="ed" title={t.editar} onClick={onEdit}>⚙ {t.rotulo}</button>}
       </div>
       <ol>
         {list.map(d => (
@@ -49,7 +49,7 @@ export function DirectivesPanel({ item, diretivas, busy, vazio, ask, onEdit, tip
             <p className={d.av ? '' : 'req'}>{d.av?.justificativa || d.descricao}</p>
             {d.av?.sugestao && (
               <p className="sug">{d.av.sugestao}
-                <button disabled={busy} title={t.dicaAplicar} onClick={() => ask(t.aplicar(d))}>✦ Aplicar</button>
+                {ask && <button disabled={busy} title={t.dicaAplicar} onClick={() => ask(t.aplicar(d))}>✦ Aplicar</button>}
               </p>
             )}
           </li>
