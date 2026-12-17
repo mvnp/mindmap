@@ -28,22 +28,23 @@ function DayModal({ dia, itens, cat, disabled, onDate, onOpen, onNew, onClose })
     <Modal title={fmt(dia, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} onClose={onClose} className="tall rm-day">
       {doDia.length > 0 && <ul className="rm-pick">{doDia.map(i => (
         <li key={i.id}><span className="rm-cat" style={{ '--c': cat(i.categoria_id)?.cor || '#bbb' }}>{i.titulo}</span>
-          <button type="button" onClick={() => onOpen(i.id)}>Abrir</button><button type="button" disabled={disabled} onClick={() => onDate(i.id, null)}>Tirar a data</button></li>
+          <button type="button" onClick={() => onOpen(i.id)}>Abrir</button>{onDate && <button type="button" disabled={disabled} onClick={() => onDate(i.id, null)}>Tirar a data</button>}</li>
       ))}</ul>}
-      <div className="rm-form"><label>Atribuir um roadmap a este dia<VoiceField autoFocus value={q} onChange={setQ} placeholder="Buscar pelo título ou resumo" /></label></div>
+      {onDate ? <><div className="rm-form"><label>Atribuir um roadmap a este dia<VoiceField autoFocus value={q} onChange={setQ} placeholder="Buscar pelo título ou resumo" /></label></div>
       <ul className="rm-pick scroll">{outros.map(i => (
         <li key={i.id}><button type="button" className="go" disabled={disabled} onClick={() => { onDate(i.id, dia); setQ(''); }}>
           <span className="rm-cat" style={{ '--c': cat(i.categoria_id)?.cor || '#bbb' }}>{i.titulo}</span>{i.data && <small>está em {dataBR(i.data)}</small>}</button></li>
-      ))}{!outros.length && <li className="none">Nenhum roadmap encontrado.</li>}</ul>
-      <div className="modal-actions"><button type="button" disabled={disabled} onClick={() => onNew(dia)}>＋ Novo roadmap neste dia</button><button type="button" className="primary" onClick={onClose}>Pronto</button></div>
+      ))}{!outros.length && <li className="none">Nenhum roadmap encontrado.</li>}</ul></> : !doDia.length && <p className="ct-hint">Nenhum roadmap neste dia.</p>}
+      <div className="modal-actions">{onDate && <button type="button" disabled={disabled} onClick={() => onNew(dia)}>＋ Novo roadmap neste dia</button>}<button type="button" className="primary" onClick={onClose}>Pronto</button></div>
     </Modal>
   );
 }
 
-// mes: 'AAAA-MM' (fica em RoadmapApp para não se perder ao abrir um roteiro) · onDate(id, 'AAAA-MM-DD' | null)
+// mes: 'AAAA-MM' (fica em RoadmapApp para não se perder ao abrir um roteiro) · onDate(id, 'AAAA-MM-DD' | null) · sem onDate (somente leitura): só dá para abrir
 export default function Calendar({ itens, cat, disabled, mes, setMes, onDate, onOpen, onNew }) {
   const [hoje, setHoje] = useState(null);     // só no navegador: o fuso do servidor pode ser outro
   const [q, setQ] = useState(''), [dia, setDia] = useState(null), [over, setOver] = useState(null);
+  const fixo = disabled || !onDate;   // as datas não mudam
   useEffect(() => { setHoje(hojeIso()); }, []);
   if (!hoje) return <div className="rm-cal" />;
 
@@ -55,24 +56,24 @@ export default function Calendar({ itens, cat, disabled, mes, setMes, onDate, on
   const noMes = itens.filter(i => i.data?.startsWith(atual)).length;
 
   const drop = data => ({   // dia ou lista "Sem data" (null) que recebe o que foi arrastado
-    onDragOver: e => { if (disabled || !e.dataTransfer.types.includes('text/x-roadmap')) return; e.preventDefault(); e.dataTransfer.dropEffect = 'move'; if (over !== (data || 'sem')) setOver(data || 'sem'); },
+    onDragOver: e => { if (fixo || !e.dataTransfer.types.includes('text/x-roadmap')) return; e.preventDefault(); e.dataTransfer.dropEffect = 'move'; if (over !== (data || 'sem')) setOver(data || 'sem'); },
     onDragLeave: e => { if (!e.currentTarget.contains(e.relatedTarget)) setOver(null); },
     onDrop: e => {
       const id = Number(e.dataTransfer.getData('text/x-roadmap')), i = itens.find(x => x.id === id); setOver(null);
-      if (!i || disabled) return;
+      if (!i || fixo) return;
       e.preventDefault(); if ((i.data || null) !== data) onDate(id, data);
     },
   });
   const chip = i => (   // <div>, não <button>: o Firefox não arrasta botões
-    <div key={i.id} role="button" tabIndex={disabled ? -1 : 0} aria-disabled={disabled} className="rm-chip" draggable={!disabled} title={i.titulo} style={{ '--c': cat(i.categoria_id)?.cor || '#bbb' }}
+    <div key={i.id} role="button" tabIndex={disabled ? -1 : 0} aria-disabled={disabled} className="rm-chip" draggable={!fixo} title={i.titulo} style={{ '--c': cat(i.categoria_id)?.cor || '#bbb' }}
       onDragStart={e => { e.dataTransfer.setData('text/x-roadmap', String(i.id)); e.dataTransfer.effectAllowed = 'move'; }} onDragEnd={() => setOver(null)}
       onClick={e => { e.stopPropagation(); if (!disabled) onOpen(i.id); }}
-      onKeyDown={e => { if (!disabled && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onOpen(i.id); } if (!disabled && e.key === 'Delete' && i.data) onDate(i.id, null); }}>{i.titulo || 'Sem título'}</div>
+      onKeyDown={e => { if (!disabled && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onOpen(i.id); } if (!fixo && e.key === 'Delete' && i.data) onDate(i.id, null); }}>{i.titulo || 'Sem título'}</div>
   );
   const noDia = i => (   // no dia, o × tira a data (o roteiro volta para "Sem data")
     <div key={i.id} className="rm-chipw">{chip(i)}
-      <button type="button" className="x" disabled={disabled} title="Tirar do calendário (não apaga o roteiro)" aria-label={`Tirar “${i.titulo || 'Sem título'}” do calendário`}
-        onClick={e => { e.stopPropagation(); onDate(i.id, null); }}>×</button>
+      {!fixo && <button type="button" className="x" title="Tirar do calendário (não apaga o roteiro)" aria-label={`Tirar “${i.titulo || 'Sem título'}” do calendário`}
+        onClick={e => { e.stopPropagation(); onDate(i.id, null); }}>×</button>}
     </div>
   );
   return (
@@ -105,7 +106,7 @@ export default function Calendar({ itens, cat, disabled, mes, setMes, onDate, on
         <div className="rm-form"><VoiceField value={q} onChange={setQ} placeholder="Buscar" aria-label="Buscar roadmaps sem data" /></div>
         <div className="l">{semData.map(chip)}{!semData.length && <p>{q ? 'Nada encontrado.' : 'Todos têm data.'}</p>}</div>
       </aside>
-      {dia && <DayModal dia={dia} itens={itens} cat={cat} disabled={disabled} onDate={onDate} onOpen={onOpen} onNew={d => { setDia(null); onNew(d); }} onClose={() => setDia(null)} />}
+      {dia && <DayModal dia={dia} itens={itens} cat={cat} disabled={fixo} onDate={onDate} onOpen={onOpen} onNew={d => { setDia(null); onNew(d); }} onClose={() => setDia(null)} />}
     </div>
   );
 }

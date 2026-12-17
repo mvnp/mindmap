@@ -12,7 +12,7 @@ const cmp = (a, b) => a.localeCompare(b, 'pt-BR', { numeric: true, sensitivity: 
 const dia = s => new Date(`${s.replace(' ', 'T')}Z`).toLocaleDateString('pt-BR');   // o banco guarda em UTC
 const move = (ids, id, to) => { const l = ids.filter(x => x !== id); l.splice(to, 0, id); return l; };
 
-// onReorder(ids): recebe todos os ids na ordem nova
+// onReorder(ids): recebe todos os ids na ordem nova; sem ele, a lista não muda de ordem
 export default function ItemList({ itens, vinculos, cat, disabled, onOpen, onReorder }) {
   const [ord, setOrd] = useState({ k: 'ordem', dir: 1 });
   const [drag, setDrag] = useState(null);       // { id, ids } enquanto arrasta: a lista já aparece na ordem nova
@@ -21,7 +21,7 @@ export default function ItemList({ itens, vinculos, cat, disabled, onOpen, onReo
   useEffect(() => { if (disabled) stop.current?.(); }, [disabled]);   // a IA começou a trabalhar: solta sem gravar
 
   const val = (i, k) => (k === 'categoria' ? cat(i.categoria_id)?.nome : k === 'upd' ? i.updated_at : i[k]) ?? '';
-  const manual = ord.k === 'ordem' && ord.dir > 0, can = manual && !disabled && itens.length > 1;
+  const manual = ord.k === 'ordem' && ord.dir > 0, can = manual && !disabled && !!onReorder && itens.length > 1;   // sem onReorder (somente leitura) a ordem é fixa
   const list = drag ? drag.ids.map(id => itens.find(i => i.id === id)).filter(Boolean)
     : ord.k === 'ordem' ? (ord.dir > 0 ? itens : [...itens].reverse())
     : [...itens].sort((a, b) => {

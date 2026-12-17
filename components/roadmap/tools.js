@@ -48,6 +48,8 @@ export function makeRoadmapTools(h) {
     const n = String(nome).trim(); if (!n) return null;
     const c = h.live().categorias.find(x => x.nome.toLowerCase() === n.toLowerCase());
     if (c) return c.id;
+    const { projeto } = h.live();
+    if (projeto && projeto.papel !== 'owner') throw new Error(`a categoria "${n}" não existe. Este projeto é de ${projeto.dono}: use uma das categorias dele`);
     const nova = await h.call('/api/roadmap/categorias', 'POST', { nome: n }); await h.reload();
     return nova.id;
   };
@@ -247,7 +249,8 @@ export function makeRoadmapTools(h) {
       return [
         `Hoje: ${new Date().toLocaleDateString('pt-BR', { weekday: 'long' })}, ${hojeIso()}`,
         `Projeto: "${p.nome}" · categoria: ${cat(p.categoria_id)}${p.descricao ? `\nDescrição do projeto: ${p.descricao}` : ''}`,
-        `Projetos do usuário: ${s.projetos.slice(0, 60).map(x => `id=${x.id} "${short(x.nome, 60)}" (${x.itens.length})${x.id === p.id ? ' ← aberto' : ''}`).join('; ')}`,
+        ...(p.papel === 'owner' ? [] : [`Este projeto é de ${p.dono} e foi compartilhado com o usuário, que pode editar os roadmaps e as diretivas. Configurar, excluir, exportar e compartilhar o projeto e criar ou mudar categorias é só com o dono: use as categorias existentes.`]),
+        `Projetos do usuário: ${s.projetos.slice(0, 60).map(x => `id=${x.id} "${short(x.nome, 60)}" (${x.itens.length})${x.papel === 'owner' ? '' : `, de ${x.dono}, ${x.papel === 'editor' ? 'pode editar' : 'somente leitura'}`}${x.id === p.id ? ' ← aberto' : ''}`).join('; ')}`,
         `Categorias existentes: ${s.categorias.map(c => c.nome).join(', ') || '(nenhuma)'}`,
         `Diretivas, da mais para a menos importante:\n${p.diretivas.map(d => `  [${d.id}] ${d.grupo} · ${d.nome} · peso ${d.peso}: ${d.descricao}`).join('\n')}`,
         `Roadmaps do projeto, na ordem da lista (${p.itens.length}${p.itens.length > 100 ? '; só os 100 primeiros aqui, use listar_roadmaps para os outros' : ''}): ${p.itens.slice(0, 100).map(i => `id=${i.id} "${short(i.titulo, 60)}" (${cat(i.categoria_id)}, nota ${i.nota ?? '—'}${i.data ? `, data ${i.data}` : ''})`).join('; ') || '(nenhum)'}`,

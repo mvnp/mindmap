@@ -49,7 +49,7 @@ export default function Notifications({ onAccepted }) {
       if (!r.ok) { setErr(d.error || 'Não foi possível responder ao convite'); await load(); return; }
       setItems(a => a.filter(x => x.id !== id));
       if (acao !== 'aceitar') return;
-      if (d.tipo === 'quadro') window.location.href = d.url; else onAccepted?.(d);   // quadro do Kanban abre na ferramenta dele
+      if (d.tipo !== 'projeto') window.location.href = d.url; else onAccepted?.(d);   // quadro do Kanban e projeto do Roadmap abrem na ferramenta deles
     } catch { setErr('Falha de conexão'); }
     finally { setBusy(0); }
   };
